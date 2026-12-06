@@ -1,0 +1,62 @@
+# === Unity Generated Folders ===
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# === Unity Asset Store & Cache Artifacts ===
+sysinfo.txt
+crashlytics-build.properties
+
+# === IDE & Generated C# Project Files ===
+/.vs/
+/.vscode/
+/.idea/
+*.csproj
+!Tools/CoreTests/CoreTests.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# === Standalone .NET Test Build & Python Caches ===
+Tools/CoreTests/bin/
+Tools/CoreTests/obj/
+__pycache__/
+*.py[cod]
+
+# === Build Artifacts & Signing Keystores ===
+*.apk
+*.aab
+*.unitypackage
+*.app
+*.keystore
+*.jks
+
+# === OS Metadata ===
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# === Personal Local Design & Reference Docs ===
+Assets/_Game/Docs/
+Assets/_Game/Docs.meta
+PROJECT_SPEC.md
+Float_Market_GDD.docx

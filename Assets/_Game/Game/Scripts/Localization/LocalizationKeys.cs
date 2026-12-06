@@ -1,0 +1,149 @@
+namespace GheGame.Game.Localization
+{
+  /// <summary>
+  /// Tập trung toàn bộ hằng số khóa bản địa hóa (Localization Keys).
+  /// Tuyệt đối không hardcode chuỗi hiển thị trong các file logic Gameplay / UI.
+  /// </summary>
+  public static class LocKey
+  {
+    // ---- Main Menu & Chọn Màn ----
+    public const string MenuPlay = "menu.play";
+    public const string MenuLevels = "menu.levels";
+    public const string LevelsTitle = "levels.title";
+    public const string LevelsLocked = "levels.locked";
+    public const string CommonClose = "common.close";
+    public const string CommonCloseUpper = "common.close_upper";
+
+    // ---- Bảng Cài Đặt ----
+    public const string SettingsTitle = "settings.title";
+    public const string SettingsMusic = "settings.music";
+    public const string SettingsSfx = "settings.sfx";
+    public const string SettingsLanguage = "settings.language";
+    public const string SettingsLanguageValue = "settings.language_value";
+    public const string SettingsReset = "settings.reset";
+    public const string SettingsResetConfirm = "settings.reset_confirm";
+    public const string SettingsResetDone = "settings.reset_done";
+
+    // ---- Gameplay HUD & Con Nước ----
+    public const string BoardGoalBadge = "board.goal_badge";
+    public const string HudHintFree = "hud.hint_free";
+    public const string HudTideHigh = "hud.tide_high";
+    public const string HudTideLow = "hud.tide_low";
+    public const string HudWinDelivery = "hud.win_delivery";
+    public const string HudWinChapterToast = "hud.win_chapter_toast";
+
+    // ---- Nhắc nhanh thao tác công cụ (U3) ----
+    public const string TipModePlace = "tip.mode_place";
+    public const string TipModeErase = "tip.mode_erase";
+    public const string TipModeAnchor = "tip.mode_anchor";
+
+    // ---- Sổ Tay Luật Chơi 3 Tab (U3) ----
+    public const string GuideTitle = "guide.title";
+    public const string GuideGotIt = "guide.got_it";
+    public const string GuideTabBasics = "guide.tab_basics";
+    public const string GuideTabTide = "guide.tab_tide";
+    public const string GuideTabAnchor = "guide.tab_anchor";
+
+    public const string GuideGoalTitle = "guide.goal_title";
+    public const string GuideGoalDesc = "guide.goal_desc";
+    public const string GuidePlaceTitle = "guide.place_title";
+    public const string GuidePlaceDesc = "guide.place_desc";
+    public const string GuideEraseTitle = "guide.erase_title";
+    public const string GuideEraseDesc = "guide.erase_desc";
+    public const string GuidePlayTitle = "guide.play_title";
+    public const string GuidePlayDesc = "guide.play_desc";
+    public const string GuideHintTitle = "guide.hint_title";
+    public const string GuideHintDesc = "guide.hint_desc";
+
+    public const string GuideTideCycleTitle = "guide.tide_cycle_title";
+    public const string GuideTideCycleDesc = "guide.tide_cycle_desc";
+    public const string GuideShoalTitle = "guide.shoal_title";
+    public const string GuideShoalDesc = "guide.shoal_desc";
+    public const string GuideBridgeTitle = "guide.bridge_title";
+    public const string GuideBridgeDesc = "guide.bridge_desc";
+
+    public const string GuideAnchorTitle = "guide.anchor_title";
+    public const string GuideAnchorDesc = "guide.anchor_desc";
+    public const string GuideAnchorTipTitle = "guide.anchor_tip_title";
+    public const string GuideAnchorTipDesc = "guide.anchor_tip_desc";
+
+    // ---- Bảng Chiến Thắng Chương 1 ----
+    public const string VictoryRibbon = "victory.ribbon";
+    public const string VictoryBody = "victory.body";
+    public const string VictoryReplay = "victory.replay";
+    public const string VictoryMenu = "victory.menu";
+
+    // ---- Trạng thái Booster Gợi Ý ----
+    public const string HintAlreadyDone = "hint.status_already_done";
+    public const string HintOutOfBoosters = "hint.status_out_of_boosters";
+    public const string HintTapMore = "hint.status_tap_more";
+    public const string HintDefault = "hint.default";
+
+    // ---- Gợi ý 12 Màn Chương 1 ----
+    public const string HintW101 = "hint.w1-01";
+    public const string HintW102 = "hint.w1-02";
+    public const string HintW103 = "hint.w1-03";
+    public const string HintW104 = "hint.w1-04";
+    public const string HintW105 = "hint.w1-05";
+    public const string HintW106 = "hint.w1-06";
+    public const string HintW107 = "hint.w1-07";
+    public const string HintW108 = "hint.w1-08";
+    public const string HintW109 = "hint.w1-09";
+    public const string HintW110 = "hint.w1-10";
+    public const string HintW111 = "hint.w1-11";
+    public const string HintW112 = "hint.w1-12";
+
+    // ---- Lý do Thua (FailReason) ----
+    public const string FailBrokenChannel = "fail.broken_channel";
+    public const string FailWrongSide = "fail.wrong_side";
+    public const string FailRanAground = "fail.ran_aground";
+    public const string FailHitBridge = "fail.hit_bridge";
+    public const string FailCollision = "fail.collision";
+    public const string FailWrongOrder = "fail.wrong_order";
+    public const string FailTimeout = "fail.timeout";
+    public const string FailDefault = "fail.default";
+
+    // ---- Radio Nhạc Nền Kiểu GTA (Việc 2 & 3) ----
+    public const string RadioTrack1 = "radio.track_1";
+    public const string RadioTrack2 = "radio.track_2";
+    public const string RadioTrack3 = "radio.track_3";
+    public const string RadioTrack4 = "radio.track_4";
+
+    public const string RadioTitle = "radio.title";
+    public const string RadioAddSlot = "radio.add_slot";
+    public const string RadioEmptySlot = "radio.empty_slot";
+    public const string RadioVolume = "radio.volume";
+    public const string RadioHoldHint = "radio.hold_hint";
+    public const string RadioPlaying = "radio.playing";
+    public const string RadioPaused = "radio.paused";
+    public const string RadioHiddenTag = "radio.hidden_tag";
+    public const string RadioNoAudioFile = "radio.no_audio_file";
+    public const string RadioButtonLabel = "radio.btn_label";
+    public const string RadioDefaultTag = "radio.default_tag";
+    public const string RadioCustomTag = "radio.custom_tag";
+
+    public const string RadioActionRename = "radio.action_rename";
+    public const string RadioActionReplace = "radio.action_replace";
+    public const string RadioActionDelete = "radio.action_delete";
+    public const string RadioActionHide = "radio.action_hide";
+    public const string RadioActionShow = "radio.action_show";
+    public const string RadioRenameTitle = "radio.rename_title";
+    public const string RadioNamePlaceholder = "radio.name_placeholder";
+    public const string RadioSave = "radio.save";
+    public const string RadioCancel = "radio.cancel";
+    public const string RadioDeleteTitle = "radio.delete_title";
+    public const string RadioDeleteConfirm = "radio.delete_confirm";
+    public const string RadioReplaceFullTitle = "radio.replace_full_title";
+    public const string RadioReplaceFullDesc = "radio.replace_full_desc";
+    public const string RadioCannotHideLast = "radio.cannot_hide_last";
+
+    public const string RadioErrUnsupportedFormat = "radio.err_format";
+    public const string RadioErrTooLarge = "radio.err_too_large";
+    public const string RadioErrInvalidAudio = "radio.err_invalid_audio";
+    public const string RadioErrPickerUnavailable = "radio.err_picker";
+    public const string RadioMsgAdded = "radio.msg_added";
+    public const string RadioMsgReplaced = "radio.msg_replaced";
+    public const string RadioMsgDeleted = "radio.msg_deleted";
+    public const string RadioMsgRenamed = "radio.msg_renamed";
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "w1-08",
+  "name": "Thả Neo Đợi Nước",
+  "grid": [
+    "#######",
+    "#..####",
+    "-..sb-G",
+    "#..####",
+    "#######",
+    "#######"
+  ],
+  "boats": [
+    { "n": 1, "x": 0, "y": 2, "dir": "E", "goods": "watermelon" }
+  ],
+  "dock": {
+    "mother": { "x": 6, "y": 2 },
+    "slots": [
+      { "x": 5, "y": 2, "inDir": "E" }
+    ]
+  },
+  "merges": [],
+  "tide": { "period": 4, "high": 2 },
+  "budget": { "straight": 2, "curve": 0, "anchor": 1 },
+  "maxTicks": 64,
+  "solution": {
+    "pieces": [
+      { "x": 1, "y": 2, "type": "straight", "sides": "WE" },
+      { "x": 2, "y": 2, "type": "straight", "sides": "WE" }
+    ],
+    "anchors": [
+      { "x": 2, "y": 2 }
+    ]
+  }
+}

@@ -1,0 +1,1022 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using GheGame.Game.Audio;
+using GheGame.Game.Localization;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace GheGame.Game.UI
+{
+  /// <summary>
+  /// Điều khiển Đài Radio nổi AssistiveTouch + Bánh xe 8 ô GTA xây 100% từ Prefab trong Unity:
+  /// - Không tự sinh UI/Texture bằng code khi chạy game.
+  /// - Quản lý 8 ô bằng Fixed Pool từ RadioSlot_Item Prefab (hoặc tái sử dụng 8 ô bày sẵn trong Scene).
+  /// - Chỉ nút dấu (+) ở ô số 8 (Slot 7) mới mở hộp thoại thêm nhạc; ô trống 1..3 chỉ hiện mờ và không bấm được.
+  /// - Mở bánh xe KHÔNG dừng game và KHÔNG chặn thao tác ngoài phạm vi vòng tròn.
+  /// </summary>
+  public sealed class RadioWheelUI : MonoBehaviour
+  {
+    public static bool IsWheelOpen => _instance != null && _instance._wheelOpen;
+    public static bool IsModalOpen => _instance != null && _instance._modalOpen;
+
+    private static RadioWheelUI _instance;
+
+    [Header("1. Nút nổi AssistiveTouch (dùng nền btn_hud_slot + icon_sound)")]
+    [SerializeField] private Button floatingButton;
+    [SerializeField] private RectTransform floatingBtnRect;
+    [SerializeField] private RectTransform floatingIconRect;
+    [SerializeField] private Image floatingPlayDotImg;
+    [SerializeField] private Image floatingWaveImg;
+    [SerializeField] private RectTransform floatingWaveRect;
+    [SerializeField] private bool spinIconWhenPlaying = true;
+    [SerializeField] private float iconSpinSpeed = 38f;
+
+    [Header("2. Vòng tròn Bánh xe & Fixed Pool 8 Ô")]
+    [SerializeField] private RectTransform wheelRect;
+    [SerializeField] private Image wheelBgImage;
+    [SerializeField] private CanvasGroup wheelGroup;
+    [SerializeField] private RectTransform slotsContainer;
+    [SerializeField] private RadioSlotItemView slotPrefab;
+    [SerializeField] private bool autoArrangeSlots = true;
+    [SerializeField] private float wheelDiameter = 640f;
+    [SerializeField] private float orbitRadius = 236f;
+    [SerializeField] private float longPressDuration = 0.45f;
+
+    [Header("3. Tâm Bánh xe (CenterHub)")]
+    [SerializeField] private TMP_Text txtWheelHeader;
+    [SerializeField] private TMP_Text txtCenterTitle;
+    [SerializeField] private Button btnPlayPause;
+    [SerializeField] private Image btnPlayPauseImg;
+    [SerializeField] private Image imgPlayPauseIcon;
+    [SerializeField] private TMP_Text txtPlayPauseLabel;
+    [SerializeField] private Sprite sprPlayIcon;
+    [SerializeField] private Sprite sprPauseIcon;
+    [SerializeField] private Slider sliderBgm;
+    [SerializeField] private TMP_Text txtBgmPct;
+    [SerializeField] private TMP_Text txtHoldHint;
+
+    [Header("4. Sprite Icon trên các Ô nhạc")]
+    [SerializeField] private Sprite sprSlotNoteIcon;
+    [SerializeField] private Sprite sprSlotPlusIcon;
+
+    [Header("5. Hộp thoại Hành động (Nhấn giữ / Chuột phải vào ô)")]
+    [SerializeField] private GameObject modalBackdrop;
+    [SerializeField] private Button modalBackdropButton;
+    [SerializeField] private GameObject contextBox;
+    [SerializeField] private TMP_Text txtContextTitle;
+    [SerializeField] private Button btnActionToggleHide;
+    [SerializeField] private TMP_Text txtActionToggleHide;
+    [SerializeField] private Button btnActionRename;
+    [SerializeField] private TMP_Text txtActionRename;
+    [SerializeField] private Button btnActionReplace;
+    [SerializeField] private TMP_Text txtActionReplace;
+    [SerializeField] private Button btnActionDelete;
+    [SerializeField] private TMP_Text txtActionDelete;
+    [SerializeField] private Button btnActionCancel;
+    [SerializeField] private TMP_Text txtActionCancel;
+
+    [Header("6. Hộp thoại Đổi tên bài nhạc")]
+    [SerializeField] private GameObject renameBox;
+    [SerializeField] private TMP_Text txtRenameHeader;
+    [SerializeField] private TMP_InputField inputRename;
+    [SerializeField] private TMP_Text txtRenamePlaceholder;
+    [SerializeField] private Button btnRenameSave;
+    [SerializeField] private TMP_Text txtRenameSave;
+    [SerializeField] private Button btnRenameCancel;
+    [SerializeField] private TMP_Text txtRenameCancel;
+
+    [Header("7. Hộp thoại Xác nhận xóa")]
+    [SerializeField] private GameObject confirmBox;
+    [SerializeField] private TMP_Text txtConfirmTitle;
+    [SerializeField] private TMP_Text txtConfirmBody;
+    [SerializeField] private Button btnConfirmOk;
+    [SerializeField] private TMP_Text txtConfirmOk;
+    [SerializeField] private Button btnConfirmCancel;
+    [SerializeField] private TMP_Text txtConfirmCancel;
+
+    [Header("8. Hộp thoại Chọn ô thay thế khi đã đủ 3 bài")]
+    [SerializeField] private GameObject replaceBox;
+    [SerializeField] private TMP_Text txtReplaceTitle;
+    [SerializeField] private TMP_Text txtReplaceDesc;
+    [SerializeField] private Button[] replaceSlotButtons = new Button[RadioService.MaxCustomSlots];
+    [SerializeField] private TMP_Text[] replaceSlotLabels = new TMP_Text[RadioService.MaxCustomSlots];
+    [SerializeField] private Button btnReplaceCancel;
+    [SerializeField] private TMP_Text txtReplaceCancel;
+
+    [Header("9. Toast dự phòng (dùng ở MainMenu khi không có HUD Toast)")]
+    [SerializeField] private GameObject fallbackToastGo;
+    [SerializeField] private TMP_Text fallbackToastText;
+
+    private readonly RadioSlotItemView[] _slotPool = new RadioSlotItemView[RadioService.WheelSlotCount];
+    private readonly int[] _replaceSlotIndices = new int[RadioService.MaxCustomSlots];
+
+    private Action<string, float> _toastCallback;
+    private Canvas _parentCanvas;
+    private Vector2 _defaultWheelPos = new Vector2(-496f, -564f);
+    private float _wheelFitScale = 1f;
+
+    private bool _wheelOpen;
+    private Coroutine _wheelAnimRoutine;
+    private int _hoveredSlot = -1;
+    private int _lastScreenW;
+    private int _lastScreenH;
+    private float _wavePhase;
+
+    private bool _modalOpen;
+    private int _activeContextSlot = -1;
+    private Action<string> _onRenameConfirmed;
+    private Action _onRenameCancelled;
+    private Action _onDeleteConfirmed;
+    private Action<int> _onReplaceSlotPicked;
+    private bool _pickingFile;
+    private Coroutine _fallbackToastRoutine;
+
+    private static readonly Color ColorDarkWood = new Color(0.176f, 0.129f, 0.094f, 1f);
+    private static readonly Color ColorTealAccent = new Color(0.102f, 0.520f, 0.560f, 1f);
+    private static readonly Color ColorAmberAccent = new Color(0.940f, 0.680f, 0.160f, 1f);
+    private static readonly Color ColorGreenAccent = new Color(0.180f, 0.680f, 0.410f, 1f);
+    private static readonly Color ColorCustomAccent = new Color(0.290f, 0.460f, 0.800f, 1f);
+    private static readonly Color ColorEmptySlot = new Color(0.840f, 0.780f, 0.670f, 0.48f);
+    private static readonly Color ColorActiveGold = new Color(1.000f, 0.840f, 0.220f, 1f);
+
+    public void SetToastCallback(Action<string, float> toastCallback)
+    {
+      _toastCallback = toastCallback;
+    }
+
+    private void Awake()
+    {
+      _instance = this;
+      _parentCanvas = GetComponentInParent<Canvas>();
+
+      if (wheelRect != null)
+      {
+        _defaultWheelPos = wheelRect.anchoredPosition;
+        wheelRect.gameObject.SetActive(false);
+      }
+
+      if (wheelGroup != null)
+      {
+        wheelGroup.alpha = 0f;
+        wheelGroup.interactable = false;
+        wheelGroup.blocksRaycasts = false;
+      }
+
+      // Chỉ bật alphaHitTest khi texture có Read/Write Enabled (AudioAssetSetupEditor tự bật cho radio_wheel_bg.png)
+      if (wheelBgImage != null && wheelBgImage.sprite != null && wheelBgImage.sprite.texture != null && wheelBgImage.sprite.texture.isReadable)
+      {
+        wheelBgImage.alphaHitTestMinimumThreshold = 0.1f;
+      }
+
+      InitializeSlotPool();
+      WireButtonEvents();
+
+      if (modalBackdrop != null) modalBackdrop.SetActive(false);
+      if (fallbackToastGo != null) fallbackToastGo.SetActive(false);
+    }
+
+    private void OnDestroy()
+    {
+      if (_instance == this) _instance = null;
+    }
+
+    private void OnEnable()
+    {
+      RadioService.OnPlaylistChanged += RefreshWheelUI;
+      RadioService.OnActiveTrackChanged += RefreshWheelUI;
+      RadioService.OnStatusMessage += HandleRadioStatusMessage;
+      AudioManager.OnBgmVolumeChanged += HandleExternalVolumeChanged;
+      AudioManager.OnPlaybackStateChanged += RefreshPlaybackVisuals;
+      LocalizationUtils.OnLanguageChanged += RefreshLocalizedTexts;
+    }
+
+    private void OnDisable()
+    {
+      _modalOpen = false;
+      _wheelOpen = false;
+      _fallbackToastRoutine = null;
+      if (fallbackToastGo != null) fallbackToastGo.SetActive(false);
+      if (modalBackdrop != null) modalBackdrop.SetActive(false);
+
+      RadioService.OnPlaylistChanged -= RefreshWheelUI;
+      RadioService.OnActiveTrackChanged -= RefreshWheelUI;
+      RadioService.OnStatusMessage -= HandleRadioStatusMessage;
+      AudioManager.OnBgmVolumeChanged -= HandleExternalVolumeChanged;
+      AudioManager.OnPlaybackStateChanged -= RefreshPlaybackVisuals;
+      LocalizationUtils.OnLanguageChanged -= RefreshLocalizedTexts;
+    }
+
+    private void Start()
+    {
+      if (sliderBgm != null) sliderBgm.SetValueWithoutNotify(AudioManager.BgmVolume);
+      if (txtBgmPct != null) txtBgmPct.text = $"{Mathf.RoundToInt(AudioManager.BgmVolume * 100f)}%";
+
+      RefreshLocalizedTexts();
+      RefreshWheelUI();
+      RefreshPlaybackVisuals();
+      ClampWheelIntoSafeArea();
+    }
+
+    private void InitializeSlotPool()
+    {
+      if (slotsContainer == null) return;
+
+      var existing = new List<RadioSlotItemView>(RadioService.WheelSlotCount);
+      for (int c = 0; c < slotsContainer.childCount; c++)
+      {
+        var item = slotsContainer.GetChild(c).GetComponent<RadioSlotItemView>();
+        if (item == null || item == slotPrefab) continue;
+        existing.Add(item);
+      }
+
+      float stepAngle = 360f / RadioService.WheelSlotCount;
+      for (int i = 0; i < RadioService.WheelSlotCount; i++)
+      {
+        RadioSlotItemView slotView;
+        if (i < existing.Count)
+        {
+          slotView = existing[i];
+        }
+        else if (slotPrefab != null)
+        {
+          slotView = Instantiate(slotPrefab, slotsContainer);
+          slotView.name = $"Slot_{i}";
+        }
+        else
+        {
+          break;
+        }
+
+        slotView.gameObject.SetActive(true);
+        slotView.Configure(i, longPressDuration, OnSlotTapped, OnSlotLongPressed, OnSlotHoverEnter, OnSlotHoverExit);
+
+        if (autoArrangeSlots && slotView.RootRect != null)
+        {
+          float angleDeg = 90f - i * stepAngle;
+          float rad = angleDeg * Mathf.Deg2Rad;
+          slotView.RootRect.anchorMin = new Vector2(0.5f, 0.5f);
+          slotView.RootRect.anchorMax = new Vector2(0.5f, 0.5f);
+          slotView.RootRect.pivot = new Vector2(0.5f, 0.5f);
+          slotView.RootRect.anchoredPosition = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * orbitRadius;
+        }
+
+        _slotPool[i] = slotView;
+      }
+
+      for (int extra = RadioService.WheelSlotCount; extra < existing.Count; extra++)
+      {
+        existing[extra].gameObject.SetActive(false);
+      }
+    }
+
+    private void WireButtonEvents()
+    {
+      if (floatingButton != null) floatingButton.onClick.AddListener(ToggleWheel);
+
+      if (btnPlayPause != null)
+      {
+        btnPlayPause.onClick.AddListener(() =>
+        {
+          AudioManager.PlayButtonClick();
+          AudioManager.SetMusicPaused(!AudioManager.IsMusicPaused);
+        });
+      }
+
+      if (sliderBgm != null) sliderBgm.onValueChanged.AddListener(OnWheelVolumeChanged);
+      if (modalBackdropButton != null) modalBackdropButton.onClick.AddListener(CloseAllModals);
+
+      if (btnActionToggleHide != null)
+      {
+        btnActionToggleHide.onClick.AddListener(() =>
+        {
+          AudioManager.PlayButtonClick();
+          int idx = _activeContextSlot;
+          CloseAllModals();
+          if (idx >= 0) RadioService.ToggleDefaultHidden(idx);
+        });
+      }
+
+      if (btnActionRename != null)
+      {
+        btnActionRename.onClick.AddListener(() =>
+        {
+          AudioManager.PlayButtonClick();
+          int idx = _activeContextSlot;
+          if (idx < 0 || idx >= RadioService.Slots.Count) return;
+          string curTitle = RadioService.GetTrackDisplayTitle(RadioService.Slots[idx]);
+          OpenRenameModal(curTitle, newName => RadioService.RenameCustomTrack(idx, newName), null);
+        });
+      }
+
+      if (btnActionReplace != null)
+      {
+        btnActionReplace.onClick.AddListener(() =>
+        {
+          AudioManager.PlayButtonClick();
+          int idx = _activeContextSlot;
+          CloseAllModals();
+          if (idx >= RadioService.DefaultTrackCount && idx < RadioService.DefaultTrackCount + RadioService.MaxCustomSlots)
+          {
+            BeginPickAudioForSlot(idx);
+          }
+        });
+      }
+
+      if (btnActionDelete != null)
+      {
+        btnActionDelete.onClick.AddListener(() =>
+        {
+          AudioManager.PlayButtonClick();
+          int idx = _activeContextSlot;
+          if (idx >= 0) OpenConfirmDeleteModal(idx);
+        });
+      }
+
+      if (btnActionCancel != null) btnActionCancel.onClick.AddListener(() => { AudioManager.PlayButtonClick(); CloseAllModals(); });
+
+      if (btnRenameSave != null)
+      {
+        btnRenameSave.onClick.AddListener(() =>
+        {
+          AudioManager.PlayButtonClick();
+          Action<string> ok = _onRenameConfirmed;
+          string val = inputRename != null ? inputRename.text : string.Empty;
+          _onRenameCancelled = null;
+          CloseAllModals();
+          ok?.Invoke(val);
+        });
+      }
+
+      if (btnRenameCancel != null) btnRenameCancel.onClick.AddListener(() => { AudioManager.PlayButtonClick(); CloseAllModals(); });
+
+      if (btnConfirmOk != null)
+      {
+        btnConfirmOk.onClick.AddListener(() =>
+        {
+          AudioManager.PlayButtonClick();
+          Action cb = _onDeleteConfirmed;
+          CloseAllModals();
+          cb?.Invoke();
+        });
+      }
+
+      if (btnConfirmCancel != null) btnConfirmCancel.onClick.AddListener(() => { AudioManager.PlayButtonClick(); CloseAllModals(); });
+
+      if (replaceSlotButtons != null)
+      {
+        for (int i = 0; i < replaceSlotButtons.Length; i++)
+        {
+          if (replaceSlotButtons[i] == null) continue;
+          int localIdx = i;
+          replaceSlotButtons[i].onClick.AddListener(() =>
+          {
+            AudioManager.PlayButtonClick();
+            int targetSlot = _replaceSlotIndices[localIdx];
+            Action<int> cb = _onReplaceSlotPicked;
+            CloseAllModals();
+            cb?.Invoke(targetSlot);
+          });
+        }
+      }
+
+      if (btnReplaceCancel != null) btnReplaceCancel.onClick.AddListener(() => { AudioManager.PlayButtonClick(); CloseAllModals(); });
+    }
+
+    private void Update()
+    {
+      if (AudioManager.IsMusicPlaying)
+      {
+        float dt = Time.unscaledDeltaTime;
+        _wavePhase += dt * 2.2f;
+        if (spinIconWhenPlaying && floatingIconRect != null)
+        {
+          floatingIconRect.Rotate(0f, 0f, -iconSpinSpeed * dt);
+        }
+        if (floatingWaveImg != null && floatingWaveRect != null)
+        {
+          float p = Mathf.Repeat(_wavePhase, 1f);
+          floatingWaveRect.localScale = Vector3.one * Mathf.Lerp(0.95f, 1.44f, p);
+          Color c = ColorTealAccent;
+          c.a = (1f - p) * 0.55f;
+          floatingWaveImg.color = c;
+          if (!floatingWaveImg.enabled) floatingWaveImg.enabled = true;
+        }
+      }
+      else
+      {
+        if (floatingWaveImg != null && floatingWaveImg.enabled)
+          floatingWaveImg.enabled = false;
+      }
+
+      if (_wheelOpen && (Screen.width != _lastScreenW || Screen.height != _lastScreenH))
+      {
+        ClampWheelIntoSafeArea();
+        if (_wheelAnimRoutine == null && wheelRect != null)
+        {
+          wheelRect.localScale = Vector3.one * _wheelFitScale;
+        }
+      }
+
+      if (_modalOpen)
+      {
+        if (Input.GetKeyDown(KeyCode.Escape)) CloseAllModals();
+        return;
+      }
+
+      if (_wheelOpen)
+      {
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+          SetWheelOpen(false);
+          return;
+        }
+
+        // Nhấn ra ngoài phạm vi hình tròn & ngoài nút Radio -> tự thu gọn mà KHÔNG chặn thao tác bên ngoài
+        if (Input.GetMouseButtonDown(0))
+        {
+          if (!IsPointInsideWheelOrTrigger(Input.mousePosition))
+          {
+            SetWheelOpen(false);
+          }
+        }
+      }
+    }
+
+    private bool IsPointInsideWheelOrTrigger(Vector2 screenPos)
+    {
+      if (_parentCanvas == null) _parentCanvas = GetComponentInParent<Canvas>();
+      Camera cam = (_parentCanvas != null && _parentCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
+        ? _parentCanvas.worldCamera
+        : null;
+
+      if (floatingBtnRect != null && RectTransformUtility.RectangleContainsScreenPoint(floatingBtnRect, screenPos, cam))
+        return true;
+
+      if (wheelRect != null && RectTransformUtility.RectangleContainsScreenPoint(wheelRect, screenPos, cam))
+      {
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(wheelRect, screenPos, cam, out Vector2 localPt))
+        {
+          float radius = Mathf.Max(200f, wheelDiameter) * 0.52f;
+          return localPt.magnitude <= radius;
+        }
+      }
+      return false;
+    }
+
+    // ==================== MỞ / ĐÓNG BÁNH XE & TƯƠNG TÁC Ô ====================
+
+    public void ToggleWheel()
+    {
+      if (_modalOpen) return;
+      AudioManager.PlayButtonClick();
+      SetWheelOpen(!_wheelOpen);
+    }
+
+    public void SetWheelOpen(bool open)
+    {
+      if (wheelRect == null || wheelGroup == null) return;
+      if (_wheelOpen == open && wheelRect.gameObject.activeSelf == open) return;
+
+      _wheelOpen = open;
+      _hoveredSlot = -1;
+      if (open)
+      {
+        ClampWheelIntoSafeArea();
+        RefreshWheelUI();
+      }
+
+      if (_wheelAnimRoutine != null) StopCoroutine(_wheelAnimRoutine);
+      _wheelAnimRoutine = StartCoroutine(AnimateWheelRoutine(open));
+    }
+
+    private IEnumerator AnimateWheelRoutine(bool opening)
+    {
+      if (opening)
+      {
+        wheelRect.gameObject.SetActive(true);
+        wheelGroup.interactable = true;
+        wheelGroup.blocksRaycasts = true;
+      }
+      else
+      {
+        wheelGroup.interactable = false;
+        wheelGroup.blocksRaycasts = false;
+      }
+
+      Vector3 targetScale = Vector3.one * _wheelFitScale;
+      float dur = opening ? 0.22f : 0.16f;
+      float elapsed = 0f;
+      while (elapsed < dur)
+      {
+        elapsed += Time.unscaledDeltaTime;
+        float t = Mathf.Clamp01(elapsed / dur);
+        if (opening)
+        {
+          float alpha = 1f - Mathf.Pow(1f - t, 3f);
+          float back = 1f + 2.1f * Mathf.Pow(t - 1f, 3f) + 1.1f * Mathf.Pow(t - 1f, 2f);
+          wheelGroup.alpha = alpha;
+          wheelRect.localScale = targetScale * Mathf.LerpUnclamped(0.65f, 1f, back);
+        }
+        else
+        {
+          wheelGroup.alpha = 1f - t;
+          wheelRect.localScale = Vector3.Lerp(targetScale, targetScale * 0.70f, t);
+        }
+        yield return null;
+      }
+
+      if (opening)
+      {
+        wheelGroup.alpha = 1f;
+        wheelRect.localScale = targetScale;
+      }
+      else
+      {
+        wheelRect.gameObject.SetActive(false);
+        wheelRect.localScale = targetScale;
+      }
+      _wheelAnimRoutine = null;
+    }
+
+    private void OnSlotTapped(int slotIndex)
+    {
+      if (_modalOpen || _pickingFile) return;
+
+      IReadOnlyList<RadioService.RadioSlotView> slots = RadioService.Slots;
+      if (slotIndex < 0 || slotIndex >= slots.Count) return;
+
+      RadioService.RadioSlotView slot = slots[slotIndex];
+
+      // Ô custom trống (4..6) KHÔNG mở chọn file — chỉ duy nhất nút (+) ở ô số 8 (Slot 7) mới thêm nhạc
+      if (slot.IsEmpty) return;
+
+      AudioManager.PlayButtonClick();
+
+      if (slot.IsAddButton)
+      {
+        int targetCustom = RadioService.FreeCustomSlotIndex;
+        if (targetCustom >= 0)
+        {
+          BeginPickAudioForSlot(targetCustom);
+        }
+        else
+        {
+          OpenReplaceFullModal(chosenSlot => BeginPickAudioForSlot(chosenSlot));
+        }
+        return;
+      }
+
+      RadioService.SelectSlot(slotIndex);
+      RefreshCenterDisplay(slotIndex);
+    }
+
+    private void OnSlotLongPressed(int slotIndex)
+    {
+      if (_modalOpen || _pickingFile) return;
+
+      IReadOnlyList<RadioService.RadioSlotView> slots = RadioService.Slots;
+      if (slotIndex < 0 || slotIndex >= slots.Count) return;
+      RadioService.RadioSlotView slot = slots[slotIndex];
+
+      if (slot.IsEmpty) return;
+      if (slot.IsAddButton)
+      {
+        OnSlotTapped(slotIndex);
+        return;
+      }
+
+      AudioManager.PlayButtonClick();
+      OpenContextActionsModal(slotIndex);
+    }
+
+    private void OnSlotHoverEnter(int slotIndex)
+    {
+      _hoveredSlot = slotIndex;
+      RefreshCenterDisplay(slotIndex);
+    }
+
+    private void OnSlotHoverExit()
+    {
+      _hoveredSlot = -1;
+      RefreshCenterDisplay(-1);
+    }
+
+    private void BeginPickAudioForSlot(int targetCustomSlotIndex)
+    {
+      if (_pickingFile) return;
+      _pickingFile = true;
+
+      // Lưu trạng thái & tạm dừng an toàn trước khi mở File Explorer / SAF của hệ điều hành
+      AudioManager.BeginExternalFilePicker();
+
+      NativeAudioFilePicker.PickAudioFile(RadioService.MaxFileSizeBytes, RadioService.CustomStorageDirectory, res =>
+      {
+        _pickingFile = false;
+
+        // Phục hồi phát nhạc tiếp đúng giây đang dở ngay sau khi đóng hoặc Cancel hộp thoại chọn file
+        AudioManager.EndExternalFilePicker();
+
+        if (res == null || res.Cancelled) return;
+
+        if (!string.IsNullOrEmpty(res.ErrorCode))
+        {
+          string errMsg;
+          if (res.ErrorCode == "UNSUPPORTED")
+            errMsg = LocalizationUtils.Get(LocKey.RadioErrUnsupportedFormat);
+          else if (res.ErrorCode == "TOO_LARGE")
+            errMsg = LocalizationUtils.Format(LocKey.RadioErrTooLarge, Mathf.RoundToInt(RadioService.MaxFileSizeBytes / (1024f * 1024f)));
+          else if (res.ErrorCode == "UNAVAILABLE")
+            errMsg = LocalizationUtils.Get(LocKey.RadioErrPickerUnavailable);
+          else
+            errMsg = LocalizationUtils.Get(LocKey.RadioErrInvalidAudio);
+
+          ShowToast(errMsg, 3.2f);
+          return;
+        }
+
+        string defaultName = RadioService.SanitizeDefaultTitle(res.OriginalFileName);
+        OpenRenameModal(
+          defaultName,
+          chosenName =>
+          {
+            RadioService.ImportAudioFile(res.FilePath, targetCustomSlotIndex, chosenName, res.IsStagingFile, (ok, msg) =>
+            {
+              ShowToast(msg, 3.0f);
+            });
+          },
+          () =>
+          {
+            if (res.IsStagingFile && !string.IsNullOrEmpty(res.FilePath) && File.Exists(res.FilePath))
+            {
+              try { File.Delete(res.FilePath); } catch (Exception) { }
+            }
+          });
+      });
+    }
+
+    // ==================== HỘP THOẠI QUẢN LÝ BÀI HÁT ====================
+
+    private void HideAllModalBoxes()
+    {
+      if (contextBox != null) contextBox.SetActive(false);
+      if (renameBox != null) renameBox.SetActive(false);
+      if (confirmBox != null) confirmBox.SetActive(false);
+      if (replaceBox != null) replaceBox.SetActive(false);
+    }
+
+    private void OpenContextActionsModal(int slotIndex)
+    {
+      RadioService.RadioSlotView slot = RadioService.Slots[slotIndex];
+      CloseAllModals();
+
+      _modalOpen = true;
+      _activeContextSlot = slotIndex;
+      if (modalBackdrop != null)
+      {
+        modalBackdrop.SetActive(true);
+        modalBackdrop.transform.SetAsLastSibling();
+      }
+      if (contextBox != null) contextBox.SetActive(true);
+      if (txtContextTitle != null)
+      {
+        string title = RadioService.GetTrackDisplayTitle(slot);
+        txtContextTitle.text = string.IsNullOrWhiteSpace(title) ? LocalizationUtils.Get(LocKey.RadioTitle) : title;
+      }
+
+      bool isDefault = slot.IsDefault;
+      if (btnActionToggleHide != null) btnActionToggleHide.gameObject.SetActive(isDefault);
+      if (btnActionRename != null) btnActionRename.gameObject.SetActive(!isDefault);
+      if (btnActionReplace != null) btnActionReplace.gameObject.SetActive(!isDefault);
+      if (btnActionDelete != null) btnActionDelete.gameObject.SetActive(!isDefault);
+
+      LocalizationUtils.Apply(txtActionToggleHide, slot.IsHidden ? LocKey.RadioActionShow : LocKey.RadioActionHide);
+      LocalizationUtils.Apply(txtActionRename, LocKey.RadioActionRename);
+      LocalizationUtils.Apply(txtActionReplace, LocKey.RadioActionReplace);
+      LocalizationUtils.Apply(txtActionDelete, LocKey.RadioActionDelete);
+      LocalizationUtils.Apply(txtActionCancel, LocKey.RadioCancel);
+
+      FitModalToBackdrop(contextBox);
+    }
+
+    private void OpenRenameModal(string initialValue, Action<string> onConfirm, Action onCancel)
+    {
+      CloseAllModals();
+      _modalOpen = true;
+      _onRenameConfirmed = onConfirm;
+      _onRenameCancelled = onCancel;
+
+      if (modalBackdrop != null)
+      {
+        modalBackdrop.SetActive(true);
+        modalBackdrop.transform.SetAsLastSibling();
+      }
+      if (renameBox != null) renameBox.SetActive(true);
+
+      LocalizationUtils.Apply(txtRenameHeader, LocKey.RadioRenameTitle);
+      LocalizationUtils.Apply(txtRenamePlaceholder, LocKey.RadioNamePlaceholder);
+      LocalizationUtils.Apply(txtRenameSave, LocKey.RadioSave);
+      LocalizationUtils.Apply(txtRenameCancel, LocKey.RadioCancel);
+
+      if (inputRename != null)
+      {
+        inputRename.characterLimit = 36;
+        inputRename.text = initialValue ?? string.Empty;
+        inputRename.ActivateInputField();
+        inputRename.Select();
+      }
+      FitModalToBackdrop(renameBox);
+    }
+
+    private void OpenConfirmDeleteModal(int slotIndex)
+    {
+      RadioService.RadioSlotView slot = RadioService.Slots[slotIndex];
+      CloseAllModals();
+      _modalOpen = true;
+      _onDeleteConfirmed = () => RadioService.DeleteCustomTrack(slotIndex);
+
+      if (modalBackdrop != null)
+      {
+        modalBackdrop.SetActive(true);
+        modalBackdrop.transform.SetAsLastSibling();
+      }
+      if (confirmBox != null) confirmBox.SetActive(true);
+
+      LocalizationUtils.Apply(txtConfirmTitle, LocKey.RadioDeleteTitle);
+      LocalizationUtils.ApplyFormat(txtConfirmBody, LocKey.RadioDeleteConfirm, RadioService.GetTrackDisplayTitle(slot));
+      LocalizationUtils.Apply(txtConfirmOk, LocKey.RadioActionDelete);
+      LocalizationUtils.Apply(txtConfirmCancel, LocKey.RadioCancel);
+      FitModalToBackdrop(confirmBox);
+    }
+
+    private void OpenReplaceFullModal(Action<int> onPickedSlot)
+    {
+      CloseAllModals();
+      _modalOpen = true;
+      _onReplaceSlotPicked = onPickedSlot;
+
+      if (modalBackdrop != null)
+      {
+        modalBackdrop.SetActive(true);
+        modalBackdrop.transform.SetAsLastSibling();
+      }
+      if (replaceBox != null) replaceBox.SetActive(true);
+
+      LocalizationUtils.Apply(txtReplaceTitle, LocKey.RadioReplaceFullTitle);
+      LocalizationUtils.Apply(txtReplaceDesc, LocKey.RadioReplaceFullDesc);
+      LocalizationUtils.Apply(txtReplaceCancel, LocKey.RadioCancel);
+
+      IReadOnlyList<RadioService.RadioSlotView> slots = RadioService.Slots;
+      for (int i = 0; i < RadioService.MaxCustomSlots; i++)
+      {
+        int slotIdx = RadioService.DefaultTrackCount + i;
+        _replaceSlotIndices[i] = slotIdx;
+        if (replaceSlotLabels != null && i < replaceSlotLabels.Length && replaceSlotLabels[i] != null)
+        {
+          replaceSlotLabels[i].text = $"{i + 1}. {RadioService.GetTrackDisplayTitle(slots[slotIdx])}";
+        }
+      }
+      FitModalToBackdrop(replaceBox);
+    }
+
+    public void CloseAllModals()
+    {
+      Action cancelPending = _onRenameCancelled;
+      _onRenameCancelled = null;
+      _onRenameConfirmed = null;
+      _onDeleteConfirmed = null;
+      _onReplaceSlotPicked = null;
+      _activeContextSlot = -1;
+
+      _modalOpen = false;
+      HideAllModalBoxes();
+      if (modalBackdrop != null) modalBackdrop.SetActive(false);
+
+      cancelPending?.Invoke();
+    }
+
+    // ==================== CẬP NHẬT HIỂN THỊ ====================
+
+    private void RefreshLocalizedTexts()
+    {
+      LocalizationUtils.Apply(txtWheelHeader, LocKey.RadioTitle);
+      RefreshWheelUI();
+      RefreshPlaybackVisuals();
+    }
+
+    private void RefreshWheelUI()
+    {
+      IReadOnlyList<RadioService.RadioSlotView> slots = RadioService.Slots;
+      string activeId = RadioService.ActiveTrackId;
+
+      for (int i = 0; i < _slotPool.Length && i < slots.Count; i++)
+      {
+        RadioSlotItemView ui = _slotPool[i];
+        RadioService.RadioSlotView slot = slots[i];
+        if (ui == null || slot == null) continue;
+
+        bool isActive = !slot.IsEmpty && !slot.IsAddButton && slot.TrackId == activeId;
+
+        if (slot.IsAddButton)
+        {
+          ui.SetInteractable(true);
+          ui.ApplyVisual(
+            ColorGreenAccent,
+            ColorDarkWood,
+            sprSlotPlusIcon,
+            Color.white,
+            showIcon: true,
+            badge: string.Empty,
+            badgeColor: Color.white,
+            isActive: false,
+            baseScale: 1f);
+        }
+        else if (slot.IsEmpty)
+        {
+          // Ô custom chưa có nhạc -> làm mờ, KHÔNG có nút + và KHÔNG cho bấm
+          ui.SetInteractable(false);
+          ui.ApplyVisual(
+            ColorEmptySlot,
+            new Color(0.45f, 0.38f, 0.30f, 0.45f),
+            iconSprite: null,
+            iconColor: Color.clear,
+            showIcon: false,
+            badge: "—",
+            badgeColor: new Color(0.30f, 0.24f, 0.18f, 0.65f),
+            isActive: false,
+            baseScale: 0.90f);
+        }
+        else
+        {
+          ui.SetInteractable(true);
+          Color slotBg = slot.IsDefault ? ColorTealAccent : ColorCustomAccent;
+          if (slot.IsHidden) slotBg = new Color(slotBg.r, slotBg.g, slotBg.b, 0.42f);
+          else if (isActive) slotBg = ColorAmberAccent;
+
+          Color ringCol = isActive ? ColorActiveGold : ColorDarkWood;
+          Color iconCol = isActive ? ColorDarkWood : (slot.IsHidden ? new Color(1f, 1f, 1f, 0.55f) : Color.white);
+          string badge = slot.IsDefault ? $"{i + 1}" : $"M{i - RadioService.DefaultTrackCount + 1}";
+          Color badgeCol = isActive ? ColorDarkWood : Color.white;
+
+          ui.ApplyVisual(
+            slotBg,
+            ringCol,
+            sprSlotNoteIcon,
+            iconCol,
+            showIcon: true,
+            badge: badge,
+            badgeColor: badgeCol,
+            isActive: isActive,
+            baseScale: isActive ? 1.10f : 1.0f);
+        }
+      }
+
+      RefreshCenterDisplay(_hoveredSlot);
+    }
+
+    private void RefreshCenterDisplay(int previewIndex)
+    {
+      IReadOnlyList<RadioService.RadioSlotView> slots = RadioService.Slots;
+      RadioService.RadioSlotView target = (previewIndex >= 0 && previewIndex < slots.Count && !slots[previewIndex].IsEmpty)
+        ? slots[previewIndex]
+        : RadioService.ActiveSlot;
+
+      if (txtCenterTitle != null)
+      {
+        txtCenterTitle.text = RadioService.GetTrackDisplayTitle(target);
+      }
+
+      if (txtHoldHint != null)
+      {
+        if (target != null && target.IsAddButton)
+        {
+          txtHoldHint.text = LocalizationUtils.Get(LocKey.RadioAddSlot);
+        }
+        else if (target != null && target.IsHidden)
+        {
+          txtHoldHint.text = LocalizationUtils.Get(LocKey.RadioHiddenTag);
+        }
+        else if (target != null && target.Clip == null)
+        {
+          txtHoldHint.text = LocalizationUtils.Get(LocKey.RadioNoAudioFile);
+        }
+        else
+        {
+          txtHoldHint.text = LocalizationUtils.Get(LocKey.RadioHoldHint);
+        }
+      }
+    }
+
+    private void RefreshPlaybackVisuals()
+    {
+      bool playing = AudioManager.IsMusicPlaying;
+      if (floatingPlayDotImg != null)
+      {
+        floatingPlayDotImg.color = playing ? ColorGreenAccent : new Color(0.75f, 0.28f, 0.24f, 1f);
+      }
+      if (btnPlayPauseImg != null)
+      {
+        btnPlayPauseImg.color = playing ? ColorTealAccent : ColorAmberAccent;
+      }
+      if (imgPlayPauseIcon != null)
+      {
+        Sprite chosen = playing ? sprPauseIcon : sprPlayIcon;
+        if (chosen != null) imgPlayPauseIcon.sprite = chosen;
+        imgPlayPauseIcon.color = playing ? Color.white : ColorDarkWood;
+      }
+      if (txtPlayPauseLabel != null)
+      {
+        LocalizationUtils.Apply(txtPlayPauseLabel, playing ? LocKey.RadioPlaying : LocKey.RadioPaused);
+        txtPlayPauseLabel.color = playing ? Color.white : ColorDarkWood;
+      }
+
+      RefreshCenterDisplay(_hoveredSlot);
+    }
+
+    private void HandleExternalVolumeChanged(float val)
+    {
+      if (sliderBgm != null) sliderBgm.SetValueWithoutNotify(val);
+      if (txtBgmPct != null) txtBgmPct.text = $"{Mathf.RoundToInt(val * 100f)}%";
+    }
+
+    private void OnWheelVolumeChanged(float val)
+    {
+      AudioManager.SetBgmVolume(val);
+      if (txtBgmPct != null) txtBgmPct.text = $"{Mathf.RoundToInt(val * 100f)}%";
+    }
+
+    private void HandleRadioStatusMessage(string message, bool isError)
+    {
+      if (!string.IsNullOrEmpty(message))
+      {
+        ShowToast(message, isError ? 3.4f : 2.6f);
+      }
+    }
+
+    private void ShowToast(string message, float duration)
+    {
+      if (string.IsNullOrEmpty(message)) return;
+      if (_toastCallback != null)
+      {
+        _toastCallback.Invoke(message, duration);
+        return;
+      }
+
+      if (fallbackToastGo == null || fallbackToastText == null) return;
+      fallbackToastGo.transform.SetAsLastSibling();
+      fallbackToastGo.SetActive(true);
+      fallbackToastText.text = message;
+
+      if (_fallbackToastRoutine != null) StopCoroutine(_fallbackToastRoutine);
+      _fallbackToastRoutine = StartCoroutine(FallbackToastRoutine(Mathf.Max(0.8f, duration)));
+    }
+
+    private IEnumerator FallbackToastRoutine(float duration)
+    {
+      float elapsed = 0f;
+      while (elapsed < duration)
+      {
+        elapsed += Time.unscaledDeltaTime;
+        yield return null;
+      }
+      if (fallbackToastGo != null) fallbackToastGo.SetActive(false);
+      _fallbackToastRoutine = null;
+    }
+
+    private void ClampWheelIntoSafeArea()
+    {
+      _lastScreenW = Screen.width;
+      _lastScreenH = Screen.height;
+      if (wheelRect == null || !(transform is RectTransform safeRt)) return;
+
+      float w = safeRt.rect.width;
+      float h = safeRt.rect.height;
+      if (w <= 1f || h <= 1f) return;
+
+      float diameter = Mathf.Max(200f, wheelDiameter);
+      float maxFit = Mathf.Min(1f, (h - 260f) / diameter, (w - 160f) / diameter);
+      _wheelFitScale = Mathf.Clamp(maxFit, 0.72f, 1f);
+
+      float half = diameter * 0.5f * _wheelFitScale;
+      float x = Mathf.Clamp(_defaultWheelPos.x, -(w - half - 16f), -(half + 16f));
+      float y = Mathf.Clamp(_defaultWheelPos.y, -(h - half - 16f), -(half + 16f));
+      wheelRect.anchoredPosition = new Vector2(x, y);
+    }
+
+    private void FitModalToBackdrop(GameObject modalBox)
+    {
+      if (modalBox == null || modalBackdrop == null) return;
+      if (!(modalBackdrop.transform is RectTransform backRt) || !(modalBox.transform is RectTransform boxRt)) return;
+
+      float w = backRt.rect.width;
+      float h = backRt.rect.height;
+      if (w > 1f && h > 1f && boxRt.sizeDelta.x > 1f && boxRt.sizeDelta.y > 1f)
+      {
+        float s = Mathf.Min(1f, (w - 36f) / boxRt.sizeDelta.x, (h - 36f) / boxRt.sizeDelta.y);
+        boxRt.localScale = Vector3.one * Mathf.Max(0.65f, s);
+      }
+    }
+  }
+}

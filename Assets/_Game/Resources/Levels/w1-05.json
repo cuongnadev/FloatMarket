@@ -1,0 +1,42 @@
+{
+  "id": "w1-05",
+  "name": "Ngã Ba Sông Hậu",
+  "grid": [
+    "##.....#",
+    "-...---G",
+    "-......#",
+    "#......#",
+    "-......#",
+    "##....##"
+  ],
+  "boats": [
+    { "n": 1, "x": 0, "y": 2, "dir": "E", "goods": "watermelon" },
+    { "n": 2, "x": 0, "y": 1, "dir": "E", "goods": "pineapple" },
+    { "n": 3, "x": 0, "y": 4, "dir": "E", "goods": "watermelon" }
+  ],
+  "dock": {
+    "mother": { "x": 7, "y": 1 },
+    "slots": [
+      { "x": 6, "y": 1, "inDir": "E" },
+      { "x": 5, "y": 1, "inDir": "E" },
+      { "x": 4, "y": 1, "inDir": "E" }
+    ]
+  },
+  "merges": [],
+  "tide": { "period": 4, "high": 2 },
+  "budget": { "straight": 5, "curve": 4, "anchor": 0 },
+  "maxTicks": 64,
+    "solution": {
+    "pieces": [
+      { "x": 1, "y": 1, "type": "curve", "sides": "WS" },
+      { "x": 1, "y": 2, "type": "merge", "sides": "WNE", "mergeOut": "E" },
+      { "x": 2, "y": 2, "type": "merge", "sides": "WNS", "mergeOut": "N" },
+      { "x": 2, "y": 1, "type": "curve", "sides": "SE" },
+      { "x": 3, "y": 1, "type": "straight", "sides": "WE" },
+      { "x": 1, "y": 4, "type": "straight", "sides": "WE" },
+      { "x": 2, "y": 4, "type": "curve", "sides": "WN" },
+      { "x": 2, "y": 3, "type": "straight", "sides": "NS" }
+    ],
+    "anchors": []
+  }
+}

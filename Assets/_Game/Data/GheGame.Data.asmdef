@@ -1,0 +1,16 @@
+{
+    "name": "GheGame.Data",
+    "rootNamespace": "",
+    "references": [
+        "GUID:e0b170d39c4e76847a5902ba981b40d4"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

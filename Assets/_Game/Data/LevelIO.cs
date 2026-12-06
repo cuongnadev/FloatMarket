@@ -1,0 +1,143 @@
+using System;
+using System.Collections.Generic;
+using GheGame.Core;
+using UnityEngine;
+
+namespace GheGame.Data
+{
+  /// <summary>
+  /// Đọc file JSON từ Resources/Levels/ và chuyển đổi thành đối tượng GheGame.Core.Level.
+  /// </summary>
+  public static class LevelIO
+  {
+    /// <summary>Tải một màn chơi theo ID (ví dụ: "w1-01") từ Resources/Levels/w1-01.json.</summary>
+    public static Level LoadFromResources(string levelId)
+    {
+      string path = "Levels/" + levelId;
+      TextAsset asset = Resources.Load<TextAsset>(path);
+      if (asset == null)
+      {
+        throw new ArgumentException($"Không tìm thấy file level tại Resources/{path}.json");
+      }
+      return FromJson(asset.text);
+    }
+
+    /// <summary>Chuyển chuỗi JSON thô thành GheGame.Core.Level.</summary>
+    public static Level FromJson(string json)
+    {
+      if (string.IsNullOrWhiteSpace(json))
+      {
+        throw new ArgumentException("Nội dung JSON level bị rỗng.");
+      }
+
+      LevelDto dto = JsonUtility.FromJson<LevelDto>(json);
+      if (dto == null)
+      {
+        throw new ArgumentException("Không thể parse JSON sang LevelDto.");
+      }
+
+      return ToLevel(dto);
+    }
+
+    private static Level ToLevel(LevelDto dto)
+    {
+      // 1. Chuyển danh sách ô hợp lưu (Merge) trước khi parse lưới ASCII
+      var merges = new List<MergeDef>();
+      if (dto.merges != null)
+      {
+        for (int i = 0; i < dto.merges.Count; i++)
+        {
+          MergeDto m = dto.merges[i];
+          merges.Add(new MergeDef(new Cell(m.x, m.y), DirExtensions.Parse(m.@out)));
+        }
+      }
+
+      // 2. Dùng AsciiGridParser trong Core để dịch mảng chuỗi ký tự thành Tile[,]
+      Tile[,] grid = AsciiGridParser.ParseGrid(dto.grid, merges, out Cell? motherFromGrid);
+
+      var level = new Level
+      {
+        Id = dto.id,
+        Name = dto.name,
+        Grid = grid,
+        Mother = motherFromGrid ?? (dto.dock != null && dto.dock.mother != null
+              ? new Cell(dto.dock.mother.x, dto.dock.mother.y)
+              : (Cell?)null),
+        TidePeriod = dto.tide != null && dto.tide.period > 0 ? dto.tide.period : CoreConstants.DefaultTidePeriod,
+        TideHigh = dto.tide != null ? dto.tide.high : CoreConstants.DefaultTideHigh,
+        MaxTicks = dto.maxTicks > 0 ? dto.maxTicks : CoreConstants.DefaultMaxTicks,
+        Budget = dto.budget != null
+              ? new Budget(dto.budget.straight, dto.budget.curve, dto.budget.anchor)
+              : new Budget()
+      };
+
+      // 3. Nạp danh sách Ghe nhỏ
+      if (dto.boats != null)
+      {
+        for (int i = 0; i < dto.boats.Count; i++)
+        {
+          BoatDto b = dto.boats[i];
+          string goods = string.IsNullOrEmpty(b.goods) ? "watermelon" : b.goods;
+          level.Boats.Add(new BoatDef(b.n, new Cell(b.x, b.y), DirExtensions.Parse(b.dir), goods));
+        }
+      }
+
+      // 4. Nạp danh sách Bến ghép (Slots) của Ghe sỉ
+      if (dto.dock != null && dto.dock.slots != null)
+      {
+        for (int i = 0; i < dto.dock.slots.Count; i++)
+        {
+          DockSlotDto s = dto.dock.slots[i];
+          Dir? inDir = string.IsNullOrEmpty(s.inDir) ? (Dir?)null : DirExtensions.Parse(s.inDir);
+          level.Slots.Add(new DockSlot(new Cell(s.x, s.y), inDir));
+        }
+      }
+
+      // 5. Nạp lời giải mẫu (hỗ trợ cả luồng 2 cạnh & ngã 3 hợp lưu cho Booster Gợi ý)
+      if (dto.solution != null)
+      {
+        var sol = new Placement();
+        if (dto.solution.pieces != null)
+        {
+          for (int i = 0; i < dto.solution.pieces.Count; i++)
+          {
+            PieceDto p = dto.solution.pieces[i];
+            Dir[] sides = ParseSolutionSides(p.sides);
+            bool isCurve = string.Equals(p.type, "curve", StringComparison.OrdinalIgnoreCase);
+            Dir? mergeOut = string.IsNullOrEmpty(p.mergeOut) ? (Dir?)null : DirExtensions.Parse(p.mergeOut);
+            Dir? switchOut = string.IsNullOrEmpty(p.switchOut) ? (Dir?)null : DirExtensions.Parse(p.switchOut);
+            sol.Pieces.Add(new PlacedPiece(new Cell(p.x, p.y), isCurve, sides, mergeOut, switchOut));
+          }
+        }
+        if (dto.solution.anchors != null)
+        {
+          for (int i = 0; i < dto.solution.anchors.Count; i++)
+          {
+            CellDto a = dto.solution.anchors[i];
+            sol.Anchors.Add(new Cell(a.x, a.y));
+          }
+        }
+        level.Solution = sol;
+      }
+
+      return level;
+    }
+
+    private static Dir[] ParseSolutionSides(string sides)
+    {
+      if (string.IsNullOrWhiteSpace(sides))
+        return Array.Empty<Dir>();
+
+      string trimmed = sides.Trim();
+      if (trimmed.Length == 2)
+        return AsciiGridParser.ParseSides(trimmed);
+
+      var dirs = new Dir[trimmed.Length];
+      for (int i = 0; i < trimmed.Length; i++)
+      {
+        dirs[i] = DirExtensions.Parse(trimmed[i].ToString());
+      }
+      return dirs;
+    }
+  }
+}

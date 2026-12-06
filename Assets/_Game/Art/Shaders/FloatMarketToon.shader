@@ -1,0 +1,243 @@
+Shader "FloatMarket/ToonOutline"
+{
+    Properties
+    {
+        [Header(Base Color and Texture)]
+        _BaseColor ("Base Color (Mau goc)", Color) = (0.85, 0.22, 0.16, 1)
+        _ShadowTint ("Shadow Tint (Mau bong toi)", Color) = (0.68, 0.58, 0.54, 1)
+        _MainTex ("Albedo Texture", 2D) = "white" {}
+        [Toggle] _UseTexture ("Use Texture (Bat cho Vat the co hoa van)", Float) = 0
+
+        [Header(Toon Shading)]
+        _ShadowThreshold ("Shadow Threshold", Range(0, 1)) = 0.45
+        _ShadowSmoothness ("Shadow Smoothness", Range(0.001, 0.2)) = 0.02
+
+        [Header(Outline)]
+        _OutlineColor ("Outline Color (#2D2118)", Color) = (0.176, 0.129, 0.094, 1)
+        _OutlineWidth ("Outline Width", Range(0, 0.05)) = 0.012
+    }
+
+    SubShader
+    {
+        Tags
+        {
+            "RenderPipeline" = "UniversalPipeline"
+            "RenderType" = "Opaque"
+            "Queue" = "Geometry"
+        }
+
+        // ==========================================
+        // PASS 1: Toon Shading 2 mang sang - toi
+        // ==========================================
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile _ _SHADOWS_SOFT
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+
+            CBUFFER_START(UnityPerMaterial)
+                float4 _BaseColor;
+                float4 _ShadowTint;
+                float4 _MainTex_ST;
+                float _UseTexture;
+                float _ShadowThreshold;
+                float _ShadowSmoothness;
+                float4 _OutlineColor;
+                float _OutlineWidth;
+            CBUFFER_END
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+                float2 uv         : TEXCOORD0;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                float3 normalWS   : TEXCOORD1;
+                float2 uv         : TEXCOORD2;
+            };
+
+            Varyings vert(Attributes input)
+            {
+                Varyings output;
+                VertexPositionInputs posInputs = GetVertexPositionInputs(input.positionOS.xyz);
+                output.positionCS = posInputs.positionCS;
+                output.positionWS = posInputs.positionWS;
+                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                output.uv = TRANSFORM_TEX(input.uv, _MainTex);
+                return output;
+            }
+
+            half4 frag(Varyings input) : SV_Target
+            {
+                float3 N = normalize(input.normalWS);
+
+                // Nhan huong nang va bong do tu Directional Light
+                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                Light mainLight = GetMainLight(shadowCoord);
+
+                // Half-Lambert (0..1) giup vung toi khong bi den si
+                float NdotL = dot(N, normalize(mainLight.direction)) * 0.5 + 0.5;
+                float litFactor = NdotL * mainLight.shadowAttenuation;
+
+                // Cat ranh gioi sang / toi sac net kieu Hoat hinh Toon
+                float shade = smoothstep(
+                    _ShadowThreshold - _ShadowSmoothness,
+                    _ShadowThreshold + _ShadowSmoothness,
+                    litFactor
+                );
+
+                float3 texCol = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).rgb;
+                // Neu _UseTexture = 0: lay mau _BaseColor; neu = 1: lay mau texture * _BaseColor
+                float3 albedo = lerp(_BaseColor.rgb, texCol * _BaseColor.rgb, step(0.5, _UseTexture));
+
+                float3 darkSide = albedo * _ShadowTint.rgb;
+                float3 lightSide = albedo * mainLight.color;
+                float3 finalRGB = lerp(darkSide, lightSide, shade);
+
+                return half4(finalRGB, 1.0);
+            }
+            ENDHLSL
+        }
+
+        // ==========================================
+        // PASS 2: Inverted Hull - Ve vien net muc #2D2118
+        // ==========================================
+        Pass
+        {
+            Name "Outline"
+            Tags { "LightMode" = "SRPDefaultUnlit" }
+            Cull Front
+
+            HLSLPROGRAM
+            #pragma vertex vertOutline
+            #pragma fragment fragOutline
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+
+            CBUFFER_START(UnityPerMaterial)
+                float4 _BaseColor;
+                float4 _ShadowTint;
+                float4 _MainTex_ST;
+                float _UseTexture;
+                float _ShadowThreshold;
+                float _ShadowSmoothness;
+                float4 _OutlineColor;
+                float _OutlineWidth;
+            CBUFFER_END
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+            };
+
+            Varyings vertOutline(Attributes input)
+            {
+                Varyings output;
+                float3 posWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normWS = normalize(TransformObjectToWorldNormal(input.normalOS));
+                // Day dinh no ra ngoai theo huong phap tuyen
+                posWS += normWS * _OutlineWidth;
+                output.positionCS = TransformWorldToHClip(posWS);
+                return output;
+            }
+
+            half4 fragOutline(Varyings input) : SV_Target
+            {
+                return half4(_OutlineColor.rgb, 1.0);
+            }
+            ENDHLSL
+        }
+
+        // ==========================================
+        // PASS 3: ShadowCaster - Do bong cung xuong mat song & bo cat
+        // ==========================================
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma vertex vertShadow
+            #pragma fragment fragShadow
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+
+            float3 _LightDirection;
+
+            CBUFFER_START(UnityPerMaterial)
+                float4 _BaseColor;
+                float4 _ShadowTint;
+                float4 _MainTex_ST;
+                float _UseTexture;
+                float _ShadowThreshold;
+                float _ShadowSmoothness;
+                float4 _OutlineColor;
+                float _OutlineWidth;
+            CBUFFER_END
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+            };
+
+            Varyings vertShadow(Attributes input)
+            {
+                Varyings output;
+                float3 posWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normWS = TransformObjectToWorldNormal(input.normalOS);
+                float4 posCS = TransformWorldToHClip(ApplyShadowBias(posWS, normWS, _LightDirection));
+                #if UNITY_REVERSED_Z
+                    posCS.z = min(posCS.z, UNITY_NEAR_CLIP_VALUE);
+                #else
+                    posCS.z = max(posCS.z, UNITY_NEAR_CLIP_VALUE);
+                #endif
+                output.positionCS = posCS;
+                return output;
+            }
+
+            half4 fragShadow(Varyings input) : SV_Target
+            {
+                return 0;
+            }
+            ENDHLSL
+        }
+    }
+}
