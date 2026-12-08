@@ -60,3 +60,11 @@ Assets/_Game/Docs/
 Assets/_Game/Docs.meta
 PROJECT_SPEC.md
 Float_Market_GDD.docx
+docs/
+
+# Docs: chỉ theo dõi GDD, phần còn lại là tài liệu cá nhân
+!docs/
+docs/*
+!docs/GDD.md
+!docs/images/
+
