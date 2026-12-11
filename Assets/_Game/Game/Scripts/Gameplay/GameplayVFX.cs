@@ -71,6 +71,13 @@ namespace GheGame.Game.Gameplay
       Instance.StartCoroutine(Instance.PopTrackRoutine(target));
     }
 
+    /// <summary>Thu gọn nhẹ và hủy object mảnh luồng khi người chơi kéo ngược rút ngắn hoặc xóa.</summary>
+    public static void ShrinkAndDestroyTrack(GameObject target)
+    {
+      if (target == null) return;
+      Instance.StartCoroutine(Instance.ShrinkDestroyRoutine(target));
+    }
+
     /// <summary>Hiệu ứng thả Mỏ Neo 3D rơi từ trên cao xuống mặt sông -> chạm nước bung sóng + nén nảy!</summary>
     public static void DropAnchor(Transform target, Vector3 waterRipplePos)
     {
@@ -249,6 +256,35 @@ namespace GheGame.Game.Gameplay
       }
 
       if (target != null) target.localScale = baseScale;
+    }
+
+    private IEnumerator ShrinkDestroyRoutine(GameObject target)
+    {
+      if (target == null) yield break;
+      Transform tr = target.transform;
+      Vector3 startScale = tr.localScale;
+      SpriteRenderer sr = target.GetComponentInChildren<SpriteRenderer>();
+      Color startCol = sr != null ? sr.color : Color.white;
+
+      float duration = 0.11f;
+      float elapsed = 0f;
+      while (elapsed < duration)
+      {
+        if (target == null) yield break;
+        elapsed += Time.deltaTime;
+        float t = Mathf.Clamp01(elapsed / duration);
+        float s = Mathf.Lerp(1f, 0.22f, t * t);
+        tr.localScale = startScale * s;
+        if (sr != null)
+        {
+          Color c = startCol;
+          c.a = startCol.a * (1f - t);
+          sr.color = c;
+        }
+        yield return null;
+      }
+
+      if (target != null) Destroy(target);
     }
 
     private IEnumerator DropAnchorRoutine(Transform target, Vector3 waterRipplePos)

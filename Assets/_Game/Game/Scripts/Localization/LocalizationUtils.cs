@@ -54,7 +54,7 @@ namespace GheGame.Game.Localization
       [LocKey.HudWinChapterToast] = "Chúc mừng! Bạn đã hoàn thành Chương 1!",
 
       // Nhắc nhanh công cụ (U3)
-      [LocKey.TipModePlace] = "Chế độ Vẽ: vuốt qua ô nước để nối luồng, chạm ô đã vẽ để xoay hướng!",
+      [LocKey.TipModePlace] = "Chế độ Vẽ: vuốt nối luồng (kéo ngược để xóa mượt), chạm mảnh để xóa hoặc đổi chiều Ngã 3!",
       [LocKey.TipModeErase] = "Chế độ Xóa: chạm hoặc vuốt lên luồng / Mỏ Neo để thu hồi mảnh!",
       [LocKey.TipModeAnchor] = "Chế độ Mỏ Neo: chạm vào 1 ô luồng thẳng để thả Neo (hãm ghe 2 nhịp)!",
 
@@ -67,10 +67,10 @@ namespace GheGame.Game.Localization
 
       [LocKey.GuideGoalTitle] = "Mục tiêu & Đích đến",
       [LocKey.GuideGoalDesc] = "Dẫn các ghe con cập vào bến Ghe Sỉ (biển ĐÍCH) theo đúng thứ tự ô số 1 → 2 → 3.",
-      [LocKey.GuidePlaceTitle] = "Vẽ luồng, Xoay hướng & Tạo Ngã 3",
-      [LocKey.GuidePlaceDesc] = "Giữ và kéo qua ô nước để nối luồng. Chạm vào ô đã vẽ để xoay hướng; kéo 2 luồng đâm nhau để tạo Ngã 3!",
-      [LocKey.GuideEraseTitle] = "Xóa luồng & Ngân sách mảnh",
-      [LocKey.GuideEraseDesc] = "Con số góc dưới-trái là số mảnh tối đa. Bật nút Xóa (mũi tên đỏ ↑), kéo lùi lại, hoặc bấm Undo / Redo / Reset để sửa nhanh.",
+      [LocKey.GuidePlaceTitle] = "Vuốt nối luồng & Rút sửa nhanh",
+      [LocKey.GuidePlaceDesc] = "Chạm giữ từ ghe hoặc ô nước rồi vuốt để nối luồng, kéo ngược lại dọc đường để rút bớt, chạm Ngã 3 để đổi hướng!",
+      [LocKey.GuideEraseTitle] = "Xóa nhanh & Ngân sách mảnh",
+      [LocKey.GuideEraseDesc] = "Số góc dưới-trái là ngân sách mảnh. Kéo lùi, chạm 1 lần vào mảnh đã đặt, bật nút Xóa (↑) hoặc bấm Undo / Reset để sửa.",
       [LocKey.GuidePlayTitle] = "Khởi hành & Tua nhanh 2x",
       [LocKey.GuidePlayDesc] = "Xếp xong bấm nút La bàn Xanh để tất cả ghe cùng xuất phát. Lúc ghe chạy có thể bấm 2x để tua nhanh, hoặc bấm Dừng để chỉnh lại.",
       [LocKey.GuideHintTitle] = "Booster Gợi ý đường đi",
@@ -197,7 +197,7 @@ namespace GheGame.Game.Localization
       [LocKey.HudWinChapterToast] = "Congratulations! Chapter 1 Complete!",
 
       // Tool Tips (U3)
-      [LocKey.TipModePlace] = "Place Mode: drag across water to draw lanes, tap a placed lane to rotate!",
+      [LocKey.TipModePlace] = "Place Mode: drag to connect lanes (drag back to peel!), tap a tile to erase or flip a T-junction!",
       [LocKey.TipModeErase] = "Erase Mode: tap or drag over lanes / Anchors to reclaim pieces!",
       [LocKey.TipModeAnchor] = "Anchor Mode: tap a straight lane to drop an Anchor (pauses boats 2 ticks)!",
 
@@ -210,10 +210,10 @@ namespace GheGame.Game.Localization
 
       [LocKey.GuideGoalTitle] = "Goal & Docking Order",
       [LocKey.GuideGoalDesc] = "Guide all small boats into the Mother Boat (GOAL) dock slots in exact order 1 → 2 → 3.",
-      [LocKey.GuidePlaceTitle] = "Draw, Rotate & T-Merge",
-      [LocKey.GuidePlaceDesc] = "Hold and drag across water tiles to draw lanes. Tap a placed lane to rotate it, or drag two lanes together to form a T-junction!",
-      [LocKey.GuideEraseTitle] = "Erase & Piece Budget",
-      [LocKey.GuideEraseDesc] = "The number at bottom-left shows your remaining pieces. Switch to Erase (red ↑), drag backwards, or use Undo / Redo / Reset anytime.",
+      [LocKey.GuidePlaceTitle] = "Smooth Swipe & Backtrack Erase",
+      [LocKey.GuidePlaceDesc] = "Drag from a boat or water tile to connect lanes. Drag backward along your path to peel smoothly, or tap a T-junction to flip its arrow!",
+      [LocKey.GuideEraseTitle] = "Quick Erase & Piece Budget",
+      [LocKey.GuideEraseDesc] = "Bottom-left shows your remaining pieces. Drag back, tap any placed lane once to erase, use Erase (↑), or Undo / Reset anytime.",
       [LocKey.GuidePlayTitle] = "Launch & 2x Fast Forward",
       [LocKey.GuidePlayDesc] = "Tap the green Compass button to launch all boats together. Tap 2x to speed up, or tap Stop to return and edit.",
       [LocKey.GuideHintTitle] = "Visual Path Hint Booster",

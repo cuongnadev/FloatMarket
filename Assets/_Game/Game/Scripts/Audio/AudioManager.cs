@@ -420,6 +420,11 @@ namespace GheGame.Game.Audio
       Instance.PlaySfx(Instance._sfxPlace, 0.72f, pitch);
     }
     public static void PlayEraseTrack() => Instance.PlaySfx(Instance._sfxErase, 0.60f, UnityEngine.Random.Range(0.94f, 1.06f));
+    public static void PlayEraseTrack(int retractStep)
+    {
+      float pitch = Mathf.Clamp(1.06f - retractStep * 0.04f, 0.80f, 1.06f);
+      Instance.PlaySfx(Instance._sfxErase, 0.60f, pitch);
+    }
     public static void PlayBudgetEmpty() => Instance.PlaySfx(Instance._sfxBudgetEmpty, 0.70f, 1f);
     public static void PlayDropAnchor() => Instance.PlaySfx(Instance._sfxAnchorDrop, 0.85f, UnityEngine.Random.Range(0.95f, 1.04f));
     public static void PlayDockSuccess() => Instance.PlaySfx(Instance._sfxDock, 0.80f, UnityEngine.Random.Range(0.98f, 1.04f));
