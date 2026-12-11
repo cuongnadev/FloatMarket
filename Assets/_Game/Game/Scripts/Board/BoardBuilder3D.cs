@@ -3,31 +3,32 @@ using System.Collections.Generic;
 using GheGame.Core;
 using GheGame.Data;
 using GheGame.Game.Gameplay;
+using GheGame.Game.UI;
 using UnityEngine;
 
 namespace GheGame.Game.Board
 {
   /// <summary>
-  /// Đọc file Level JSON, tự động sinh toàn bộ bàn chơi 3D (mặt sông chuyển động, bờ cát tràn màn hình,
-  /// rừng dừa, lưới nước 2 pha Nước Lớn/Nước Ròng, luồng nước lấp lánh 2 sắc thái + phao/cọc cừ tràm,
-  /// cầu, bãi nông chìm/nổi theo triều, Mỏ Neo, ghe, huy hiệu số, cây bẹo, vòng bến ghép 1-2-3 &amp; nhãn ĐÍCH)
-  /// và căn Camera trực giao tối ưu tối đa diện tích màn ngang Landscape (U1).
+  /// Loads Level JSON and generates the 3D Mekong board (animated river surface, viewport-filling sand banks,
+  /// coconut palm forest, 2-state tide water grid, dual-tone rippling waterway lanes with buoys/stakes,
+  /// wooden bridges, animated sand shoals, 3D Anchors, boats, number badges, fruit poles, dock markers, and GOAL banner),
+  /// framing the orthographic camera between the Portrait Top and Bottom HUD bars.
   /// </summary>
   public class BoardBuilder3D : MonoBehaviour
   {
-    /// <summary>Độ cao Y chuẩn chung cho cả Ghe con và Ghe Sỉ ngồi khít mặt luồng nước.</summary>
+    /// <summary>Standard world Y elevation so both small boats and the Mother Boat sit flush on the river channel.</summary>
     public const float BoatWaterY = -0.040f;
 
-    [Header("Level cần nạp")]
+    [Header("Level Loading")]
     [SerializeField] private bool useSessionLevel = true;
     [SerializeField] private string levelId = "w1-01";
 
-    [Header("Material màu cho 3 chiếc Ghe (kéo từ Art/Materials)")]
+    [Header("Boat Hull Materials (from Art/Materials)")]
     [SerializeField] private Material matBoatRed;
     [SerializeField] private Material matBoatYellow;
     [SerializeField] private Material matBoatBlue;
 
-    [Header("Tinh chỉnh tỉ lệ hiển thị (có thể chỉnh trực tiếp khi Play)")]
+    [Header("Visual Scale Tuning (Live Editable in Play Mode)")]
     [SerializeField] private float boatScale = 0.96f;
     [SerializeField] private float motherScale = 1.25f;
     [SerializeField] private float bankScale = 1.0f;
@@ -35,12 +36,22 @@ namespace GheGame.Game.Board
     [SerializeField] private Vector3 poleLocalOffset = new Vector3(-0.32f, 0.14f, 0.08f);
     [SerializeField] private float poleLocalScale = 0.65f;
 
-    [Header("Góc nhìn & Căn khung Landscape (U1)")]
+    [Header("Portrait Camera View & Framing")]
+    [SerializeField] private bool rotateBoard90CCW = true;
     [SerializeField] private float cameraPitch = 46f;
     [SerializeField] private float cameraYaw = 12f;
     [SerializeField] private float minOrthoSize = 2.30f;
-    [SerializeField] private float marginVertical = 0.35f;
-    [SerializeField] private float marginHorizontal = 1.05f;
+    [SerializeField] private float marginVertical = 0.45f;
+    [SerializeField] private float marginHorizontal = 0.42f;
+    [SerializeField] private float badgeHeadroomWorldY = 1.25f;
+
+    [Header("Usable Viewport Between Top HUD & Bottom HUD")]
+    [SerializeField] private RectTransform topHudBar;
+    [SerializeField] private RectTransform bottomHudBar;
+    [SerializeField] private PortraitCameraController cameraController;
+    [SerializeField] private float fallbackTopHudPx = 168f;
+    [SerializeField] private float fallbackBottomHudPx = 312f;
+    [SerializeField] private float hudBoardGapFrac = 0.015f;
 
     public Level CurrentLevel { get; private set; }
     public Dictionary<int, Transform> BoatTransforms { get; } = new Dictionary<int, Transform>();
@@ -52,6 +63,9 @@ namespace GheGame.Game.Board
     private readonly List<Transform> _shoalSands = new List<Transform>();
     private readonly List<SpriteRenderer> _waterTileRenderers = new List<SpriteRenderer>();
     private readonly Dictionary<int, DockSlotMarker> _dockMarkers = new Dictionary<int, DockSlotMarker>();
+    private readonly Dictionary<int, BoatNumberBadge> _boatBadges = new Dictionary<int, BoatNumberBadge>(4);
+    private readonly HashSet<Cell> _boatStartCells = new HashSet<Cell>();
+    private readonly Vector3[] _uiCorners = new Vector3[4];
     private Coroutine _tideAnimRoutine;
     private Transform _boardRoot;
     private Transform _dynamicRoot;
@@ -59,7 +73,10 @@ namespace GheGame.Game.Board
     private float _currentTideLerp = 1f;
     private int _lastScreenWidth;
     private int _lastScreenHeight;
+    private Rect _lastSafeArea;
+    private bool _cameraDirty;
     private Camera _mainCam;
+    private Canvas _hudCanvas;
 
     private Material _matWater;
     private Material _matWaterLane;
@@ -84,6 +101,27 @@ namespace GheGame.Game.Board
     private Sprite _sprFixedCurve;
     private Sprite _sprMergeT;
 
+    private void Awake()
+    {
+      GridCoords.Rotate90CCW = rotateBoard90CCW;
+      if (cameraController == null) cameraController = GetComponent<PortraitCameraController>();
+      if (_hudCanvas == null)
+      {
+        if (topHudBar != null) _hudCanvas = topHudBar.GetComponentInParent<Canvas>();
+        else if (bottomHudBar != null) _hudCanvas = bottomHudBar.GetComponentInParent<Canvas>();
+      }
+    }
+
+    private void OnEnable()
+    {
+      SafeAreaFitter.OnSafeAreaChanged += MarkCameraDirty;
+    }
+
+    private void OnDisable()
+    {
+      SafeAreaFitter.OnSafeAreaChanged -= MarkCameraDirty;
+    }
+
     private void Start()
     {
       InitMaterialsAndPrefabs();
@@ -94,7 +132,23 @@ namespace GheGame.Game.Board
     private void Update()
     {
       if (CurrentLevel == null) return;
-      if (Screen.width != _lastScreenWidth || Screen.height != _lastScreenHeight)
+      if (_cameraDirty ||
+          Screen.width != _lastScreenWidth ||
+          Screen.height != _lastScreenHeight ||
+          Screen.safeArea != _lastSafeArea)
+      {
+        SetupCamera(CurrentLevel);
+      }
+    }
+
+    private void MarkCameraDirty()
+    {
+      _cameraDirty = true;
+    }
+
+    public void RefreshCameraFraming()
+    {
+      if (CurrentLevel != null)
       {
         SetupCamera(CurrentLevel);
       }
@@ -113,7 +167,7 @@ namespace GheGame.Game.Board
       Shader toonShader = Shader.Find("FloatMarket/ToonOutline");
       if (toonShader == null)
       {
-        GameLog.Error("[BoardBuilder3D] Không tìm thấy Shader 'FloatMarket/ToonOutline'!");
+        GameLog.Error("[BoardBuilder3D] Shader 'FloatMarket/ToonOutline' not found!");
         toonShader = Shader.Find("Universal Render Pipeline/Lit");
       }
 
@@ -128,7 +182,7 @@ namespace GheGame.Game.Board
       }
       else
       {
-        GameLog.Warn("[BoardBuilder3D] Chưa có Shader 'FloatMarket/ToonWater', tạm dùng nước tĩnh.");
+        GameLog.Warn("[BoardBuilder3D] Shader 'FloatMarket/ToonWater' not found, falling back to static flat water.");
         _matWater = CreateFlatToonMat(toonShader, "#1F5E69", "#184A54", 0f);
       }
 
@@ -184,12 +238,16 @@ namespace GheGame.Game.Board
       }
       BoatTransforms.Clear();
       _dockMarkers.Clear();
+      _boatBadges.Clear();
       MotherTransform = null;
       HasTideObstacles = false;
       _waterPlane = null;
       _shoalSands.Clear();
       _waterTileRenderers.Clear();
       if (_tideAnimRoutine != null) { StopCoroutine(_tideAnimRoutine); _tideAnimRoutine = null; }
+
+      GridCoords.Rotate90CCW = rotateBoard90CCW;
+      if (cameraController == null) cameraController = GetComponent<PortraitCameraController>();
 
       CurrentLevel = LevelIO.LoadFromResources(id);
       _boardRoot = new GameObject("BoardRoot_" + CurrentLevel.Id).transform;
@@ -242,13 +300,21 @@ namespace GheGame.Game.Board
       }
     }
 
+    public void SetBoatWaitCount(int boatN, int waitTicks)
+    {
+      if (_boatBadges.TryGetValue(boatN, out BoatNumberBadge badge) && badge != null)
+      {
+        badge.SetWaitCount(waitTicks);
+      }
+    }
+
     private void BuildWaterBackdrop(int width, int height)
     {
       GameObject water = GameObject.CreatePrimitive(PrimitiveType.Cube);
       water.name = "RiverWaterPlane";
       water.transform.SetParent(_boardRoot, false);
-      water.transform.position = new Vector3((width - 1) * 0.5f, -0.56f, -(height - 1) * 0.5f);
-      water.transform.localScale = new Vector3(40f, 1f, 40f);
+      water.transform.position = GridCoords.GridPointToWorld((width - 1) * 0.5f, (height - 1) * 0.5f, -0.56f);
+      water.transform.localScale = new Vector3(90f, 1f, 90f);
       water.GetComponent<Renderer>().sharedMaterial = _matWater;
       _waterPlane = water.transform;
       Destroy(water.GetComponent<Collider>());
@@ -259,58 +325,70 @@ namespace GheGame.Game.Board
       int w = level.Width;
       int h = level.Height;
 
-      float rXMin = -0.5f;
-      float rXMax = w - 0.5f;
-      float rZMax = 0.5f;
-      float rZMin = -(h - 0.5f);
-      float pad = 14f;
+      float gxMin = -0.5f;
+      float gxMax = w - 0.5f;
+      float gyMin = -0.5f;
+      float gyMax = h - 0.5f;
+      float pad = 28f;
 
-      SpawnSandSlab("OuterSand_North", rXMin - pad, rXMax + pad, rZMax, rZMax + pad);
-      SpawnSandSlab("OuterSand_South", rXMin - pad, rXMax + pad, rZMin - pad, rZMin);
-      SpawnSandSlab("OuterSand_West", rXMin - pad, rXMin, rZMin, rZMax);
+      SpawnGridSandSlab("OuterSand_North", gxMin - pad, gxMax + pad, gyMin - pad, gyMin);
+      SpawnGridSandSlab("OuterSand_South", gxMin - pad, gxMax + pad, gyMax, gyMax + pad);
+      SpawnGridSandSlab("OuterSand_West", gxMin - pad, gxMin, gyMin, gyMax);
 
       int exitRowY = level.Mother.HasValue ? level.Mother.Value.Y : -999;
       if (level.Mother.HasValue && level.Mother.Value.X == w - 1)
       {
-        float exitZMax = -exitRowY + 0.5f;
-        float exitZMin = -exitRowY - 0.5f;
-        SpawnSandSlab("OuterSand_EastNorth", rXMax, rXMax + pad, exitZMax, rZMax);
-        SpawnSandSlab("OuterSand_EastSouth", rXMax, rXMax + pad, rZMin, exitZMin);
+        float exitGyMin = exitRowY - 0.5f;
+        float exitGyMax = exitRowY + 0.5f;
+        SpawnGridSandSlab("OuterSand_EastNorth", gxMax, gxMax + pad, gyMin, exitGyMin);
+        SpawnGridSandSlab("OuterSand_EastSouth", gxMax, gxMax + pad, exitGyMax, gyMax);
 
-        for (int exitX = w; exitX < w + 8; exitX++)
+        for (int exitX = w; exitX < w + 14; exitX++)
         {
           BuildChannelVisual(new Cell(exitX, exitRowY), new[] { Dir.W, Dir.E }, isFixed: true, _boardRoot);
         }
       }
       else
       {
-        SpawnSandSlab("OuterSand_East", rXMax, rXMax + pad, rZMin, rZMax);
+        SpawnGridSandSlab("OuterSand_East", gxMax, gxMax + pad, gyMin, gyMax);
       }
 
       if (_prefabBank == null) return;
       var rng = new System.Random(level.Id != null ? level.Id.GetHashCode() : 42);
-      int forestMargin = 5;
+      int marginWest = 5;
+      int marginEast = 12;
+      int marginSide = 6;
 
-      for (int y = -forestMargin; y < h + forestMargin; y++)
+      for (int y = -marginSide; y < h + marginSide; y++)
       {
-        for (int x = -forestMargin; x < w + forestMargin; x++)
+        for (int x = -marginWest; x < w + marginEast; x++)
         {
           if (x >= 0 && x < w && y >= 0 && y < h) continue;
           if (y == exitRowY && x >= w) continue;
           if (rng.NextDouble() > 0.55) continue;
 
           float jitterX = (float)(rng.NextDouble() * 0.44 - 0.22);
-          float jitterZ = (float)(rng.NextDouble() * 0.44 - 0.22);
+          float jitterY = (float)(rng.NextDouble() * 0.44 - 0.22);
           float rotY = (float)(rng.NextDouble() * 360.0);
           float scale = bankScale * (float)(0.85 + rng.NextDouble() * 0.50);
 
-          Vector3 pos = new Vector3(x + jitterX, 0.01f, -y + jitterZ);
+          Vector3 pos = GridCoords.GridPointToWorld(x + jitterX, y + jitterY, 0.01f);
           GameObject palm = Instantiate(_prefabBank, pos, Quaternion.Euler(0f, rotY, 0f), _boardRoot);
           palm.transform.localScale = Vector3.one * scale;
           palm.name = $"OuterPalm_{x}_{y}";
           _ambientMotion?.RegisterPalm(palm.transform);
         }
       }
+    }
+
+    private void SpawnGridSandSlab(string slabName, float gxMin, float gxMax, float gyMin, float gyMax)
+    {
+      Vector3 a = GridCoords.GridPointToWorld(gxMin, gyMin, 0f);
+      Vector3 b = GridCoords.GridPointToWorld(gxMax, gyMax, 0f);
+      SpawnSandSlab(
+        slabName,
+        Mathf.Min(a.x, b.x), Mathf.Max(a.x, b.x),
+        Mathf.Min(a.z, b.z), Mathf.Max(a.z, b.z));
     }
 
     private void SpawnSandSlab(string slabName, float xMin, float xMax, float zMin, float zMax)
@@ -377,7 +455,7 @@ namespace GheGame.Game.Board
           if (_prefabBridge != null)
           {
             bool isVertical = tile.HasSide(Dir.N) || tile.HasSide(Dir.S);
-            float bridgeRotY = isVertical ? 0f : 90f;
+            float bridgeRotY = GridCoords.GridYawToWorldYaw(isVertical ? 0f : 90f);
             Instantiate(_prefabBridge, pos + Vector3.up * 0.05f, Quaternion.Euler(0f, bridgeRotY, 0f), _boardRoot);
           }
           break;
@@ -386,7 +464,8 @@ namespace GheGame.Game.Board
           BuildChannelVisual(cell, new[] { Dir.W, Dir.E }, isFixed: true, _boardRoot);
           if (_prefabMother != null)
           {
-            GameObject mother = Instantiate(_prefabMother, pos + Vector3.up * BoatWaterY, Quaternion.identity, _boardRoot);
+            Quaternion motherRot = Quaternion.Euler(0f, GridCoords.DirToRotationY(Dir.E), 0f);
+            GameObject mother = Instantiate(_prefabMother, pos + Vector3.up * BoatWaterY, motherRot, _boardRoot);
             mother.transform.localScale = Vector3.one * motherScale;
             mother.name = "MotherBoat";
             MotherTransform = mother.transform;
@@ -432,7 +511,7 @@ namespace GheGame.Game.Board
       go.transform.position = GridCoords.CellToWorld(cell, -0.044f);
 
       Sprite spr;
-      float rotY = 0f;
+      float gridYaw = 0f;
       bool flipY = false;
 
       if (sides != null && sides.Length == 3)
@@ -443,7 +522,7 @@ namespace GheGame.Game.Board
         Dir straightBranch = trunk.Opp();
         Dir curveBranch = GridCoords.FindRemainingDir(sides, trunk, straightBranch);
 
-        rotY = GridCoords.DirToRotationY(trunk);
+        gridYaw = GridCoords.DirToLocalRotationY(trunk);
         Dir defaultCurveSide = GridCoords.RotateDirClockwise(Dir.S, trunk);
         flipY = (curveBranch != defaultCurveSide);
       }
@@ -453,15 +532,15 @@ namespace GheGame.Game.Board
         if (isStraight)
         {
           spr = isFixed ? _sprFixedStraight : _sprPlayerStraight;
-          rotY = (sides[0] == Dir.N || sides[0] == Dir.S) ? 90f : 0f;
+          gridYaw = (sides[0] == Dir.N || sides[0] == Dir.S) ? 90f : 0f;
         }
         else
         {
           spr = isFixed ? _sprFixedCurve : _sprPlayerCurve;
-          if (GridCoords.HasDir(sides, Dir.E) && GridCoords.HasDir(sides, Dir.S)) rotY = 0f;
-          else if (GridCoords.HasDir(sides, Dir.S) && GridCoords.HasDir(sides, Dir.W)) rotY = 90f;
-          else if (GridCoords.HasDir(sides, Dir.W) && GridCoords.HasDir(sides, Dir.N)) rotY = 180f;
-          else rotY = 270f;
+          if (GridCoords.HasDir(sides, Dir.E) && GridCoords.HasDir(sides, Dir.S)) gridYaw = 0f;
+          else if (GridCoords.HasDir(sides, Dir.S) && GridCoords.HasDir(sides, Dir.W)) gridYaw = 90f;
+          else if (GridCoords.HasDir(sides, Dir.W) && GridCoords.HasDir(sides, Dir.N)) gridYaw = 180f;
+          else gridYaw = 270f;
         }
       }
       else
@@ -471,10 +550,11 @@ namespace GheGame.Game.Board
 
       if (spr == null)
       {
-        GameLog.Warn("[BoardBuilder3D] Thiếu Sprite trong Resources/Sprites/Board! Kiểm tra Texture Type = Sprite (2D and UI).");
+        GameLog.Warn("[BoardBuilder3D] Missing Sprite in Resources/Sprites/Board! Verify Texture Type = Sprite (2D and UI).");
         return go;
       }
 
+      float rotY = GridCoords.GridYawToWorldYaw(gridYaw);
       go.transform.rotation = Quaternion.Euler(90f, rotY, 0f);
       var sr = go.AddComponent<SpriteRenderer>();
       sr.sprite = spr;
@@ -484,12 +564,12 @@ namespace GheGame.Game.Board
       return go;
     }
 
-    /// <summary>Tạo mô hình 3D Mỏ Neo đặt lên 1 ô luồng thẳng.</summary>
+    /// <summary>Spawns a 3D Anchor prop on a straight channel cell.</summary>
     public GameObject SpawnAnchorVisual(Cell cell)
     {
       if (_prefabAnchor == null)
       {
-        GameLog.Warn("[BoardBuilder3D] Không tìm thấy Resources/Prefabs/Anchor!");
+        GameLog.Warn("[BoardBuilder3D] Missing Resources/Prefabs/Anchor!");
         return null;
       }
 
@@ -527,7 +607,8 @@ namespace GheGame.Game.Board
       }
 
       BoatTransforms[boatDef.N] = boat.transform;
-      BoatNumberBadge.Attach(boat.transform, boatDef.N);
+      BoatNumberBadge badge = BoatNumberBadge.Attach(boat.transform, boatDef.N);
+      if (badge != null) _boatBadges[boatDef.N] = badge;
       _ambientMotion?.RegisterBoat(boat.transform);
     }
 
@@ -561,15 +642,14 @@ namespace GheGame.Game.Board
           tr.position = GridCoords.CellToWorld(b.Start, BoatWaterY);
           tr.rotation = Quaternion.Euler(0f, GridCoords.DirToRotationY(b.Heading), 0f);
 
-          BoatNumberBadge badge = tr.GetComponentInChildren<BoatNumberBadge>();
-          if (badge != null) badge.SetWaitCount(0);
+          SetBoatWaitCount(b.N, 0);
         }
       }
 
       if (MotherTransform != null && CurrentLevel.Mother.HasValue)
       {
         MotherTransform.position = GridCoords.CellToWorld(CurrentLevel.Mother.Value, BoatWaterY);
-        MotherTransform.rotation = Quaternion.identity;
+        MotherTransform.rotation = Quaternion.Euler(0f, GridCoords.DirToRotationY(Dir.E), 0f);
       }
 
       foreach (var kv in _dockMarkers)
@@ -584,8 +664,8 @@ namespace GheGame.Game.Board
     }
 
     /// <summary>
-    /// Căn khung Camera theo đúng vùng các ô chơi được (bỏ viền cát # thừa),
-    /// chừa đủ khoảng cao cho huy hiệu ghe / nhãn ĐÍCH và căn tâm chính xác theo màn ngang Landscape (U1).
+    /// Frames the camera around walkable cells (excluding unused outer '#' banks), reserving vertical headroom
+    /// for boat badges / GOAL banner and centering within the viewport between Top and Bottom HUDs via 2x2 Cramer's rule.
     /// </summary>
     private void SetupCamera(Level level)
     {
@@ -595,6 +675,8 @@ namespace GheGame.Game.Board
 
       _lastScreenWidth = Screen.width;
       _lastScreenHeight = Screen.height;
+      _lastSafeArea = Screen.safeArea;
+      _cameraDirty = false;
 
       cam.orthographic = true;
       cam.clearFlags = CameraClearFlags.SolidColor;
@@ -608,16 +690,20 @@ namespace GheGame.Game.Board
       Vector3 right = cam.transform.right;
       Vector3 up = cam.transform.up;
 
-      var boatStarts = new HashSet<Cell>();
+      _boatStartCells.Clear();
       if (level.Boats != null)
       {
-        for (int i = 0; i < level.Boats.Count; i++) boatStarts.Add(level.Boats[i].Start);
+        for (int i = 0; i < level.Boats.Count; i++) _boatStartCells.Add(level.Boats[i].Start);
       }
 
       float minR = float.MaxValue;
       float maxR = float.MinValue;
       float minU = float.MaxValue;
       float maxU = float.MinValue;
+      float minWorldX = float.MaxValue;
+      float maxWorldX = float.MinValue;
+      float minWorldZ = float.MaxValue;
+      float maxWorldZ = float.MinValue;
       bool foundAny = false;
 
       for (int y = 0; y < level.Height; y++)
@@ -628,56 +714,170 @@ namespace GheGame.Game.Board
           if (t == null || t.Kind == TileKind.Bank) continue;
 
           foundAny = true;
-          IncludePoint(new Vector3(x - 0.5f, 0f, -y - 0.5f), right, up, ref minR, ref maxR, ref minU, ref maxU);
-          IncludePoint(new Vector3(x + 0.5f, 0f, -y - 0.5f), right, up, ref minR, ref maxR, ref minU, ref maxU);
-          IncludePoint(new Vector3(x - 0.5f, 0f, -y + 0.5f), right, up, ref minR, ref maxR, ref minU, ref maxU);
-          IncludePoint(new Vector3(x + 0.5f, 0f, -y + 0.5f), right, up, ref minR, ref maxR, ref minU, ref maxU);
+          IncludeBoardQuad(x, y, right, up, ref minR, ref maxR, ref minU, ref maxU, ref minWorldX, ref maxWorldX, ref minWorldZ, ref maxWorldZ);
 
-          // Chừa chiều cao trên đầu cho Ghe Sỉ (nhãn ĐÍCH), Cầu và Ghe con để không bị sát mép trên
-          if (t.Kind == TileKind.Mother || t.Kind == TileKind.Bridge || boatStarts.Contains(new Cell(x, y)))
+          // Reserve overhead clearance above Mother Boat (GOAL banner), bridges, and small boats so they never clip the Top HUD
+          if (t.Kind == TileKind.Mother || t.Kind == TileKind.Bridge || _boatStartCells.Contains(new Cell(x, y)))
           {
-            IncludePoint(new Vector3(x, 1.05f, -y), right, up, ref minR, ref maxR, ref minU, ref maxU);
+            IncludePoint(GridCoords.CellToWorld(new Cell(x, y), badgeHeadroomWorldY), right, up, ref minR, ref maxR, ref minU, ref maxU);
           }
         }
       }
 
+      ResolveViewportFractions(out float leftFrac, out float rightFrac, out float bottomFrac, out float topFrac);
+      float usableH = Mathf.Max(0.25f, 1f - topFrac - bottomFrac);
+      float usableW = Mathf.Max(0.30f, 1f - leftFrac - rightFrac);
+      float viewportCenterXNorm = leftFrac - rightFrac;
+      float viewportCenterYNorm = bottomFrac - topFrac;
+      float aspect = Mathf.Max(0.25f, cam.aspect);
+
+      float orthoSize;
       Vector3 focusPoint;
+      Bounds boardBounds;
+
       if (foundAny)
       {
         float halfW = (maxR - minR) * 0.5f;
         float halfH = (maxU - minU) * 0.5f;
-        float aspect = Mathf.Max(0.5f, cam.aspect);
 
-        cam.orthographicSize = Mathf.Max(minOrthoSize, halfH + marginVertical, (halfW + marginHorizontal) / aspect);
+        float orthoFromH = (halfH + marginVertical) / usableH;
+        float orthoFromW = (halfW + marginHorizontal) / (aspect * usableW);
+        orthoSize = Mathf.Max(minOrthoSize, orthoFromH, orthoFromW);
 
         float centerR = (minR + maxR) * 0.5f;
         float centerU = (minU + maxU) * 0.5f;
+        float targetR = centerR - viewportCenterXNorm * orthoSize * aspect;
+        float targetU = centerU - viewportCenterYNorm * orthoSize;
+
         float det = right.x * up.z - right.z * up.x;
         if (Mathf.Abs(det) > 0.0001f)
         {
-          float fx = (centerR * up.z - centerU * right.z) / det;
-          float fz = (right.x * centerU - up.x * centerR) / det;
+          float fx = (targetR * up.z - right.z * targetU) / det;
+          float fz = (right.x * targetU - targetR * up.x) / det;
           focusPoint = new Vector3(fx, 0f, fz);
         }
         else
         {
-          focusPoint = new Vector3((level.Width - 1) * 0.5f, 0f, -(level.Height - 1) * 0.5f);
+          focusPoint = GridCoords.GridPointToWorld((level.Width - 1) * 0.5f, (level.Height - 1) * 0.5f, 0f);
         }
+
+        boardBounds = new Bounds(
+          new Vector3((minWorldX + maxWorldX) * 0.5f, 0f, (minWorldZ + maxWorldZ) * 0.5f),
+          new Vector3(Mathf.Max(1f, maxWorldX - minWorldX), 1f, Mathf.Max(1f, maxWorldZ - minWorldZ)));
       }
       else
       {
-        float halfW = (Mathf.Abs(right.x) * level.Width + Mathf.Abs(right.z) * level.Height) * 0.5f;
-        float halfH = (Mathf.Abs(up.x) * level.Width + Mathf.Abs(up.z) * level.Height) * 0.5f;
-        cam.orthographicSize = Mathf.Max(minOrthoSize, halfH + marginVertical, (halfW + marginHorizontal) / cam.aspect);
-        focusPoint = new Vector3((level.Width - 1) * 0.5f, 0f, -(level.Height - 1) * 0.5f);
+        float worldW = rotateBoard90CCW ? level.Height : level.Width;
+        float worldH = rotateBoard90CCW ? level.Width : level.Height;
+        float halfW = (Mathf.Abs(right.x) * worldW + Mathf.Abs(right.z) * worldH) * 0.5f;
+        float halfH = (Mathf.Abs(up.x) * worldW + Mathf.Abs(up.z) * worldH) * 0.5f;
+        orthoSize = Mathf.Max(minOrthoSize, (halfH + marginVertical) / usableH, (halfW + marginHorizontal) / (aspect * usableW));
+        focusPoint = GridCoords.GridPointToWorld((level.Width - 1) * 0.5f, (level.Height - 1) * 0.5f, 0f);
+        boardBounds = new Bounds(focusPoint, new Vector3(worldW, 1f, worldH));
       }
 
+      cam.orthographicSize = orthoSize;
       cam.transform.position = focusPoint - cam.transform.forward * 20f;
+
+      if (cameraController != null)
+      {
+        cameraController.SetBaseFit(cam, focusPoint, orthoSize, boardBounds, viewportCenterXNorm, viewportCenterYNorm);
+      }
 
       foreach (var kv in _dockMarkers)
       {
         if (kv.Value != null) kv.Value.SetCameraYaw(cameraYaw);
       }
+    }
+
+    private void IncludeBoardQuad(
+      int x,
+      int y,
+      Vector3 right,
+      Vector3 up,
+      ref float minR,
+      ref float maxR,
+      ref float minU,
+      ref float maxU,
+      ref float minX,
+      ref float maxX,
+      ref float minZ,
+      ref float maxZ)
+    {
+      Vector3 c00 = GridCoords.GridPointToWorld(x - 0.5f, y - 0.5f, 0f);
+      Vector3 c10 = GridCoords.GridPointToWorld(x + 0.5f, y - 0.5f, 0f);
+      Vector3 c01 = GridCoords.GridPointToWorld(x - 0.5f, y + 0.5f, 0f);
+      Vector3 c11 = GridCoords.GridPointToWorld(x + 0.5f, y + 0.5f, 0f);
+
+      IncludePoint(c00, right, up, ref minR, ref maxR, ref minU, ref maxU);
+      IncludePoint(c10, right, up, ref minR, ref maxR, ref minU, ref maxU);
+      IncludePoint(c01, right, up, ref minR, ref maxR, ref minU, ref maxU);
+      IncludePoint(c11, right, up, ref minR, ref maxR, ref minU, ref maxU);
+
+      if (c00.x < minX) minX = c00.x; if (c00.x > maxX) maxX = c00.x;
+      if (c11.x < minX) minX = c11.x; if (c11.x > maxX) maxX = c11.x;
+      if (c00.z < minZ) minZ = c00.z; if (c00.z > maxZ) maxZ = c00.z;
+      if (c11.z < minZ) minZ = c11.z; if (c11.z > maxZ) maxZ = c11.z;
+    }
+
+    private void ResolveViewportFractions(out float leftFrac, out float rightFrac, out float bottomFrac, out float topFrac)
+    {
+      SafeAreaFitter.GetSafeViewportFractions(out leftFrac, out rightFrac, out bottomFrac, out topFrac);
+
+      float screenH = Mathf.Max(1f, Screen.height);
+      if ((topHudBar != null || bottomHudBar != null) && _hudCanvas == null)
+      {
+        _hudCanvas = topHudBar != null ? topHudBar.GetComponentInParent<Canvas>() : bottomHudBar.GetComponentInParent<Canvas>();
+      }
+
+      if ((topHudBar != null && topHudBar.gameObject.activeInHierarchy && topHudBar.rect.height <= 1f) ||
+          (bottomHudBar != null && bottomHudBar.gameObject.activeInHierarchy && bottomHudBar.rect.height <= 1f))
+      {
+        Canvas.ForceUpdateCanvases();
+      }
+
+      Camera uiCam = (_hudCanvas != null && _hudCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
+        ? _hudCanvas.worldCamera
+        : null;
+
+      if (topHudBar != null && topHudBar.gameObject.activeInHierarchy && topHudBar.rect.height > 1f)
+      {
+        topHudBar.GetWorldCorners(_uiCorners);
+        float minY = screenH;
+        for (int i = 0; i < 4; i++)
+        {
+          float sy = uiCam != null ? RectTransformUtility.WorldToScreenPoint(uiCam, _uiCorners[i]).y : _uiCorners[i].y;
+          if (sy < minY) minY = sy;
+        }
+        float barTopFrac = Mathf.Clamp01((screenH - minY) / screenH);
+        topFrac = Mathf.Max(topFrac, barTopFrac);
+      }
+      else
+      {
+        float scale = (_hudCanvas != null && _hudCanvas.scaleFactor > 0.01f) ? _hudCanvas.scaleFactor : (screenH / 1920f);
+        topFrac = Mathf.Max(topFrac, (fallbackTopHudPx * scale) / screenH);
+      }
+
+      if (bottomHudBar != null && bottomHudBar.gameObject.activeInHierarchy && bottomHudBar.rect.height > 1f)
+      {
+        bottomHudBar.GetWorldCorners(_uiCorners);
+        float maxY = 0f;
+        for (int i = 0; i < 4; i++)
+        {
+          float sy = uiCam != null ? RectTransformUtility.WorldToScreenPoint(uiCam, _uiCorners[i]).y : _uiCorners[i].y;
+          if (sy > maxY) maxY = sy;
+        }
+        float barBottomFrac = Mathf.Clamp01(maxY / screenH);
+        bottomFrac = Mathf.Max(bottomFrac, barBottomFrac);
+      }
+      else
+      {
+        float scale = (_hudCanvas != null && _hudCanvas.scaleFactor > 0.01f) ? _hudCanvas.scaleFactor : (screenH / 1920f);
+        bottomFrac = Mathf.Max(bottomFrac, (fallbackBottomHudPx * scale) / screenH);
+      }
+
+      topFrac = Mathf.Clamp(topFrac + hudBoardGapFrac, 0f, 0.40f);
+      bottomFrac = Mathf.Clamp(bottomFrac + hudBoardGapFrac, 0f, 0.45f);
     }
 
     private static void IncludePoint(

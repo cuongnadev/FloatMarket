@@ -4,9 +4,9 @@ using UnityEngine;
 namespace GheGame.Game.Board
 {
   /// <summary>
-  /// Tạo sức sống môi trường cho 1 bàn chơi (gắn duy nhất 1 component lên BoardRoot để tối ưu FPS trên Mobile):
-  /// - Toàn bộ cây dừa đung đưa nhẹ theo gió sông.
-  /// - Toàn bộ ghe con &amp; Ghe Sỉ bập bềnh êm khi đang ở chế độ vẽ luồng (Edit Mode).
+  /// Animates environmental life for a level (single component on BoardRoot to maximize mobile FPS):
+  /// - Swells all coconut palms gently in the river breeze.
+  /// - Bobs small boats and the Mother Boat smoothly while in channel edit mode.
   /// </summary>
   public sealed class AmbientBoardMotion : MonoBehaviour
   {
@@ -56,13 +56,13 @@ namespace GheGame.Game.Board
       });
     }
 
-    /// <summary>Tắt khi ghe bắt đầu chạy mô phỏng; bật lại sau ResetBoatsToStart() để bập bềnh êm không giật.</summary>
+    /// <summary>Disable when simulation starts; re-enable after ResetBoatsToStart() for a seamless bobbing transition.</summary>
     public void SetBoatsIdleActive(bool active)
     {
       _boatsIdleActive = active;
       if (active)
       {
-        // Cập nhật lại vị trí/góc chuẩn hiện tại và đưa pha về 0 (Sin(0) = 0)
+        // Re-capture current base transforms and reset phase to 0 (Sin(0) = 0)
         _boatElapsed = 0f;
         for (int i = 0; i < _boats.Count; i++)
         {
@@ -79,7 +79,7 @@ namespace GheGame.Game.Board
     {
       float time = Time.time;
 
-      // 1. Rừng dừa đung đưa nhẹ theo gió sông miền Tây
+      // 1. Gentle Mekong palm breeze sway
       for (int i = 0; i < _palms.Count; i++)
       {
         PalmEntry p = _palms[i];
@@ -89,11 +89,11 @@ namespace GheGame.Game.Board
         p.Tr.rotation = p.BaseRot * Quaternion.Euler(swayX, 0f, swayZ);
       }
 
-      // 2. Ghe bập bềnh nhè nhẹ lúc đang chờ vẽ luồng (Edit Mode)
+      // 2. Gentle boat idle bobbing in Edit Mode
       if (!_boatsIdleActive) return;
 
       _boatElapsed += Time.deltaTime;
-      // Ramp êm trong 0.35s đầu (0 -> 1) để chuyển giao từ lúc đứng yên sang bập bềnh mượt tuyệt đối
+      // Smooth ramp over the first 0.35s (0 -> 1) from static pose to gentle bobbing
       float ramp = Mathf.Clamp01(_boatElapsed / 0.35f);
 
       for (int i = 0; i < _boats.Count; i++)

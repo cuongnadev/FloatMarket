@@ -416,14 +416,14 @@ namespace GheGame.Tests.EditMode
                 new[] { new BoatDef(1, new Cell(0, 0), Dir.E) },
                 null, null, null, 64, out Placement p);
 
-            // Cố tình cấu hình inDir ngược hướng với Ghe sỉ (W thay vì E)
+            // Intentionally configure inDir opposite to Mother Boat (W instead of E)
             lvl.Slots.Add(new DockSlot(new Cell(2, 0), Dir.W));
             lvl.Slots.Add(new DockSlot(new Cell(1, 0), Dir.W));
 
             List<string> validationErrors = Validator.ValidateLevel(lvl);
             Assert.IsNotEmpty(validationErrors);
 
-            // Trong mô phỏng, ghe đi vào s1 hướng E nhưng slot yêu cầu W -> WrongSide
+            // During simulation, boat enters s1 heading E while slot requires W -> WrongSide
             RunResult res = Simulation.Run(lvl, p);
             Assert.AreEqual(Outcome.Failed, res.Outcome);
             Assert.AreEqual(FailReason.WrongSide, res.Reason);
@@ -458,7 +458,7 @@ namespace GheGame.Tests.EditMode
                 new[] { new BoatDef(1, new Cell(0, 0), Dir.E) },
                 null, null, null, 64, out _);
 
-            // Sửa lưới để ô (2,0) là kênh cố định '-' làm bến ghép
+            // Update grid so cell (2,0) is a fixed '-' channel acting as the dock slot
             lvl.Grid = AsciiGridParser.ParseGrid(new[] { "-.-G" }, null, out Cell? mother);
             lvl.Mother = mother;
             lvl.Slots.Add(new DockSlot(new Cell(2, 0), Dir.E));
@@ -488,7 +488,7 @@ namespace GheGame.Tests.EditMode
             };
 
             List<string> errors = Validator.ValidatePlacement(lvl, badPlacement);
-            Assert.GreaterOrEqual(errors.Count, 2); // vượt ngân sách + đặt neo lên bãi nông
+            Assert.GreaterOrEqual(errors.Count, 2); // Over anchor budget + anchor placed on shoal
         }
 
         [Test]
@@ -509,7 +509,7 @@ namespace GheGame.Tests.EditMode
 
             lvl.Grid = AsciiGridParser.ParseGrid(new[] { "-.-", "..G" }, null, out Cell? mother);
             lvl.Mother = mother;
-            // Kiểm tra ngân sách gộp (Straight=1, Curve=2 => tổng 3 mảnh) dùng mảnh Ngã 3
+            // Verify combined piece budget (Straight=1, Curve=2 => total 3) using a 3-way merge piece
             lvl.Budget = new Budget(1, 2, 0);
             var placement = new Placement
             {
@@ -520,7 +520,7 @@ namespace GheGame.Tests.EditMode
                     new PlacedPiece(new Cell(0, 1), false, new[] { Dir.W, Dir.E })
                 }
             };
-            // Sửa ô (0,1) thành kênh cố định '-' để placement chỉ đặt vào Empty
+            // Turn (0,1) into fixed '-' channel so placement only occupies Empty cells
             lvl.Grid = AsciiGridParser.ParseGrid(new[] { "-.-", "-.G" }, null, out mother);
             lvl.Mother = mother;
             placement.Pieces.RemoveAt(2);

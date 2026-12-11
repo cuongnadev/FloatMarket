@@ -7,8 +7,8 @@ using GheGame.Game.Audio;
 namespace GheGame.Game.UI
 {
   /// <summary>
-  /// Gắn lên bất kỳ Button nào để tạo cảm giác bấm nảy đàn hồi (Squash &amp; Stretch).
-  /// Tối ưu hiệu năng: chỉ chạy coroutine theo sự kiện (không dùng Update chạy rỗng mỗi frame).
+  /// Adds tactile squash-and-stretch spring feedback to any UI Button.
+  /// Event-driven coroutine execution only (no empty per-frame Update loop).
   /// </summary>
   public class UIButtonPunch : MonoBehaviour,
     IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IPointerExitHandler
@@ -47,7 +47,7 @@ namespace GheGame.Game.UI
       _targetMult = 1f;
     }
 
-    /// <summary>Cho phép script ngoài (ví dụ nút Đặt/Xóa) đổi kích thước gốc mà không bị xung đột.</summary>
+    /// <summary>Allows external scripts (e.g., Place/Erase mode buttons) to update base scale without conflicts.</summary>
     public void SetBaseScale(float uniformScale)
     {
       _baseScale = Vector3.one * uniformScale;
@@ -133,7 +133,7 @@ namespace GheGame.Game.UI
 
     private IEnumerator ReleaseBounceRoutine()
     {
-      // Nảy bung qua đích một chút rồi dịu về (EaseOutBack)
+      // Spring overshoot past target and settle smoothly (EaseOutBack)
       float duration = 0.16f;
       float elapsed = 0f;
       Vector3 start = transform.localScale;

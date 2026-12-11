@@ -3,8 +3,8 @@ using UnityEngine;
 namespace GheGame.Game.Audio
 {
   /// <summary>
-  /// Danh mục tài nguyên Audio thật của dự án (Resources/AudioLibrary.asset).
-  /// Được Editor tool AudioAssetSetupEditor tự động đồng bộ từ Assets/Audio/Music và Assets/Audio/SFX.
+  /// Project runtime audio asset catalog (Resources/AudioLibrary.asset).
+  /// Automatically synced by AudioAssetSetupEditor from Assets/Audio/Music and Assets/Audio/SFX.
   /// </summary>
   [CreateAssetMenu(fileName = "AudioLibrary", menuName = "Float Market/Audio Library")]
   public sealed class AudioLibrary : ScriptableObject
@@ -18,10 +18,10 @@ namespace GheGame.Game.Audio
       public AudioClip clip;
     }
 
-    [Header("Nhạc nền mặc định cho Radio (Streaming từ Assets/Audio/Music)")]
+    [Header("Default Radio Music Tracks (streamed from Assets/Audio/Music)")]
     public DefaultMusicTrack[] defaultTracks = new DefaultMusicTrack[4];
 
-    [Header("Hiệu ứng âm thanh ngắn (Preload từ Assets/Audio/SFX)")]
+    [Header("Short Sound Effects (preloaded from Assets/Audio/SFX)")]
     public AudioClip sfxClick;
     public AudioClip sfxPlace;
     public AudioClip sfxErase;

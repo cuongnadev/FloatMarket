@@ -2,37 +2,127 @@
   "id": "w1-04",
   "name": "Nhường Đường Kẻo Đụng",
   "grid": [
-    "#.....#",
-    "-...--G",
-    ".......",
-    "-.....#",
-    "#.....#",
-    "##...##"
+    "##|###.#",
+    "##...--G",
+    "-.......",
+    "#..#....",
+    "#......#",
+    "###...##"
   ],
   "boats": [
-    { "n": 1, "x": 0, "y": 3, "dir": "E", "goods": "watermelon" },
-    { "n": 2, "x": 0, "y": 1, "dir": "E", "goods": "pineapple" }
+    {
+      "n": 1,
+      "x": 2,
+      "y": 0,
+      "dir": "S",
+      "goods": "watermelon"
+    },
+    {
+      "n": 2,
+      "x": 0,
+      "y": 2,
+      "dir": "E",
+      "goods": "pineapple"
+    }
   ],
   "dock": {
-    "mother": { "x": 6, "y": 1 },
+    "mother": {
+      "x": 7,
+      "y": 1
+    },
     "slots": [
-      { "x": 5, "y": 1, "inDir": "E" },
-      { "x": 4, "y": 1, "inDir": "E" }
+      {
+        "x": 6,
+        "y": 1,
+        "inDir": "E"
+      },
+      {
+        "x": 5,
+        "y": 1,
+        "inDir": "E"
+      }
     ]
   },
   "merges": [],
-  "tide": { "period": 4, "high": 2 },
-  "budget": { "straight": 5, "curve": 3, "anchor": 0 },
+  "tide": {
+    "period": 4,
+    "high": 2
+  },
+  "budget": {
+    "straight": 7,
+    "curve": 4,
+    "anchor": 0
+  },
   "maxTicks": 64,
-    "solution": {
+  "solution": {
     "pieces": [
-      { "x": 1, "y": 1, "type": "curve", "sides": "WS" },
-      { "x": 1, "y": 2, "type": "straight", "sides": "NS" },
-      { "x": 1, "y": 3, "type": "merge", "sides": "WNE", "mergeOut": "E" },
-      { "x": 2, "y": 3, "type": "curve", "sides": "WN" },
-      { "x": 2, "y": 2, "type": "straight", "sides": "NS" },
-      { "x": 2, "y": 1, "type": "curve", "sides": "SE" },
-      { "x": 3, "y": 1, "type": "straight", "sides": "WE" }
+      {
+        "x": 2,
+        "y": 1,
+        "type": "curve",
+        "sides": "NE"
+      },
+      {
+        "x": 3,
+        "y": 1,
+        "type": "straight",
+        "sides": "WE"
+      },
+      {
+        "x": 4,
+        "y": 1,
+        "type": "merge",
+        "sides": "WES",
+        "mergeOut": "E"
+      },
+      {
+        "x": 1,
+        "y": 2,
+        "type": "curve",
+        "sides": "WS"
+      },
+      {
+        "x": 4,
+        "y": 2,
+        "type": "straight",
+        "sides": "NS"
+      },
+      {
+        "x": 1,
+        "y": 3,
+        "type": "straight",
+        "sides": "NS"
+      },
+      {
+        "x": 4,
+        "y": 3,
+        "type": "straight",
+        "sides": "NS"
+      },
+      {
+        "x": 1,
+        "y": 4,
+        "type": "curve",
+        "sides": "NE"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "type": "straight",
+        "sides": "WE"
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "type": "straight",
+        "sides": "WE"
+      },
+      {
+        "x": 4,
+        "y": 4,
+        "type": "curve",
+        "sides": "WN"
+      }
     ],
     "anchors": []
   }

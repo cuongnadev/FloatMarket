@@ -6,13 +6,13 @@ using UnityEngine;
 namespace GheGame.Game.Audio
 {
   /// <summary>
-  /// Mở hộp thoại chọn file nhạc gốc của hệ điều hành (Windows File Explorer / Android Storage Access Framework).
-  /// Chỉ cho phép chọn các định dạng audio Unity đọc trực tiếp ổn định (.mp3, .ogg, .wav).
+  /// Opens the OS native audio file picker (Windows File Explorer / Android Storage Access Framework).
+  /// Restricts selection to formats Unity decodes reliably (.mp3, .ogg, .wav).
   /// </summary>
   public static class NativeAudioFilePicker
   {
     /// <summary>
-    /// Hook cho Editor script đăng ký dùng EditorUtility.OpenFilePanel khi chạy Play Mode trong Unity Editor.
+    /// Editor hook registering EditorUtility.OpenFilePanel when running Play Mode inside Unity Editor.
     /// </summary>
     public static Func<string> EditorPickerOverride;
 
@@ -22,7 +22,7 @@ namespace GheGame.Game.Audio
       public string FilePath;
       public string OriginalFileName;
       public bool IsStagingFile;
-      public string ErrorCode; // null nếu thành công, hoặc "UNSUPPORTED" / "TOO_LARGE" / "UNAVAILABLE" / "IO"
+      public string ErrorCode; // null on success, or "UNSUPPORTED" / "TOO_LARGE" / "UNAVAILABLE" / "IO"
     }
 
     private sealed class AndroidPickerBridge : MonoBehaviour
@@ -52,7 +52,7 @@ namespace GheGame.Game.Audio
 #endif
       }
 
-      // Được Android Fragment gọi lại qua UnityPlayer.UnitySendMessage
+      // Callback invoked by the Android Fragment via UnityPlayer.UnitySendMessage
       public void OnAndroidPickCompleted(string payload)
       {
         if (string.IsNullOrEmpty(payload) || payload == "CANCEL")

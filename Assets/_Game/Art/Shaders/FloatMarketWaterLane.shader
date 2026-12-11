@@ -77,7 +77,7 @@ Shader "FloatMarket/WaterLane"
             {
                 half4 texCol = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
 
-                // Chi cho lap lanh tren phan mat nuoc ban trong suot (khong lam nhat phao do & coc tre dac)
+                // Sparkle only over translucent water surface (preserve solid buoys & bamboo stakes)
                 float isTranslucentWater = saturate((0.82 - texCol.a) * 4.0) * saturate((texCol.b - texCol.r + 0.05) * 6.0);
 
                 float t = _Time.y * _FlowSpeed;

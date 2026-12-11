@@ -1,0 +1,135 @@
+{
+  "id": "w1-13",
+  "name": "Đối Đầu Kênh Hẹp",
+  "grid": [
+    "##|######",
+    "##...####",
+    "#....b--G",
+    "....##..#",
+    "#...#.###",
+    "##....-##",
+    "#########"
+  ],
+  "boats": [
+    {
+      "n": 1,
+      "x": 2,
+      "y": 0,
+      "dir": "S",
+      "goods": "watermelon"
+    },
+    {
+      "n": 2,
+      "x": 6,
+      "y": 5,
+      "dir": "W",
+      "goods": "pineapple"
+    }
+  ],
+  "dock": {
+    "mother": {
+      "x": 8,
+      "y": 2
+    },
+    "slots": [
+      {
+        "x": 7,
+        "y": 2,
+        "inDir": "E"
+      },
+      {
+        "x": 6,
+        "y": 2,
+        "inDir": "E"
+      }
+    ]
+  },
+  "merges": [],
+  "tide": {
+    "period": 4,
+    "high": 2
+  },
+  "budget": {
+    "straight": 7,
+    "curve": 4,
+    "anchor": 1
+  },
+  "maxTicks": 64,
+  "solution": {
+    "pieces": [
+      {
+        "x": 2,
+        "y": 1,
+        "type": "straight",
+        "sides": "NS"
+      },
+      {
+        "x": 2,
+        "y": 2,
+        "type": "curve",
+        "sides": "NE"
+      },
+      {
+        "x": 3,
+        "y": 2,
+        "type": "merge",
+        "sides": "WES",
+        "mergeOut": "E"
+      },
+      {
+        "x": 4,
+        "y": 2,
+        "type": "straight",
+        "sides": "WE"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "type": "curve",
+        "sides": "ES"
+      },
+      {
+        "x": 3,
+        "y": 3,
+        "type": "curve",
+        "sides": "WN"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "type": "straight",
+        "sides": "NS"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "type": "curve",
+        "sides": "NE"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "type": "straight",
+        "sides": "WE"
+      },
+      {
+        "x": 4,
+        "y": 5,
+        "type": "straight",
+        "sides": "WE"
+      },
+      {
+        "x": 5,
+        "y": 5,
+        "type": "straight",
+        "sides": "WE"
+      }
+    ],
+    "anchors": [
+      {
+        "x": 2,
+        "y": 1
+      }
+    ]
+  }
+}

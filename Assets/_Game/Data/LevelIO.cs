@@ -6,11 +6,11 @@ using UnityEngine;
 namespace GheGame.Data
 {
   /// <summary>
-  /// Đọc file JSON từ Resources/Levels/ và chuyển đổi thành đối tượng GheGame.Core.Level.
+  /// Loads level JSON files from Resources/Levels/ and converts them into GheGame.Core.Level instances.
   /// </summary>
   public static class LevelIO
   {
-    /// <summary>Tải một màn chơi theo ID (ví dụ: "w1-01") từ Resources/Levels/w1-01.json.</summary>
+    /// <summary>Loads a level by ID (e.g. "w1-01") from Resources/Levels/w1-01.json.</summary>
     public static Level LoadFromResources(string levelId)
     {
       string path = "Levels/" + levelId;
@@ -22,7 +22,7 @@ namespace GheGame.Data
       return FromJson(asset.text);
     }
 
-    /// <summary>Chuyển chuỗi JSON thô thành GheGame.Core.Level.</summary>
+    /// <summary>Parses a raw JSON string into a GheGame.Core.Level.</summary>
     public static Level FromJson(string json)
     {
       if (string.IsNullOrWhiteSpace(json))
@@ -41,7 +41,7 @@ namespace GheGame.Data
 
     private static Level ToLevel(LevelDto dto)
     {
-      // 1. Chuyển danh sách ô hợp lưu (Merge) trước khi parse lưới ASCII
+      // 1. Parse fixed Merge outputs before converting the ASCII grid
       var merges = new List<MergeDef>();
       if (dto.merges != null)
       {
@@ -52,7 +52,7 @@ namespace GheGame.Data
         }
       }
 
-      // 2. Dùng AsciiGridParser trong Core để dịch mảng chuỗi ký tự thành Tile[,]
+      // 2. Use AsciiGridParser in Core to convert ASCII rows into Tile[,]
       Tile[,] grid = AsciiGridParser.ParseGrid(dto.grid, merges, out Cell? motherFromGrid);
 
       var level = new Level
@@ -71,7 +71,7 @@ namespace GheGame.Data
               : new Budget()
       };
 
-      // 3. Nạp danh sách Ghe nhỏ
+      // 3. Load small boat spawn definitions
       if (dto.boats != null)
       {
         for (int i = 0; i < dto.boats.Count; i++)
@@ -82,7 +82,7 @@ namespace GheGame.Data
         }
       }
 
-      // 4. Nạp danh sách Bến ghép (Slots) của Ghe sỉ
+      // 4. Load Mother Boat dock slots
       if (dto.dock != null && dto.dock.slots != null)
       {
         for (int i = 0; i < dto.dock.slots.Count; i++)
@@ -93,7 +93,7 @@ namespace GheGame.Data
         }
       }
 
-      // 5. Nạp lời giải mẫu (hỗ trợ cả luồng 2 cạnh & ngã 3 hợp lưu cho Booster Gợi ý)
+      // 5. Load reference solution (supports 2-way channels and 3-way merges for Hint Booster)
       if (dto.solution != null)
       {
         var sol = new Placement();

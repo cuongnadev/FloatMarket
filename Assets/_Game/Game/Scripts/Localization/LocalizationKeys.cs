@@ -1,12 +1,12 @@
 namespace GheGame.Game.Localization
 {
   /// <summary>
-  /// Tập trung toàn bộ hằng số khóa bản địa hóa (Localization Keys).
-  /// Tuyệt đối không hardcode chuỗi hiển thị trong các file logic Gameplay / UI.
+  /// Centralized constants for all localization lookup keys.
+  /// Never hardcode user-facing copy inside Gameplay or UI logic scripts.
   /// </summary>
   public static class LocKey
   {
-    // ---- Main Menu & Chọn Màn ----
+    // ---- Main Menu & Level Select ----
     public const string MenuPlay = "menu.play";
     public const string MenuLevels = "menu.levels";
     public const string LevelsTitle = "levels.title";
@@ -14,7 +14,7 @@ namespace GheGame.Game.Localization
     public const string CommonClose = "common.close";
     public const string CommonCloseUpper = "common.close_upper";
 
-    // ---- Bảng Cài Đặt ----
+    // ---- Settings Popup ----
     public const string SettingsTitle = "settings.title";
     public const string SettingsMusic = "settings.music";
     public const string SettingsSfx = "settings.sfx";
@@ -24,7 +24,7 @@ namespace GheGame.Game.Localization
     public const string SettingsResetConfirm = "settings.reset_confirm";
     public const string SettingsResetDone = "settings.reset_done";
 
-    // ---- Gameplay HUD & Con Nước ----
+    // ---- Gameplay HUD & Tides ----
     public const string BoardGoalBadge = "board.goal_badge";
     public const string HudHintFree = "hud.hint_free";
     public const string HudTideHigh = "hud.tide_high";
@@ -32,12 +32,12 @@ namespace GheGame.Game.Localization
     public const string HudWinDelivery = "hud.win_delivery";
     public const string HudWinChapterToast = "hud.win_chapter_toast";
 
-    // ---- Nhắc nhanh thao tác công cụ (U3) ----
+    // ---- Tool Mode Quick Tips ----
     public const string TipModePlace = "tip.mode_place";
     public const string TipModeErase = "tip.mode_erase";
     public const string TipModeAnchor = "tip.mode_anchor";
 
-    // ---- Sổ Tay Luật Chơi 3 Tab (U3) ----
+    // ---- 3-Tab Game Guide ----
     public const string GuideTitle = "guide.title";
     public const string GuideGotIt = "guide.got_it";
     public const string GuideTabBasics = "guide.tab_basics";
@@ -67,19 +67,19 @@ namespace GheGame.Game.Localization
     public const string GuideAnchorTipTitle = "guide.anchor_tip_title";
     public const string GuideAnchorTipDesc = "guide.anchor_tip_desc";
 
-    // ---- Bảng Chiến Thắng Chương 1 ----
+    // ---- Chapter 1 Victory Screen ----
     public const string VictoryRibbon = "victory.ribbon";
     public const string VictoryBody = "victory.body";
     public const string VictoryReplay = "victory.replay";
     public const string VictoryMenu = "victory.menu";
 
-    // ---- Trạng thái Booster Gợi Ý ----
+    // ---- Hint Booster Status Messages ----
     public const string HintAlreadyDone = "hint.status_already_done";
     public const string HintOutOfBoosters = "hint.status_out_of_boosters";
     public const string HintTapMore = "hint.status_tap_more";
     public const string HintDefault = "hint.default";
 
-    // ---- Gợi ý 12 Màn Chương 1 ----
+    // ---- 18 Chapter 1 Level Hints ----
     public const string HintW101 = "hint.w1-01";
     public const string HintW102 = "hint.w1-02";
     public const string HintW103 = "hint.w1-03";
@@ -92,8 +92,14 @@ namespace GheGame.Game.Localization
     public const string HintW110 = "hint.w1-10";
     public const string HintW111 = "hint.w1-11";
     public const string HintW112 = "hint.w1-12";
+    public const string HintW113 = "hint.w1-13";
+    public const string HintW114 = "hint.w1-14";
+    public const string HintW115 = "hint.w1-15";
+    public const string HintW116 = "hint.w1-16";
+    public const string HintW117 = "hint.w1-17";
+    public const string HintW118 = "hint.w1-18";
 
-    // ---- Lý do Thua (FailReason) ----
+    // ---- Fail Reasons (FailReason) ----
     public const string FailBrokenChannel = "fail.broken_channel";
     public const string FailWrongSide = "fail.wrong_side";
     public const string FailRanAground = "fail.ran_aground";
@@ -103,7 +109,7 @@ namespace GheGame.Game.Localization
     public const string FailTimeout = "fail.timeout";
     public const string FailDefault = "fail.default";
 
-    // ---- Radio Nhạc Nền Kiểu GTA (Việc 2 & 3) ----
+    // ---- GTA-Style Background Radio Wheel ----
     public const string RadioTrack1 = "radio.track_1";
     public const string RadioTrack2 = "radio.track_2";
     public const string RadioTrack3 = "radio.track_3";

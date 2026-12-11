@@ -10,12 +10,12 @@ using UnityEngine.UI;
 namespace GheGame.Game.UI
 {
   /// <summary>
-  /// Popup Sổ tay Luật chơi 3 Tab có ảnh Sprite minh họa &amp; cuộn mượt (U3):
-  /// - Tab 0 (Cơ bản): tự mở đúng 1 lần duy nhất khi vào w1-01.
-  /// - Tab 1 (Thủy triều): tự mở đúng 1 lần duy nhất khi vào w1-06.
-  /// - Tab 2 (Mỏ Neo): tự mở đúng 1 lần duy nhất khi vào w1-08.
-  /// - Người chơi có thể bấm nút Btn_Guide (?) ở góc trên-phải bất kỳ lúc nào để xem lại cả 3 Tab.
-  /// - Khi Popup đang mở, GameGuideController.IsOpen == true sẽ tạm khóa vẽ luồng, phím tắt &amp; Bàn tay HD.
+  /// 3-Tab Game Guide popup with illustrated sprites and smooth scrolling (U3):
+  /// - Tab 0 (Basics): auto-opens once upon first entering w1-01.
+  /// - Tab 1 (Tides): auto-opens once upon first entering w1-06.
+  /// - Tab 2 (Anchor): auto-opens once upon first entering w1-08.
+  /// - Players can tap Btn_Guide (?) at top-right anytime to revisit all 3 tabs.
+  /// - While open, GameGuideController.IsOpen == true pauses path drawing, shortcuts, and the tutorial hand.
   /// </summary>
   public sealed class GameGuideController : MonoBehaviour
   {
@@ -26,31 +26,31 @@ namespace GheGame.Game.UI
     private static GameGuideController _instance;
     public static bool IsOpen => _instance != null && _instance._isOpen;
 
-    [Header("Liên kết hệ thống Gameplay")]
+    [Header("Gameplay System References")]
     [SerializeField] private BoardBuilder3D board;
     [SerializeField] private GameplayRunner runner;
     [SerializeField] private GameplayHUDController hud;
     [SerializeField] private Canvas hudCanvas;
 
-    [Header("Khung & Nút Popup (kéo từ Art/Sprites/UI/Sliced)")]
+    [Header("Popup Frame & Buttons (Sliced UI Sprites)")]
     [SerializeField] private Sprite sprPopupBamboo;
     [SerializeField] private Sprite sprTabActive;   // btn_green
     [SerializeField] private Sprite sprTabIdle;     // btn_cream
     [SerializeField] private Sprite sprCardIconSlot;// btn_hud_slot
 
-    [Header("Ảnh minh họa Tab 1: Cơ bản")]
+    [Header("Tab 1 Illustrations: Basics")]
     [SerializeField] private Sprite sprCardGoal;    // icon_star
     [SerializeField] private Sprite sprCardPlace;   // icon_mode_place
     [SerializeField] private Sprite sprCardErase;   // icon_mode_erase
     [SerializeField] private Sprite sprCardPlay;    // btn_go_compass
     [SerializeField] private Sprite sprCardHint;    // icon_hint
 
-    [Header("Ảnh minh họa Tab 2: Thủy triều")]
+    [Header("Tab 2 Illustrations: Tides")]
     [SerializeField] private Sprite sprCardTide;    // icon_tide
     [SerializeField] private Sprite sprCardShoal;   // alert_shoal
     [SerializeField] private Sprite sprCardBridge;  // alert_bridge
 
-    [Header("Ảnh minh họa Tab 3: Mỏ Neo")]
+    [Header("Tab 3 Illustrations: Anchor")]
     [SerializeField] private Sprite sprCardAnchor;  // icon_anchor
     [SerializeField] private Sprite sprCardCollide; // alert_collision
 
@@ -76,7 +76,7 @@ namespace GheGame.Game.UI
     private Coroutine _animRoutine;
     private Coroutine _autoOpenRoutine;
 
-    /// <summary>Xóa toàn bộ cờ "đã xem Sổ tay" khi người chơi bấm Xóa tiến trình trong Settings.</summary>
+    /// <summary>Resets all seen guide flags when the player resets progress in Settings.</summary>
     public static void ResetSeenFlags()
     {
       PlayerPrefs.DeleteKey(PrefKeySeenBasics);
@@ -140,13 +140,12 @@ namespace GheGame.Game.UI
     {
       if (CloudTransition.IsTransitioning) return;
 
-      // Mở thủ công: ưu tiên mở đúng Tab gắn với cơ chế màn hiện tại (vẫn đổi tự do cả 3 Tab)
+      // Manual open: default to the tab matching the active level's mechanics (user can still switch tabs freely)
       int defaultTab = 0;
       if (board != null && board.CurrentLevel != null)
       {
-        string id = board.CurrentLevel.Id;
-        if (id == "w1-06" || id == "w1-07") defaultTab = 1;
-        else if (id == "w1-08" || id == "w1-09") defaultTab = 2;
+        if (board.CurrentLevel.Budget != null && board.CurrentLevel.Budget.Anchor > 0) defaultTab = 2;
+        else if (board.HasTideObstacles) defaultTab = 1;
       }
       OpenGuide(defaultTab);
     }
@@ -159,7 +158,7 @@ namespace GheGame.Game.UI
 
     private IEnumerator AutoOpenRoutine()
     {
-      // Đợi BoardBuilder dựng xong level và Mây chuyển cảnh tản hết
+      // Wait for BoardBuilder to finish generating the level and CloudTransition to clear
       while (board == null || board.CurrentLevel == null || CloudTransition.IsTransitioning)
       {
         yield return null;
@@ -232,7 +231,7 @@ namespace GheGame.Game.UI
 
       if (canvasW > 1f && canvasH > 1f)
       {
-        _fitScale = Mathf.Max(0.55f, Mathf.Min(1f, (canvasW - 40f) / 1320f, (canvasH - 40f) / 920f));
+        _fitScale = Mathf.Clamp(Mathf.Min((canvasW - 40f) / 1000f, (canvasH - 120f) / 1180f), 0.55f, 1.08f);
         _boxRect.localScale = Vector3.one * _fitScale;
       }
     }
@@ -347,7 +346,7 @@ namespace GheGame.Game.UI
       var cardLe = cardGo.AddComponent<LayoutElement>();
       cardLe.minHeight = 122f;
 
-      // 1. Khung ảnh Sprite minh họa bên trái
+      // 1. Left illustration sprite frame
       var slotGo = new GameObject("IconSlot");
       slotGo.transform.SetParent(cardGo.transform, false);
       var slotImg = slotGo.AddComponent<Image>();
@@ -387,7 +386,7 @@ namespace GheGame.Game.UI
         irt.localScale = Vector3.one * 0.66f;
       }
 
-      // 2. Cột chữ Tiêu đề + Mô tả bên phải
+      // 2. Right Title + Description text column
       var txtColGo = new GameObject("TextColumn");
       txtColGo.transform.SetParent(cardGo.transform, false);
       var vlg = txtColGo.AddComponent<VerticalLayoutGroup>();
@@ -421,13 +420,13 @@ namespace GheGame.Game.UI
       tmpDesc.raycastTarget = false;
     }
 
-    // ==================== DỰNG KHUNG UI POPUP TỰ ĐỘNG ====================
+    // ==================== AUTO-BUILD POPUP FRAME UI ====================
 
     private void BuildGuideUI()
     {
       Transform parent = hudCanvas != null ? hudCanvas.transform : transform;
 
-      // 1. Nền mờ toàn màn hình (chạm ngoài khung để đóng)
+      // 1. Dimmed full-screen backdrop (tap outside dialog to close)
       _panelRoot = new GameObject("Panel_Guide");
       _panelRoot.transform.SetParent(parent, false);
       var rootRt = _panelRoot.AddComponent<RectTransform>();
@@ -446,7 +445,7 @@ namespace GheGame.Game.UI
       dimBtn.transition = Selectable.Transition.None;
       dimBtn.onClick.AddListener(CloseGuide);
 
-      // 2. Hộp thoại tre lớn ôm trọn toàn bộ nội dung (1320 x 920)
+      // 2. Vertical bamboo panel framing the entire guide (1000 x 1180)
       var boxGo = new GameObject("Box_Guide");
       boxGo.transform.SetParent(_panelRoot.transform, false);
       _boxRect = boxGo.AddComponent<RectTransform>();
@@ -454,7 +453,7 @@ namespace GheGame.Game.UI
       _boxRect.anchorMax = new Vector2(0.5f, 0.5f);
       _boxRect.pivot = new Vector2(0.5f, 0.5f);
       _boxRect.anchoredPosition = Vector2.zero;
-      _boxRect.sizeDelta = new Vector2(1320f, 920f);
+      _boxRect.sizeDelta = new Vector2(1000f, 1180f);
 
       var boxImg = boxGo.AddComponent<Image>();
       if (sprPopupBamboo != null)
@@ -468,35 +467,35 @@ namespace GheGame.Game.UI
       }
       boxImg.raycastTarget = true;
 
-      // 3. Tiêu đề (nằm gọn dưới thanh tre trên ~115px)
+      // 3. Title centered neatly beneath the top bamboo beam (~152px inset)
       var titleGo = new GameObject("Txt_GuideTitle");
       titleGo.transform.SetParent(boxGo.transform, false);
       var titleRt = titleGo.AddComponent<RectTransform>();
       titleRt.anchorMin = new Vector2(0.5f, 1f);
       titleRt.anchorMax = new Vector2(0.5f, 1f);
       titleRt.pivot = new Vector2(0.5f, 1f);
-      titleRt.anchoredPosition = new Vector2(0f, -124f);
-      titleRt.sizeDelta = new Vector2(880f, 54f);
+      titleRt.anchoredPosition = new Vector2(0f, -152f);
+      titleRt.sizeDelta = new Vector2(680f, 54f);
 
       _txtTitle = titleGo.AddComponent<TextMeshProUGUI>();
-      _txtTitle.fontSize = 40f;
+      _txtTitle.fontSize = 38f;
       _txtTitle.fontStyle = FontStyles.Bold;
       _txtTitle.alignment = TextAlignmentOptions.Center;
       _txtTitle.color = ColorTextDark;
       _txtTitle.raycastTarget = false;
 
-      // 4. Hàng 3 nút Tab (nằm gọn trong lòng giấy kem, cách 2 thanh tre trái/phải ~27px)
+      // 4. Row of 3 Tab buttons centered inside the parchment interior
       var tabRowGo = new GameObject("Row_Tabs");
       tabRowGo.transform.SetParent(boxGo.transform, false);
       var tabRowRt = tabRowGo.AddComponent<RectTransform>();
       tabRowRt.anchorMin = new Vector2(0.5f, 1f);
       tabRowRt.anchorMax = new Vector2(0.5f, 1f);
       tabRowRt.pivot = new Vector2(0.5f, 1f);
-      tabRowRt.anchoredPosition = new Vector2(0f, -186f);
-      tabRowRt.sizeDelta = new Vector2(910f, 64f);
+      tabRowRt.anchoredPosition = new Vector2(0f, -216f);
+      tabRowRt.sizeDelta = new Vector2(688f, 64f);
 
       var tabHlg = tabRowGo.AddComponent<HorizontalLayoutGroup>();
-      tabHlg.spacing = 16f;
+      tabHlg.spacing = 12f;
       tabHlg.childControlWidth = true;
       tabHlg.childControlHeight = true;
       tabHlg.childForceExpandWidth = true;
@@ -524,7 +523,7 @@ namespace GheGame.Game.UI
         lblRt.offsetMax = Vector2.zero;
 
         var lbl = lblGo.AddComponent<TextMeshProUGUI>();
-        lbl.fontSize = 25f;
+        lbl.fontSize = 23f;
         lbl.fontStyle = FontStyles.Bold;
         lbl.alignment = TextAlignmentOptions.Center;
         lbl.color = ColorTextDark;
@@ -534,14 +533,14 @@ namespace GheGame.Game.UI
         _tabLabels[i] = lbl;
       }
 
-      // 5. Vùng cuộn ScrollRect + RectMask2D (cách mép trái/phải 194px, cách trên 264px, cách đáy 212px)
+      // 5. ScrollRect + RectMask2D region (150px left/right padding, 296px top, 255px bottom)
       var scrollGo = new GameObject("Scroll_Cards");
       scrollGo.transform.SetParent(boxGo.transform, false);
       var scrollRt = scrollGo.AddComponent<RectTransform>();
       scrollRt.anchorMin = Vector2.zero;
       scrollRt.anchorMax = Vector2.one;
-      scrollRt.offsetMin = new Vector2(194f, 212f);
-      scrollRt.offsetMax = new Vector2(-194f, -264f);
+      scrollRt.offsetMin = new Vector2(150f, 255f);
+      scrollRt.offsetMax = new Vector2(-150f, -296f);
 
       var scrollBg = scrollGo.AddComponent<Image>();
       scrollBg.color = new Color(0f, 0f, 0f, 0f);
@@ -586,14 +585,14 @@ namespace GheGame.Game.UI
 
       _scrollRect.content = _contentRect;
 
-      // 6. Nút "ĐÃ HIỂU!" nằm gọn phía trên thanh tre đáy (125..195px từ đáy)
+      // 6. "GOT IT!" button seated cleanly above the bottom bamboo bar (~198px from bottom)
       var okGo = new GameObject("Btn_GotIt");
       okGo.transform.SetParent(boxGo.transform, false);
       var okRt = okGo.AddComponent<RectTransform>();
       okRt.anchorMin = new Vector2(0.5f, 0f);
       okRt.anchorMax = new Vector2(0.5f, 0f);
       okRt.pivot = new Vector2(0.5f, 0.5f);
-      okRt.anchoredPosition = new Vector2(0f, 160f);
+      okRt.anchoredPosition = new Vector2(0f, 198f);
       okRt.sizeDelta = new Vector2(280f, 70f);
 
       var okImg = okGo.AddComponent<Image>();
@@ -709,7 +708,7 @@ namespace GheGame.Game.UI
 
       tex.SetPixels32(pixels);
       tex.Apply();
-      // Border 16px mỗi cạnh để Image.Type.Sliced co giãn mượt mọi chiều dài thẻ
+      // 16px border per side so Image.Type.Sliced scales smoothly to any card length
       return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(16, 16, 16, 16));
     }
   }

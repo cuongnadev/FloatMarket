@@ -5,10 +5,10 @@ using UnityEngine;
 namespace GheGame.Game.Audio
 {
   /// <summary>
-  /// Hệ thống âm thanh trung tâm (DontDestroyOnLoad):
-  /// - Nạp toàn bộ Nhạc nền (Streaming) &amp; SFX (Preload) từ AudioLibrary (Assets/Audio/Music &amp; SFX).
-  /// - Hỗ trợ Crossfade mượt mà 0.5–1.0s giữa các bài nhạc (dùng cho Radio GTA) và Pause/Resume đúng vị trí.
-  /// - Kết nối chặt chẽ với RadioService để lưu trạng thái phát nhạc xuyên suốt mọi Scene/Màn chơi.
+  /// Central audio system (DontDestroyOnLoad):
+  /// - Loads all BGM tracks (Streaming) and SFX (Preloaded) from AudioLibrary (Assets/Audio/Music &amp; SFX).
+  /// - Supports smooth 0.5-1.0s crossfades between tracks (for the Radio wheel) and exact-position Pause/Resume.
+  /// - Coordinates closely with RadioService to persist playback state across all Scenes and Levels.
   /// </summary>
   public sealed class AudioManager : MonoBehaviour
   {
@@ -139,7 +139,7 @@ namespace GheGame.Game.Audio
 
     private void OnApplicationPause(bool pauseStatus)
     {
-      // Đồng bộ trạng thái AudioSource nếu hệ điều hành đưa app ra nền
+      // Sync AudioSource playback state when OS backgrounds the app
       if (_isPaused) return;
       if (pauseStatus)
       {
@@ -155,7 +155,7 @@ namespace GheGame.Game.Audio
       }
     }
 
-    // ==================== API NHẠC NỀN, CROSSFADE & PAUSE ====================
+    // ==================== BGM, CROSSFADE & PAUSE API ====================
 
     public static void PlayMusicImmediate(AudioClip clip)
     {
@@ -224,7 +224,7 @@ namespace GheGame.Game.Audio
     }
 
     /// <summary>
-    /// Tạm dừng hoặc tiếp tục phát nhạc đúng tại vị trí đang dừng (không phát lại từ đầu).
+    /// Pauses or resumes BGM playback cleanly at the exact playback cursor.
     /// </summary>
     public static void SetMusicPaused(bool paused)
     {
@@ -250,7 +250,7 @@ namespace GheGame.Game.Audio
     }
 
     /// <summary>
-    /// Tạm dừng nhạc an toàn trong lúc mở hộp thoại chọn file của hệ điều hành, ghi nhớ clip &amp; thời điểm.
+    /// Safely pauses playback while opening an OS native file picker, saving the active clip &amp; timestamp.
     /// </summary>
     public static void BeginExternalFilePicker()
     {
@@ -280,7 +280,7 @@ namespace GheGame.Game.Audio
     }
 
     /// <summary>
-    /// Khôi phục phát tiếp bài nhạc sau khi đóng/hủy hộp thoại chọn file (tự phục hồi nếu stream FMOD bị ngắt).
+    /// Resumes music playback after closing or cancelling the file picker (recovers if FMOD stream stalled).
     /// </summary>
     public static void EndExternalFilePicker()
     {
@@ -375,7 +375,7 @@ namespace GheGame.Game.Audio
       OnPlaybackStateChanged?.Invoke();
     }
 
-    // ==================== API CHỈNH ÂM LƯỢNG & PHÁT SFX ====================
+    // ==================== VOLUME & SFX PLAYBACK API ====================
 
     public static void SetBgmVolume(float value)
     {
@@ -433,7 +433,7 @@ namespace GheGame.Game.Audio
     public static void PlayCloudWhoosh() => Instance.PlaySfx(Instance._sfxCloudWhoosh, 0.45f, UnityEngine.Random.Range(0.95f, 1.05f));
 
     /// <summary>
-    /// Phát đúng 1 nhịp tiếng thủy triều êm trên kênh riêng (không chồng tiếng, giảm nhẹ ở tốc độ tua nhanh 2x).
+    /// Plays a single soft tide transition SFX on a dedicated channel (debounced and softened during 2x fast-forward).
     /// </summary>
     public static void PlayTideShift(bool isHigh, bool isFastForward = false)
     {

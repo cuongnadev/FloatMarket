@@ -3,10 +3,10 @@ Shader "FloatMarket/ToonOutline"
     Properties
     {
         [Header(Base Color and Texture)]
-        _BaseColor ("Base Color (Mau goc)", Color) = (0.85, 0.22, 0.16, 1)
-        _ShadowTint ("Shadow Tint (Mau bong toi)", Color) = (0.68, 0.58, 0.54, 1)
+        _BaseColor ("Base Color", Color) = (0.85, 0.22, 0.16, 1)
+        _ShadowTint ("Shadow Tint", Color) = (0.68, 0.58, 0.54, 1)
         _MainTex ("Albedo Texture", 2D) = "white" {}
-        [Toggle] _UseTexture ("Use Texture (Bat cho Vat the co hoa van)", Float) = 0
+        [Toggle] _UseTexture ("Use Texture (Enable for Textured Props)", Float) = 0
 
         [Header(Toon Shading)]
         _ShadowThreshold ("Shadow Threshold", Range(0, 1)) = 0.45
@@ -27,7 +27,7 @@ Shader "FloatMarket/ToonOutline"
         }
 
         // ==========================================
-        // PASS 1: Toon Shading 2 mang sang - toi
+        // PASS 1: 2-Tone Cel Shading (Light / Dark)
         // ==========================================
         Pass
         {
@@ -88,15 +88,15 @@ Shader "FloatMarket/ToonOutline"
             {
                 float3 N = normalize(input.normalWS);
 
-                // Nhan huong nang va bong do tu Directional Light
+                // Receive sunlight direction and cast shadows from Directional Light
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
 
-                // Half-Lambert (0..1) giup vung toi khong bi den si
+                // Half-Lambert (0..1) prevents shadowed areas from turning pitch black
                 float NdotL = dot(N, normalize(mainLight.direction)) * 0.5 + 0.5;
                 float litFactor = NdotL * mainLight.shadowAttenuation;
 
-                // Cat ranh gioi sang / toi sac net kieu Hoat hinh Toon
+                // Crisp cartoon toon terminator between lit and shadowed regions
                 float shade = smoothstep(
                     _ShadowThreshold - _ShadowSmoothness,
                     _ShadowThreshold + _ShadowSmoothness,
@@ -104,7 +104,7 @@ Shader "FloatMarket/ToonOutline"
                 );
 
                 float3 texCol = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).rgb;
-                // Neu _UseTexture = 0: lay mau _BaseColor; neu = 1: lay mau texture * _BaseColor
+                // When _UseTexture = 0 use _BaseColor; when = 1 tint texture with _BaseColor
                 float3 albedo = lerp(_BaseColor.rgb, texCol * _BaseColor.rgb, step(0.5, _UseTexture));
 
                 float3 darkSide = albedo * _ShadowTint.rgb;
@@ -117,7 +117,7 @@ Shader "FloatMarket/ToonOutline"
         }
 
         // ==========================================
-        // PASS 2: Inverted Hull - Ve vien net muc #2D2118
+        // PASS 2: Inverted Hull - Draw #2D2118 Ink Outline
         // ==========================================
         Pass
         {
@@ -161,7 +161,7 @@ Shader "FloatMarket/ToonOutline"
                 Varyings output;
                 float3 posWS = TransformObjectToWorld(input.positionOS.xyz);
                 float3 normWS = normalize(TransformObjectToWorldNormal(input.normalOS));
-                // Day dinh no ra ngoai theo huong phap tuyen
+                // Extrude vertices outward along world normals
                 posWS += normWS * _OutlineWidth;
                 output.positionCS = TransformWorldToHClip(posWS);
                 return output;
@@ -175,7 +175,7 @@ Shader "FloatMarket/ToonOutline"
         }
 
         // ==========================================
-        // PASS 3: ShadowCaster - Do bong cung xuong mat song & bo cat
+        // PASS 3: ShadowCaster - Cast crisp shadows onto river & sandbanks
         // ==========================================
         Pass
         {

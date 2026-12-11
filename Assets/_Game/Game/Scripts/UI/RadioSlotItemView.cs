@@ -7,13 +7,13 @@ using UnityEngine.UI;
 namespace GheGame.Game.UI
 {
   /// <summary>
-  /// Thành phần UI cho 1 ô nhạc trên bánh xe Radio (dùng cho Prefab RadioSlot_Item).
-  /// Xử lý Tap, Nhấn giữ (Long Press 0.45s), Chuột phải và Hover; tự khóa khi ô đang trống.
+  /// UI item view for a single slot on the Radio wheel prefab (RadioSlot_Item).
+  /// Handles tap, long press (0.45s), right-click, and hover; disables interactions when empty.
   /// </summary>
   public sealed class RadioSlotItemView : MonoBehaviour,
     IPointerDownHandler, IPointerUpHandler, IPointerExitHandler, IPointerEnterHandler
   {
-    [Header("Tham chiếu thành phần con (Kéo trong Prefab RadioSlot_Item)")]
+    [Header("Child References (Assign on RadioSlot_Item Prefab)")]
     [SerializeField] private RectTransform rootRect;
     [SerializeField] private Image bgImage;
     [SerializeField] private Image ringImage;

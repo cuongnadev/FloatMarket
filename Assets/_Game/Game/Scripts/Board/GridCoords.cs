@@ -4,22 +4,52 @@ using UnityEngine;
 namespace GheGame.Game.Board
 {
   /// <summary>
-  /// Quy đổi qua lại giữa tọa độ ô lưới 2D (GheGame.Core) và tọa độ thế giới 3D (Unity).
+  /// Converts between 2D grid coordinates (GheGame.Core) and 3D world space (Unity).
+  /// Supports Rotate90CCW (90-degree CCW display rotation for Portrait mode without modifying Core or JSON).
   /// </summary>
   public static class GridCoords
   {
+    public static bool Rotate90CCW { get; set; } = true;
+    public static float WorldRotationOffsetY => Rotate90CCW ? -90f : 0f;
+
+    public static float GridYawToWorldYaw(float gridYaw)
+    {
+      return gridYaw + WorldRotationOffsetY;
+    }
+
+    public static Vector3 GridPointToWorld(float gx, float gy, float y = 0f)
+    {
+      return Rotate90CCW
+        ? new Vector3(gy, y, gx)
+        : new Vector3(gx, y, -gy);
+    }
+
     public static Vector3 CellToWorld(Cell cell, float y = 0f)
     {
-      return new Vector3(cell.X, y, -cell.Y);
+      return GridPointToWorld(cell.X, cell.Y, y);
     }
 
     public static Cell WorldToCell(Vector3 worldPos)
     {
-      return new Cell(Mathf.RoundToInt(worldPos.x), Mathf.RoundToInt(-worldPos.z));
+      return Rotate90CCW
+        ? new Cell(Mathf.RoundToInt(worldPos.z), Mathf.RoundToInt(worldPos.x))
+        : new Cell(Mathf.RoundToInt(worldPos.x), Mathf.RoundToInt(-worldPos.z));
     }
 
     public static Vector3 DirToWorldVector(Dir dir)
     {
+      if (Rotate90CCW)
+      {
+        switch (dir)
+        {
+          case Dir.E: return Vector3.forward; // +Z (Portrait top / North)
+          case Dir.S: return Vector3.right;   // +X
+          case Dir.W: return Vector3.back;    // -Z
+          case Dir.N: return Vector3.left;    // -X
+          default: return Vector3.forward;
+        }
+      }
+
       switch (dir)
       {
         case Dir.N: return Vector3.forward;
@@ -30,8 +60,8 @@ namespace GheGame.Game.Board
       }
     }
 
-    /// <summary>Góc xoay trục Y cho Prefab có mũi mặc định hướng +X (Dir.E).</summary>
-    public static float DirToRotationY(Dir dir)
+    /// <summary>Local Y rotation angle in unrotated grid coordinates (default bow +X = Dir.E).</summary>
+    public static float DirToLocalRotationY(Dir dir)
     {
       switch (dir)
       {
@@ -41,6 +71,12 @@ namespace GheGame.Game.Board
         case Dir.N: return -90f;
         default: return 0f;
       }
+    }
+
+    /// <summary>World Y rotation angle for a prefab whose default forward bow points along +X (Dir.E).</summary>
+    public static float DirToRotationY(Dir dir)
+    {
+      return GridYawToWorldYaw(DirToLocalRotationY(dir));
     }
 
     public static bool HasDir(Dir[] sides, Dir target)

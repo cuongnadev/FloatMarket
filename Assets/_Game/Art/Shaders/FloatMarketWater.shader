@@ -72,7 +72,7 @@ Shader "FloatMarket/ToonWater"
                 float3 positionWS : TEXCOORD0;
             };
 
-            // Nhieu muot 2D (khong tao dom tron Voronoi)
+            // Smooth 2D noise (avoids Voronoi circular blobs)
             float Hash21(float2 p)
             {
                 p = frac(p * float2(123.34, 456.21));
@@ -115,12 +115,11 @@ Shader "FloatMarket/ToonWater"
                 float t = _Time.y;
                 float2 wp = input.positionWS.xz;
 
-                // Dong chay em diu xuoi ve huong +X (Nuoc Rong chay cham hon nua)
-                // Giu toc do pha co dinh theo _FlowSpeed de khong bi truot UV khi _TideLerp thay doi
+                // Gentle river current flowing North (+Z / wp.y in Portrait); keep phase constant on _FlowSpeed to avoid UV popping when _TideLerp changes
                 float speed = _FlowSpeed;
 
-                // 1. Nen song uon luon thuon dai theo chieu dong chay (khong dom tron)
-                float2 streamUV = float2(wp.x * 0.42 - t * speed * 0.75, wp.y * 1.35);
+                // 1. Undulating stream bands elongated along +Z current (no circular blobs)
+                float2 streamUV = float2(wp.y * 0.42 - t * speed * 0.75, wp.x * 1.35);
                 float warp = FbmWater(streamUV * 0.85 + float2(0.0, t * speed * 0.18));
                 float streamVal = FbmWater(streamUV + float2(warp * 0.55, warp * 0.30));
                 float streamMask = smoothstep(0.30, 0.72, streamVal);
@@ -129,37 +128,36 @@ Shader "FloatMarket/ToonWater"
                 float3 shallowCol = lerp(_LowShallowColor.rgb, _HighShallowColor.rgb, _TideLerp);
                 float3 waterCol = lerp(deepCol, shallowCol, streamMask);
 
-                // 2. Khi Nuoc Rong (_TideLerp -> 0), anh nhe lop cat phu sa duoi day nuoc can
-                float sandVal = FbmWater(float2(wp.x * 0.55, wp.y * 0.75) + float2(4.2, 1.8));
+                // 2. Subtle alluvial sand bed tint visible during Low Tide (_TideLerp -> 0)
+                float sandVal = FbmWater(float2(wp.y * 0.55, wp.x * 0.75) + float2(4.2, 1.8));
                 float sandMask = smoothstep(0.46, 0.76, sandVal) * (1.0 - _TideLerp) * 0.34;
                 waterCol = lerp(waterCol, _SandBedColor.rgb, sandMask);
 
-                // 3. Lop van song manh chinh (keo dai 4.5x theo dong +X -> net gon song ~~~ mem mai)
+                // 3. Primary crisp ripple streaks flowing along +Z
                 float d = _RippleDensity;
-                float sway1 = sin(wp.x * 0.90 - t * speed * 1.40) * 0.18;
-                float2 uv1 = float2(wp.x * 0.55 * d - t * speed * 1.05, (wp.y + sway1) * 2.55 * d);
+                float sway1 = sin(wp.y * 0.90 - t * speed * 1.40) * 0.18;
+                float2 uv1 = float2(wp.y * 0.55 * d - t * speed * 1.05, (wp.x + sway1) * 2.55 * d);
                 float n1 = FbmWater(uv1);
                 float line1 = smoothstep(0.036, 0.008, abs(n1 - 0.53));
-                // Mat na ngat quang tu nhien de tung net song hien ra, troi cham roi tan di
-                float fade1 = smoothstep(0.45, 0.72, ValueNoise(float2(wp.x * 0.80 - t * speed * 1.25, wp.y * 1.65 + 3.1)));
+                float fade1 = smoothstep(0.45, 0.72, ValueNoise(float2(wp.y * 0.80 - t * speed * 1.25, wp.x * 1.65 + 3.1)));
                 float ripple1 = line1 * fade1;
 
-                // 4. Lop van song phu manh & thuot tha hon (tao chieu sau gio thoi mat song)
-                float sway2 = cos(wp.x * 1.15 - t * speed * 1.10) * 0.14;
-                float2 uv2 = float2(wp.x * 0.85 * d - t * speed * 1.38 + 5.7, (wp.y + sway2) * 3.60 * d + 2.4);
+                // 4. Secondary finer ripple streaks for depth
+                float sway2 = cos(wp.y * 1.15 - t * speed * 1.10) * 0.14;
+                float2 uv2 = float2(wp.y * 0.85 * d - t * speed * 1.38 + 5.7, (wp.x + sway2) * 3.60 * d + 2.4);
                 float n2 = ValueNoise(uv2);
                 float line2 = smoothstep(0.032, 0.007, abs(n2 - 0.50));
-                float fade2 = smoothstep(0.52, 0.78, ValueNoise(float2(wp.x * 1.05 - t * speed * 1.55 + 9.1, wp.y * 2.10)));
+                float fade2 = smoothstep(0.52, 0.78, ValueNoise(float2(wp.y * 1.05 - t * speed * 1.55 + 9.1, wp.x * 2.10)));
                 float ripple2 = line2 * fade2 * 0.60;
 
                 float totalRipple = saturate(ripple1 + ripple2) * _RippleStrength * lerp(0.75, 1.0, _TideLerp);
                 waterCol = lerp(waterCol, _RippleColor.rgb, totalRipple);
 
-                // 5. Tia nang nho lap lanh nhe tren dinh song
+                // 5. Subtle sun glints sparkling along wave crests
                 float glint = smoothstep(0.72, 0.88, ripple1 * fade2) * 0.35;
                 waterCol = lerp(waterCol, _SparkleColor.rgb, glint);
 
-                // 6. Bong do thuc tu Ghe, Cau, Hang Dua
+                // 6. Real-time shadows cast by Boats, Bridges, and Palm Trees
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
                 float shadowFactor = lerp(0.58, 1.0, mainLight.shadowAttenuation);

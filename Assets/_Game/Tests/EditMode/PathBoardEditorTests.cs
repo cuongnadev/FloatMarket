@@ -77,7 +77,7 @@ namespace GheGame.Tests.EditMode
             var engine = new PathBoardEngine();
             engine.ResetForLevel(lvl);
 
-            // Vẽ 4 ô liên tiếp rồi kéo ngược luôn 3 ô trong cùng 1 nét (lỗi cũ kẹt ở bước 2)
+            // Draw 4 contiguous cells then drag back 3 cells in the same stroke (regression check for step-2 stall)
             engine.BeginStroke(new Cell(0, 1), isErase: false);
             Assert.IsTrue(engine.StepPlace(new Cell(0, 1), new Cell(1, 1)).Moved);
             Assert.IsTrue(engine.StepPlace(new Cell(1, 1), new Cell(2, 1)).Moved);
@@ -121,7 +121,7 @@ namespace GheGame.Tests.EditMode
             DragPath(engine, new Cell(0, 1), new Cell(1, 1), new Cell(2, 1), new Cell(3, 1));
             Assert.AreEqual(3, engine.TotalUsed);
 
-            // Chạm lại đầu mút (3,1) sau khi đã nhấc tay -> kéo lùi 2 ô rồi bẻ xuống (2,2) trong cùng nét
+            // Re-grab tip (3,1) after finger lift -> drag back 2 cells then bend down to (1,2) in the same stroke
             engine.BeginStroke(new Cell(3, 1), isErase: false);
             Assert.IsTrue(engine.StepPlace(new Cell(3, 1), new Cell(2, 1)).IsBacktrack);
             Assert.IsTrue(engine.StepPlace(new Cell(2, 1), new Cell(1, 1)).IsBacktrack);
@@ -152,25 +152,25 @@ namespace GheGame.Tests.EditMode
             var engine = new PathBoardEngine();
             engine.ResetForLevel(lvl);
 
-            // Vẽ nhánh cụt tới (3,1) (chưa chạm tới bến cố định (5,1))
+            // Draw a dead-end branch to (3,1) (not yet touching fixed dock (5,1))
             DragPath(engine, new Cell(0, 1), new Cell(1, 1), new Cell(2, 1), new Cell(3, 1));
             Assert.AreEqual(3, engine.TotalUsed);
 
-            // Đặt tay tại (2,1) ở giữa nhánh cụt và bẻ xuống (2,2) -> (2,1) thành cua W-S, gọt sạch ô thừa (3,1)
+            // Start from mid-branch (2,1) and turn down to (2,2) -> (2,1) becomes W-S curve and trims dead-end tail (3,1)
             engine.BeginStroke(new Cell(2, 1), isErase: false);
             PathEditDiff turn = engine.StepPlace(new Cell(2, 1), new Cell(2, 2));
             engine.EndStroke();
 
             Assert.IsTrue(turn.Moved);
             Assert.IsTrue(engine.TryGetPlacedPiece(new Cell(2, 1), out PlacedPiece p21));
-            Assert.AreEqual(2, p21.Sides.Length, "Màn 1 ghe không được đẻ Ngã 3 nhầm.");
-            Assert.IsFalse(engine.TryGetPlacedPiece(new Cell(3, 1), out _), "Đuôi thừa (3,1) phải được gọt tự động.");
+            Assert.AreEqual(2, p21.Sides.Length, "Single-boat level must not spawn an unintended 3-way merge.");
+            Assert.IsFalse(engine.TryGetPlacedPiece(new Cell(3, 1), out _), "Dead-end tail (3,1) must be trimmed automatically.");
         }
 
         [Test]
         public void BuildWalkableSteps_DodgesBankIslandAndPerpendicularBridge()
         {
-            // Đường nước vòng phía trên quanh đảo cát '#' ở (3,2) và cầu dọc 'B' ở (4,2)
+            // Detour northern waterway around Bank island '#' at (3,2) and vertical bridge 'B' at (4,2)
             Level lvl = BuildSimpleLevel(
                 new[]
                 {
@@ -189,8 +189,8 @@ namespace GheGame.Tests.EditMode
             Assert.IsTrue(ok);
             foreach (Cell c in steps)
             {
-                Assert.AreNotEqual(TileKind.Bank, lvl.Grid[c.X, c.Y].Kind, "Không được bước lên đảo cát Bank.");
-                Assert.AreNotEqual(new Cell(4, 2), c, "Không được chui ngang qua cầu dọc 'B' từ hướng W/E.");
+                Assert.AreNotEqual(TileKind.Bank, lvl.Grid[c.X, c.Y].Kind, "Path must not step onto Bank island.");
+                Assert.AreNotEqual(new Cell(4, 2), c, "Path must not cross vertical bridge 'B' sideways from W/E.");
             }
             Assert.AreEqual(new Cell(4, 1), steps[steps.Count - 1]);
         }
@@ -198,7 +198,7 @@ namespace GheGame.Tests.EditMode
         [Test]
         public void AutoSnapTip_LevelW102_BendsIntoDockChannelBeforeNorthernBank()
         {
-            // Màn w1-02 style: Bank ở hàng 0 phía trên (4,1), DockSlot cố định ở (5,1)
+            // Level w1-02 style: Bank along row 0 above (4,1), fixed DockSlot at (5,1)
             Level lvl = BuildSimpleLevel(
                 new[]
                 {
@@ -226,7 +226,7 @@ namespace GheGame.Tests.EditMode
                 new Cell(4, 1));
 
             RunResult sim = Simulation.Run(lvl, engine.BuildPlacement());
-            Assert.AreEqual(Outcome.Won, sim.Outcome, "Kéo tới (4,1) sát bờ cát trên phải tự uốn S-E vào bến (5,1).");
+            Assert.AreEqual(Outcome.Won, sim.Outcome, "Dragging to (4,1) against the top Bank must auto-curve S-E into dock (5,1).");
         }
 
         [Test]
@@ -251,10 +251,10 @@ namespace GheGame.Tests.EditMode
             var engine = new PathBoardEngine();
             engine.ResetForLevel(lvl);
 
-            // Tuyến Ghe 1 nối tới bến
+            // Connect Boat 1 toward dock
             DragPath(engine, new Cell(0, 1), new Cell(1, 1), new Cell(2, 1), new Cell(3, 1));
 
-            // Tuyến Ghe 2 kéo lên (2,1) tạo Ngã 3, rồi kéo thử lố sang (3,1) và rút lại (2,2) trong cùng nét
+            // Drag Boat 2 up into (2,1) creating a 3-way merge, overshoot to (3,1), then peel back to (2,2) in one stroke
             engine.BeginStroke(new Cell(0, 4), isErase: false);
             Assert.IsTrue(engine.StepPlace(new Cell(0, 4), new Cell(1, 4)).Moved);
             Assert.IsTrue(engine.StepPlace(new Cell(1, 4), new Cell(2, 4)).Moved);
@@ -266,16 +266,16 @@ namespace GheGame.Tests.EditMode
             Assert.AreEqual(3, merge.Sides.Length);
             Assert.AreEqual(Dir.E, merge.MergeOut);
 
-            // Lố 1 ô sang (3,1) rồi kéo ngược lại (2,2) -> (3,1) của Ghe 1 vẫn phải còn nguyên và (2,1) phục hồi về 2 cạnh!
+            // Overshoot 1 cell onto (3,1) and drag back to (2,2) -> Boat 1's (3,1) must stay intact and (2,1) collapses to 2-way!
             Assert.IsTrue(engine.StepPlace(new Cell(2, 1), new Cell(3, 1)).Moved);
             Assert.IsTrue(engine.StepPlace(new Cell(3, 1), new Cell(2, 1)).IsBacktrack);
-            Assert.IsTrue(engine.TryGetPlacedPiece(new Cell(3, 1), out _), "Đoạn (3,1) đã tồn tại của Ghe 1 không được bị xóa khi lướt lố rồi rút.");
+            Assert.IsTrue(engine.TryGetPlacedPiece(new Cell(3, 1), out _), "Existing segment (3,1) on Boat 1 must survive overshoot & backtrack.");
 
             Assert.IsTrue(engine.StepPlace(new Cell(2, 1), new Cell(2, 2)).IsBacktrack);
             Assert.IsTrue(engine.TryGetPlacedPiece(new Cell(2, 1), out PlacedPiece restored21));
-            Assert.AreEqual(2, restored21.Sides.Length, "Khi rút nhánh hợp lưu khỏi Ngã 3 mới tạo, (2,1) phải trở về 2 cạnh sạch sẽ.");
+            Assert.AreEqual(2, restored21.Sides.Length, "Backtracking a newly merged feeder out of (2,1) must restore a clean 2-way tile.");
 
-            // Nối lại vào (2,1) lần cuối để mô phỏng thắng
+            // Reconnect into (2,1) and confirm win
             Assert.IsTrue(engine.StepPlace(new Cell(2, 2), new Cell(2, 1)).Moved);
             engine.EndStroke();
 
@@ -305,25 +305,25 @@ namespace GheGame.Tests.EditMode
             Assert.AreEqual(4, engine.TotalUsed);
             Assert.IsTrue(engine.CanUndo);
 
-            // 1 lần Undo trả toàn bộ 4 ô của cả nét vẽ vừa rồi
+            // Single Undo reverts all 4 cells of the last stroke
             PathEditDiff undo1 = engine.Undo();
             Assert.IsTrue(undo1.Modified);
             Assert.AreEqual(0, engine.TotalUsed);
             Assert.AreEqual(4, undo1.RemovedPieces.Count);
 
-            // Redo khôi phục cả 4 ô và không làm mất EntryDirs
+            // Redo restores all 4 cells along with EntryDirs
             PathEditDiff redo1 = engine.Redo();
             Assert.IsTrue(redo1.Modified);
             Assert.AreEqual(4, engine.TotalUsed);
             Assert.AreEqual(4, redo1.AddedOrUpdatedPieces.Count);
 
-            // Tap vào 1 mảnh 2 cạnh -> xóa nhanh ngay trong chế độ Place
+            // Tap a 2-way piece -> quick erase while staying in Place mode
             PathEditDiff tapErase = engine.TapPlace(new Cell(4, 1));
             Assert.IsTrue(tapErase.Modified);
             Assert.AreEqual(3, engine.TotalUsed);
             Assert.IsFalse(engine.TryGetPlacedPiece(new Cell(4, 1), out _));
 
-            // Thả Neo lên mảnh thẳng (2,1), sau đó Tap xóa (2,1) -> tự thu hồi luôn Neo
+            // Drop Anchor on straight tile (2,1), then tap-erase (2,1) -> automatically refunds Anchor too
             PathEditDiff dropAnchor = engine.ToggleAnchorAt(new Cell(2, 1));
             Assert.IsTrue(dropAnchor.AnchorDropped);
             Assert.AreEqual(1, engine.AnchorsUsed);
@@ -337,7 +337,7 @@ namespace GheGame.Tests.EditMode
         [Test]
         public void FreshStartNextToBoat_DragPerpendicular_ConnectsOutOfBoatBow()
         {
-            // Bắt đầu kéo trực tiếp từ ô trống (1,2) ngay trước mũi Ghe (0,2), kéo lên trên dù phía dưới (1,3) là nước trống
+            // Begin dragging directly from empty cell (1,2) in front of boat bow (0,2), going North even though (1,3) below is empty water
             Level lvl = BuildSimpleLevel(
                 new[]
                 {

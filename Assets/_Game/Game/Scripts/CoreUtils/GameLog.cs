@@ -3,8 +3,8 @@ using System.Diagnostics;
 namespace GheGame.Game
 {
   /// <summary>
-  /// Ghi nhận cảnh báo/lỗi chỉ trong Editor và Development Build.
-  /// Release build sẽ lược bỏ hoàn toàn lời gọi để tránh rò rỉ chuỗi log &amp; cấp phát GC.
+  /// Logs warnings and errors only in the Unity Editor and Development Builds.
+  /// Stripped completely in Release builds to avoid log string leaks and GC allocations.
   /// </summary>
   public static class GameLog
   {

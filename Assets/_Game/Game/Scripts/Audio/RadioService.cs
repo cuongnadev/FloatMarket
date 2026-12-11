@@ -9,11 +9,11 @@ using UnityEngine.Networking;
 namespace GheGame.Game.Audio
 {
   /// <summary>
-  /// Tầng Logic &amp; Lưu trữ cho Đài Radio nhạc nền kiểu GTA (tách biệt hoàn toàn khỏi UI):
-  /// - Vòng tròn cố định 8 ô: 4 ô nhạc mặc định, 3 ô nhạc tùy chỉnh, 1 ô nút (+) thêm nhạc.
-  /// - Sao chép &amp; lưu file nhạc người dùng vào persistentDataPath/CustomRadio + radio_manifest.json.
-  /// - Kiểm tra định dạng (.mp3/.ogg/.wav), giới hạn dung lượng (15 MB) và tính toàn vẹn file qua UnityWebRequestMultimedia.
-  /// - Tự chuyển bài khi xóa bài đang phát, xóa file cũ trên đĩa khi không còn dùng.
+  /// Logic &amp; persistence layer for the GTA-style background music Radio Wheel (decoupled from UI):
+  /// - Fixed 8-slot wheel: 4 built-in tracks, 3 custom user tracks, 1 (+) add-track button.
+  /// - Copies &amp; stores user tracks into persistentDataPath/CustomRadio + radio_manifest.json.
+  /// - Validates file format (.mp3/.ogg/.wav), size limit (15 MB), and audio decodability via UnityWebRequestMultimedia.
+  /// - Auto-switches track if the active track is removed and cleans up orphan audio files on disk.
   /// </summary>
   public static class RadioService
   {
@@ -126,7 +126,7 @@ namespace GheGame.Game.Audio
       Directory.CreateDirectory(CustomStorageDirectory);
       LoadManifest();
 
-      // 1. Nạp 4 kênh mặc định từ AudioLibrary (fallback Resources/Audio/)
+      // 1. Load 4 built-in tracks from AudioLibrary (fallback to Resources/Audio/)
       for (int i = 0; i < DefaultTrackCount; i++)
       {
         AudioClip clip = null;
@@ -162,7 +162,7 @@ namespace GheGame.Game.Audio
         };
       }
 
-      // 2. Khởi tạo 3 ô nhạc tùy chỉnh & ô (+)
+      // 2. Initialize 3 custom track slots & (+) add button
       for (int i = DefaultTrackCount; i < DefaultTrackCount + MaxCustomSlots; i++)
       {
         _slots[i] = CreateEmptyCustomSlot(i);
@@ -178,7 +178,7 @@ namespace GheGame.Game.Audio
         TitleLocKey = LocKey.RadioAddSlot
       };
 
-      // 3. Khôi phục bài tùy chỉnh đã lưu trên ổ đĩa
+      // 3. Restore previously imported custom tracks from disk
       string savedActiveId = PlayerPrefs.GetString(PrefKeyActiveTrackId, "default_01");
       _activeTrackId = savedActiveId;
       _initialized = true;
@@ -384,7 +384,7 @@ namespace GheGame.Game.Audio
         yield break;
       }
 
-      // Kiểm chứng engine giải mã được AudioClip thật trước khi chấp nhận đưa vào danh sách
+      // Verify Unity decodes a valid AudioClip before accepting the file into the playlist
       AudioClip newClip = null;
       yield return LoadClipCoroutine(destPath, audioType, c => newClip = c);
 
@@ -434,13 +434,13 @@ namespace GheGame.Game.Audio
       });
       SaveManifest();
 
-      // Xóa file cũ khỏi lưu trữ nếu đang thay thế bài cũ
+      // Delete old stored file if overwriting an existing custom slot
       if (!string.IsNullOrEmpty(oldStoredFile) && oldStoredFile != destFileName)
       {
         SafeDeleteFile(Path.Combine(CustomStorageDirectory, oldStoredFile));
       }
 
-      // Tự chọn & crossfade phát ngay bài vừa thêm
+      // Auto-select & crossfade immediately into the newly imported track
       _activeTrackId = trackId;
       PlayerPrefs.SetString(PrefKeyActiveTrackId, _activeTrackId);
       PlayerPrefs.Save();
@@ -669,7 +669,7 @@ namespace GheGame.Game.Audio
         }
         catch (Exception)
         {
-          // Manifest hỏng -> khôi phục mặc định an toàn
+          // Corrupted manifest -> reset cleanly to default
         }
       }
       _manifest = new RadioManifest();
@@ -686,7 +686,7 @@ namespace GheGame.Game.Audio
       }
       catch (Exception)
       {
-        // Bỏ qua lỗi ghi đĩa nếu bộ nhớ đầy
+        // Ignore disk write failures if storage is full
       }
     }
 
@@ -720,7 +720,7 @@ namespace GheGame.Game.Audio
       }
       catch (Exception)
       {
-        // Bỏ qua lỗi xóa file hệ điều hành đang khóa
+        // Ignore deletion errors on OS-locked files
       }
     }
 
@@ -768,7 +768,7 @@ namespace GheGame.Game.Audio
 
     private static RadioSlotView FindNextAvailableSlot(int fromIndex)
     {
-      // Ưu tiên bài có audio kế tiếp trước, sau đó fallback bài đang hiển thị khác
+      // Prefer next playable slot with a decoded clip, otherwise fallback to any visible slot
       for (int offset = 1; offset < AddSlotIndex; offset++)
       {
         int idx = (fromIndex + offset) % AddSlotIndex;

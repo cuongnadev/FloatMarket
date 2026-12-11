@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace GheGame.Data
 {
   /// <summary>
-  /// Các class DTO khớp 1-1 với cấu trúc JSON để UnityEngine.JsonUtility đọc được.
-  /// Lưu ý: JsonUtility yêu cầu class có [Serializable] và dùng public field (không dùng property).
+  /// DTO classes matching the JSON schema 1:1 for UnityEngine.JsonUtility deserialization.
+  /// Note: JsonUtility requires [Serializable] classes with public fields (no properties).
   /// </summary>
   [Serializable]
   public class LevelDto
@@ -59,7 +59,7 @@ namespace GheGame.Data
   {
     public int x;
     public int y;
-    // Dấu @ giúp đặt tên biến trùng từ khóa "out" của C# để khớp trường "out" trong JSON
+    // Leading '@' lets the field bind to JSON's "out" key without colliding with C#'s "out" keyword
     public string @out;
   }
 

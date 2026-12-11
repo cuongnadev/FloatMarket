@@ -1,7 +1,7 @@
-# Game Design Document (GDD) — Float Market (v0.1.0)
+# Game Design Document (GDD) — Float Market (Portrait Update)
 
-> **Phiên bản tài liệu:** `v0.1.0` — **Phase 1 Complete** *(Đối chiếu trực tiếp từ mã nguồn Phase 1, `PROJECT_SPEC.md` và `CREDITS.md`)*  
-> **Release hiện tại:** `Float Market v0.1.0 — Phase 1` · **Contributor:** `cuongnadev` (Cường Dev)
+> **Phiên bản tài liệu:** `v0.2.0-dev` *(Đồng bộ trực tiếp từ mã nguồn hiện tại — hậu `v0.1.0 Phase 1`, `ProjectSettings`, `Tools/CoreTests` và `CREDITS.md`)*  
+> **Release gốc:** `Float Market v0.1.0 — Phase 1` · **Contributor:** `cuongnadev` (Cường Dev)
 
 ---
 
@@ -10,27 +10,27 @@
 | Hạng mục | Thông tin xác nhận trong dự án |
 | :--- | :--- |
 | **Tên game** | **Float Market** *(Chợ Nổi Miền Tây)* |
-| **Phiên bản / Giai đoạn** | `v0.1.0` — Hoàn thành **Phase 1** |
+| **Phiên bản / Giai đoạn** | Sau `v0.1.0` — Hoàn thiện **Chuyển đổi Portrait**, **Pinch Zoom/Pan Camera**, **LinkedIn Zip Path Editing** & **Mở rộng 18 màn Chương 1** |
 | **Thể loại** | 3D *tick-based deterministic grid puzzle* (giải đố chiến thuật nối luồng sông nước theo nhịp rời rạc) |
-| **Nền tảng mục tiêu** | **Android** (`com.floatmarket.game`, API Level 22–34+), **PC Landscape** (`com.devtribestudio.floatmarket`, chuẩn `1920×1080`) *(iOS `com.devtribestudio.floatmarket` có cấu hình trong `ProjectSettings` và thuộc phạm vi dự kiến trong `PROJECT_SPEC.md`, [TODO: xác minh kiểm thử và cấu hình build trên iOS thật])* |
-| **Đối tượng người chơi** | Người chơi yêu thích game giải đố thư giãn (*casual & puzzle fans*, tương tự *Railbound*, *Cosmic Express*, *Golf Peaks*, *Monument Valley*) |
-| **Ngôn ngữ hỗ trợ** | Tiếng Việt (mặc định) & Tiếng Anh (`114` khóa dịch đồng bộ) |
+| **Bố cục & Độ phân giải** | **Portrait (`1080×1920`, Expand CanvasScaler)** trên cả **Android** (`com.floatmarket.game`, API Level 22–34+) và **PC Standalone** (`540×960` cửa sổ cho phép resize để test nhiều tỉ lệ dọc như `9:16`, `20:9`, tablet `3:5`) *(iOS đang cấu hình trong `ProjectSettings`, [TODO: kiểm thử build trên máy iOS thật])* |
+| **Đối tượng người chơi** | Người chơi yêu thích game giải đố thư giãn & tư duy sâu (*casual & puzzle fans*, tương tự *Railbound*, *Cosmic Express*, *Golf Peaks*, *Monument Valley*) |
+| **Ngôn ngữ hỗ trợ** | Tiếng Việt (mặc định) & Tiếng Anh (toàn bộ comment/XML docs mã nguồn đã chuẩn hóa sang tiếng Anh) |
 
-**Tóm tắt:** *Float Market* đưa người chơi vào vai người điều phối luồng ghe xuồng trên Chợ Nổi Miền Tây Nam Bộ, đặt các đoạn luồng nước và Mỏ Neo trong giới hạn `Budget` để dẫn các ghe chở nông sản ghép bến vào Ghe Sỉ (`Mother`) theo đúng thứ tự đơn hàng `1 → 2 → 3`. Điểm nhấn chiến thuật nằm ở nhịp **Con Nước** (Nước Lớn / Nước Ròng) luân phiên theo từng `tick`, quyết định trực tiếp việc ghe có thể vượt qua Bãi Nông hay chui lọt Gầm Cầu an toàn hay không.
+**Tóm tắt:** *Float Market* đưa người chơi vào vai người điều phối luồng ghe xuồng trên Chợ Nổi Miền Tây Nam Bộ theo góc nhìn dọc (**Portrait**), đặt luồng nước và Mỏ Neo trong giới hạn `Budget` để dẫn `1–3` ghe chở nông sản ghép bến vào Ghe Sỉ (`Mother`) ở phía Bắc (`+Z`) theo đúng thứ tự đơn hàng `1 → 2 → 3` giữa chu kỳ **Con Nước** (Nước Lớn / Nước Ròng) biến thiên theo từng màn.
 
 ---
 
 ## 2. Ý tưởng và trải nghiệm
 
 ### 2.1 Cảm xúc người chơi mục tiêu
-- **Thư giãn, mộc mạc (*Cozy*):** Không tính giờ đếm ngược, không trừ điểm khi sai và cho phép thử lại ngay trên bộ luồng đang vẽ (nút **Dừng / Sửa lại** giữ nguyên mảnh đã đặt).
-- **Minh bạch, công bằng (*Zero RNG*):** Không có yếu tố ngẫu nhiên trong luật mô phỏng; người chơi hoàn toàn có thể nhẩm nhịp và tính trước kết quả từng `tick` trước khi bấm Chạy.
-- **Thất bại dễ chịu (*Fail Forward*):** Khi xảy ra sự cố, game tập trung phản hồi đa giác quan (rung camera nhẹ, lắc ghe, 2 vòng sóng đỏ, icon cảnh báo 3D Billboard tại `FailCell` và câu giải thích rõ nguyên nhân) để người chơi hiểu ngay chỗ cần sửa.
+- **Thư giãn, mộc mạc (*Cozy*):** Không tính giờ đếm ngược, không trừ điểm khi sai và cho phép giữ nguyên đường đã vẽ để tinh chỉnh lại tức thì (nút **Dừng** hoặc kéo ngược trực tiếp theo kiểu *LinkedIn Zip*).
+- **Minh bạch, công bằng (*Zero RNG*):** Không có bất kỳ yếu tố ngẫu nhiên nào trong mô phỏng; người chơi nhẩm được chính xác trạng thái từng `tick` trước khi bấm chạy.
+- **Thất bại dễ chịu (*Fail Forward*):** Khi ghe gặp sự cố, game tập trung phản hồi đa giác quan (rung camera nhẹ, lắc ghe, 2 vòng sóng đỏ, icon cảnh báo 3D Billboard tại `FailCell` và Toast giải thích lỗi ngay dưới Top HUD).
 
 ### 2.2 Điểm khác biệt (USP)
-1. **Bản sắc Chợ Nổi Miền Tây Nam Bộ:** Ba chiếc ghe nhỏ mang màu sắc tương phản và gắn **cây bẹo** treo nông sản đặc trưng tiến vào **Ghe Sỉ (`G`)** mang biển **"ĐÍCH" / "GOAL"**, đặt trong không gian sông nước phù sa, cù lao dừa và cầu gỗ.
-2. **Thủy triều theo nhịp `tick` (Nước Lớn / Nước Ròng):** Luật con nước luân phiên tác động đồng thời lên hai loại chướng ngại đối nghịch (**Bãi Nông** chỉ qua lúc Nước Lớn vs **Gầm Cầu** chỉ chui lúc Nước Ròng), kết hợp **Mỏ Neo** trì hoãn đúng `2` `tick` để căn nhịp hoặc nhường làn tại **Ngã 3 (`Merge`)**.
-3. **Đài Radio nổi phong cách AssistiveTouch:** Cho phép chuyển mượt giữa 4 bản nhạc nền mặc định hoặc nạp tối đa 3 file nhạc cá nhân trực tiếp từ thiết bị (`.mp3`/`.ogg`/`.wav`, ≤ `15 MB`) qua Windows Explorer / Android SAF mà không gián đoạn quá trình chơi.
+1. **Bản sắc Chợ Nổi Miền Tây Nam Bộ (Portrait View):** Toàn bộ bàn chơi xoay `90° CCW` ở tầng hiển thị (`GridCoords.Rotate90CCW = true`), đưa **Ghe Sỉ (`G`)** mang biển **"ĐÍCH" / "GOAL"** và cửa sông hướng lên phía Bắc (`+Z`) giống một dòng sông chảy dọc màn hình điện thoại; `1–3` ghe con mang màu tương phản và **cây bẹo** nông sản đặc trưng.
+2. **Thủy triều theo nhịp `tick` (cả Chuẩn `2/4` lẫn Lệch Pha `2/6`, `3/6`):** Luật con nước tác động đồng thời lên hai chướng ngại đối nghịch (**Bãi Nông** chỉ qua lúc Nước Lớn vs **Gầm Cầu** chỉ chui lúc Nước Ròng), buộc người chơi kết hợp đường vòng hình học, **Mỏ Neo** (`2 tick` trễ), dùng chung 1 Mỏ Neo cho nhiều ghe, hoặc chia tách làn qua **Ngã 3 cố định / tự tạo**.
+3. **Thao tác vẽ đường mượt & Đài Radio nổi 8 kênh:** Hỗ trợ kéo ngược rút liên tiếp nhiều ô không kẹt, cắt nhánh thừa trên màn 1 ghe, BFS tự vòng né bờ cát & cầu quay ngang, kết hợp bánh xe Radio nổi kiểu GTA cho phép phát nhạc nền Việt/Quốc tế hoặc nạp tối đa 3 file nhạc từ thiết bị.
 
 ---
 
@@ -38,88 +38,75 @@
 
 ### 3.1 Luồng Scene & Core Loop 5 giai đoạn
 
-Dự án vận hành trên **3 Scene** theo thứ tự trong `EditorBuildSettings`: `Boot.unity` → `MainMenu.unity` ↔ `Gameplay.unity` (kèm hiệu ứng chuyển cảnh mây 3 tầng `CloudTransition` và `AudioManager` tồn tại xuyên suốt qua `DontDestroyOnLoad`).
+Dự án vận hành trên **3 Scene** theo `EditorBuildSettings`: `Boot.unity` → `MainMenu.unity` ↔ `Gameplay.unity` (nền mây 3 tầng `CloudTransition` quét dọc từ dưới lên phủ kín 100% màn hình và `AudioManager` tồn tại xuyên Scene qua `DontDestroyOnLoad`).
 
-Trong `Gameplay.unity`, một màn chơi vận hành theo **vòng lặp 5 giai đoạn**:
-1. **Khởi tạo màn (`BoardBuilder3D.BuildLevel`):** Nạp JSON từ `Resources/Levels/`, dựng mặt sông, địa hình, khung bến ghép `DockSlotMarker`, ghe con, Ghe Sỉ (`G`), tự căn Camera trực orthogonal theo vùng ô chơi được, đặt thủy triều ở `tick = 0` và tự bật Sổ tay hướng dẫn (`GameGuideController`) 1 lần duy nhất ở màn cột mốc (`w1-01`, `w1-06`, `w1-08`).
-2. **Pha Vẽ luồng — Edit Mode (`PathDrawerInput`):** Người chơi chạm/kéo vẽ luồng lên ô nước trống (`.`), chạm mảnh sẵn có để xoay hướng, kéo đâm cạnh bên luồng 2 cạnh để nâng cấp thành **Ngã 3 (`Merge`)**, chuyển chế độ **Xóa** hoặc thả **Mỏ Neo** trên luồng thẳng; hỗ trợ Undo/Redo toàn phần (`BoardSnapshot`), Booster Gợi ý (`HintGhostController`) và Bàn tay hướng dẫn (`TutorialHandController`).
-3. **Mô phỏng lõi tất định (`Simulation.Run`):** Khi bấm nút La bàn **Chạy (`Play`)** (hoặc `Space`), tầng `GheGame.Core` đóng gói `Placement` và chạy trọn vẹn toàn bộ ván chơi trong `< 1 ms`, sinh ra danh sách `Frame` đầy đủ.
-4. **Phát lại hoạt ảnh 3D (`GameplayRunner`):** Nội suy chuyển động ghe trên trục thời gian liên tục `globalTau` qua nửa ô và cung tròn `R = 0.5` theo tiếp tuyến (hỗ trợ tua nhanh `2x`), nghiêng mạn vào cua (`curveBankAngle = 8.5°`), đổi màu & cao độ mặt sông/Bãi Nông theo pha triều và phát SFX sóng sông trên kênh riêng `_tideSfxSource` (chỉ ở màn có `HasTideObstacles`).
+Trong `Gameplay.unity`, mỗi màn chơi vận hành theo **vòng lặp 5 giai đoạn**:
+1. **Khởi tạo màn (`BoardBuilder3D.BuildLevel`):** Nạp JSON từ `Resources/Levels/`, dựng mặt sông, địa hình hướng dọc Portrait, khung bến `DockSlotMarker`, ghe con, Ghe Sỉ (`G`), tính khung Camera trực giao qua Cramer `2×2` nằm lọt trong vùng viewport an toàn giữa `TopHudBar` và `BottomHudBar` (đồng bộ cho `PortraitCameraController`), đặt pha triều `tick = 0`, và tự mở Sổ tay hướng dẫn (`GameGuideController`) một lần duy nhất ở `w1-01`, `w1-06`, `w1-08`.
+2. **Pha Vẽ luồng & Điều khiển Góc nhìn (`PathDrawerInput` + `PathBoardEngine` + `PortraitCameraController`):** Người chơi chạm/kéo nối luồng trên ô nước trống (`.`), kéo ngược để rút gọn nhiều ô liên tiếp, bẻ cua tự cắt đuôi thừa (1 ghe) hoặc tạo Ngã 3 (nhiều ghe), thả Mỏ Neo lên luồng thẳng; đồng thời hỗ trợ Pinch-Zoom 2 ngón / cuộn chuột và kéo xem bàn chơi khi đã Zoom mà không cần đổi công cụ (từ vùng cát ngoài nước, nút Kéo Cam, kéo 2 ngón, chuột giữa hoặc `WASD`).
+3. **Mô phỏng lõi tất định (`Simulation.Run`):** Khi bấm La bàn **Chạy** (hoặc `Space`), tầng `GheGame.Core` đóng gói `Placement` và chạy trọn vẹn toàn bộ ván chơi trong `< 1 ms`, trả về `RunResult` gồm danh sách `Frame`.
+4. **Phát lại hoạt ảnh 3D (`GameplayRunner` + `PortraitCameraController`):** Nội suy mượt ghe trên trục `globalTau` qua nửa ô và cung tròn `R = 0.5` theo tiếp tuyến (hỗ trợ tua nhanh `2x`), nghiêng mạn vào cua (`curveBankAngle = 8.5°`), đổi màu/độ cao mặt sông và Bãi Nông theo triều, phát SFX triều trên kênh riêng `_tideSfxSource` (chỉ ở màn có `HasTideObstacles`), đồng thời camera tự thu phóng & bám cụm ghe chạy.
 5. **Kết thúc lượt (`Won` / `Failed`):**
-   - **Thắng (`Outcome.Won`):** Lưu tiến trình/sao màn (`GameSession`), Ghe Sỉ kéo cả đoàn rời bến về hướng Đông (`PlayVictoryDepartureRoutine`), chuyển sang màn tiếp theo hoặc mở `Panel_Victory` khi hoàn thành màn `w1-12`.
-   - **Thua (`Outcome.Failed`):** Dừng âm thủy triều (`StopTideSfx`), kích hoạt rung camera, lắc ghe, vòng sóng đỏ, icon cảnh báo 3D và Toast báo lý do lỗi cụ thể; người chơi bấm Dừng để quay lại Edit Mode sửa tiếp.
+   - **Thắng (`Outcome.Won`):** Lưu tiến độ/sao (`GameSession`), Ghe Sỉ kéo cả đoàn rời bến về hướng Bắc (`+Z`, `PlayVictoryDepartureRoutine`), giữ nguyên `IsDeparting = true` để `CloudTransition` lập tức quét mây chuyển sang màn kế tiếp **không bị giật ngược camera**, hoặc mở `Panel_Victory` khi hoàn thành trọn bộ `18/18` màn (`w1-18`).
+   - **Thua (`Outcome.Failed`):** Dừng âm thủy triều (`StopTideSfx`), kích hoạt rung camera, lắc ghe, 2 vòng sóng đỏ, icon cảnh báo 3D Billboard tại `FailCell` và Toast giải thích lỗi; người chơi bấm Dừng để chỉnh sửa tiếp trên luồng vừa vẽ.
 
-### 3.2 Vòng lặp mô phỏng theo `tick` (7 bước bất biến)
+### 3.2 Vòng lặp mô phỏng theo `tick` (7 bước bất biến — Không đổi Core)
 
 Tại mỗi bước `tick` ($t \to t + 1$) trong `Simulation.Run`, toàn bộ các ghe (duyệt theo thứ tự `N` tăng dần `1 → 2 → 3`) thực hiện tuần tự 7 bước:
-1. **Bước 1 — Ghe đã cập bến & Đợi Mỏ Neo:** Ghe có `Docked == true` hoặc `Wait > 0` (trừ `Wait` đi `1`) sẽ đứng yên tại chỗ; các ghe còn lại đặt `IsMoving = true`.
-2. **Bước 2 — Ý định di chuyển & Kết nối luồng:** Tính ô đích $Dest = Pos + Heading$ và cạnh đi vào $inSide = Heading.\text{Opp}()$. Nếu ngoài biên hoặc gặp `Bank`/`Empty`/`Mother` → `BrokenChannel`. Nếu là `Channel` 2 cạnh phải chứa `inSide`; nếu là `Merge` 3 cạnh phải thuộc 2 nhánh vào (không đi ngược vào `MergeOut` trừ khi có `SwitchOut` khớp chiều) → sai thì báo `WrongSide`.
+1. **Bước 1 — Ghe đã cập bến & Đợi Mỏ Neo:** Ghe có `Docked == true` hoặc `Wait > 0` (giảm `Wait` đi `1`) sẽ đứng yên tại chỗ; các ghe còn lại đặt `IsMoving = true`.
+2. **Bước 2 — Ý định di chuyển & Kết nối luồng:** Tính $Dest = Pos + Heading$ và cạnh vào $inSide = Heading.\text{Opp}()$. Nếu ngoài biên hoặc gặp `Bank`/`Empty`/`Mother` → `BrokenChannel`. Nếu là `Channel` 2 cạnh phải chứa `inSide`; nếu là `Merge` 3 cạnh phải thuộc 2 nhánh vào (hoặc rẽ theo `SwitchOut` nếu có) → sai thì báo `WrongSide`.
 3. **Bước 3 — Kiểm tra Con Nước tại `nextTick`:** Tính `IsHighTide = (nextTick % TidePeriod) < TideHigh`. Nếu vào `Shoal` khi `!nextHighTide` → `RanAground`; nếu vào `Bridge` khi `nextHighTide` → `HitBridge`.
 4. **Bước 4 — Kiểm tra Va chạm (`Collision`):** Chặn 3 trường hợp: (a) đâm vào ghe đang đứng yên (`Wait > 0` hoặc `Docked`); (b) 2 ghe cùng chọn 1 ô `Dest`; (c) 2 ghe đi ngược chiều đổi chỗ trực diện (`a.Dest == other.Pos && other.Dest == a.Pos`). *(Đi nối đuôi vào ô ghe trước vừa rời đi trong cùng tick là hợp lệ).*
 5. **Bước 5 — Dịch chuyển & Kích hoạt Mỏ Neo:** Cập nhật `Pos = Dest`, `Heading = NextHeading`. Nếu `Pos` có Mỏ Neo → gán `Wait = CoreConstants.AnchorWaitTicks` (`2`).
-6. **Bước 6 — Ghép bến & Kiểm tra Đơn hàng (`1 → 2 → 3`):** Duyệt tuần tự `Slots[0..n-1]` từ ô sát `Mother` nhất trở ra kèm cờ `prevAllDocked`: chỉ khi mọi bến trước đã `Docked == true`, ô hiện tại mới kiểm hướng (`occupant.Heading == requiredDir`, sai → `WrongSide`) và số ghe (`occupant.N == requiredOrder`, sai → `WrongOrder`) để đánh dấu `Docked = true`, `Wait = 0`.
-7. **Bước 7 — Chụp `Frame` & Kết quả:** Lưu `Frame(nextTick, nextHighTide, boats)`. Nếu mọi ghe đã `Docked` → `Outcome.Won`; nếu hết `MaxTicks` chưa xong → `FailReason.Timeout` (tại `MaxTicks + 1`).
+6. **Bước 6 — Ghép bến & Kiểm tra Đơn hàng (`1 → 2 → 3`):** Duyệt tuần tự `Slots[0..n-1]` từ ô sát `Mother` trở ra kèm cờ `prevAllDocked`: chỉ khi mọi bến trước đã `Docked == true`, ô hiện tại mới kiểm hướng (`occupant.Heading == requiredDir`, sai → `WrongSide`) và số ghe (`occupant.N == requiredOrder`, sai → `WrongOrder`) để đánh dấu `Docked = true`, `Wait = 0`.
+7. **Bước 7 — Chụp `Frame` & Kết quả:** Lưu `Frame(nextTick, nextHighTide, boats)`. Nếu mọi ghe đã `Docked` → `Outcome.Won`; nếu vượt `MaxTicks` chưa xong → `FailReason.Timeout` (tại `MaxTicks + 1`).
 
-**Quy tắc phân xử xung đột lỗi (Arbitration Rule):** Lỗi ở bước nhỏ hơn được ưu tiên trước; nếu cùng một bước, ưu tiên ghi nhận lỗi gắn với ghe có số hiệu `N` nhỏ hơn; thất bại luôn được ưu tiên hơn thắng.
+**Quy tắc phân xử xung đột lỗi (Arbitration Rule):** Lỗi ở bước nhỏ hơn được ưu tiên trước; nếu cùng bước, ưu tiên ghe có `N` nhỏ hơn; thất bại luôn ưu tiên hơn thắng.
 
 ### 3.3 Thực thể, Hằng số & Cơ chế chính
 
 - **Hằng số chuẩn (`Assets/_Game/Core/CoreConstants.cs`):**
-  - `AnchorWaitTicks = 2` *(số nhịp ghe đứng chờ khi vào ô có Neo)*
-  - `DefaultTidePeriod = 4` *(chu kỳ lặp lại của Con Nước)*
-  - `DefaultTideHigh = 2` *(2 tick đầu mỗi chu kỳ `0, 1, 4, 5...` là Nước Lớn; `2, 3, 6, 7...` là Nước Ròng)*
-  - `DefaultMaxTicks = 64` *(trần số nhịp tối đa trước khi báo `Timeout`)*
-  - `MaxBoats = 3` *(số ghe con tối đa mỗi màn)*
+  - `AnchorWaitTicks = 2`, `DefaultTidePeriod = 4`, `DefaultTideHigh = 2`, `DefaultMaxTicks = 64`, `MaxBoats = 3`.
 - **Thực thể chính:**
-  - **Ghe con (`Boat`):** `1–3` chiếc đánh số `1, 2, 3` (Đỏ / Vàng / Xanh), gắn cây bẹo chở nông sản trên mũi.
-  - **Ghe Sỉ (`Mother` / ký hiệu `G`):** Điểm đích cuối sông có gắn biển vàng **"ĐÍCH" / "GOAL"**.
-  - **Bến ghép (`DockSlot`):** `1–3` ô nằm thẳng hàng trước `G`, hiển thị bằng khung nét đứt đánh số `DockSlotMarker` (đổi sang xanh ngọc khi ghe ghép đúng).
-  - **Ngân sách (`Budget`):** Gồm tổng mảnh luồng người chơi được phép đặt (`straight + curve` — hỗ trợ kéo tạo Ngã 3) và số lượng **Mỏ Neo (`anchor`)** riêng. *(Ghi chú: trong code `Validator.ValidatePlacement` và `PathDrawerInput`, mảnh thẳng/cong dùng chung ngân sách gộp `MaxTotalBudget = straight + curve` để hỗ trợ nâng cấp linh hoạt sang Ngã 3).*
+  - **Ghe con (`Boat`):** `1–3` chiếc đánh số `1, 2, 3` (Đỏ / Vàng / Xanh), gắn cây bẹo nông sản (`watermelon`, `pineapple`).
+  - **Ghe Sỉ (`Mother` / ký hiệu `G`):** Đích cuối sông mang biển **"ĐÍCH" / "GOAL"**.
+  - **Bến ghép (`DockSlot`):** `1–3` ô thẳng hàng trước `G` (`DockSlotMarker` đổi xanh ngọc khi ghép đúng).
+  - **Ngân sách (`Budget`):** Gồm tổng mảnh luồng được phép đặt (`straight + curve`, gộp ngân sách giúp nâng cấp linh hoạt sang Ngã 3) và số **Mỏ Neo (`anchor`)** riêng.
 - **Hệ thống hỗ trợ chơi:**
-  - **Booster Gợi ý (`HintGhostController`):** Mở tối đa `2` mảnh/neo tiếp theo từ `solution` bằng chuỗi chấm vàng chạy sóng; **miễn phí vô hạn (`FREE`) ở 3 màn đầu (`w1-01..w1-03`)**, từ màn 4 dùng kho lượt (`5` lượt khởi đầu, thưởng `+1` mỗi khi mở khóa màn mới).
-  - **Sổ tay Luật chơi 3 Tab (`GameGuideController`):** Tự động mở 1 lần duy nhất tại `w1-01` (Tab Cơ bản), `w1-06` (Tab Thủy triều), `w1-08` (Tab Mỏ Neo); mở lại được bất kỳ lúc nào qua nút `Btn_Guide`.
-  - **Bàn tay Hướng dẫn (`TutorialHandController`):** Hiện chỉ dẫn tương tác khi rảnh tay `0.85s` ở các màn cột mốc `w1-01`, `w1-02`, `w1-03`, `w1-08`.
+  - **Booster Gợi ý (`HintGhostController`):** Mở tối đa `2` mảnh/neo tiếp theo từ `solution`; **`FREE` ở 3 màn đầu (`w1-01..w1-03`)**, từ màn 4 dùng kho lượt (`5` lượt khởi đầu, `+1` mỗi màn mới mở khóa).
+  - **Sổ tay Luật chơi 3 Tab (`GameGuideController`):** Tự động mở 1 lần tại `w1-01`, `w1-06`, `w1-08`; bấm `Btn_Guide` sẽ tự chọn đúng Tab theo cơ chế màn đang chơi (`Anchor > 0` → Tab 3; có chướng ngại thủy triều → Tab 2; còn lại → Tab 1).
+  - **Bàn tay Hướng dẫn (`TutorialHandController`):** Hiện chỉ dẫn động khi rảnh tay `0.85s` ở `w1-01`, `w1-02`, `w1-03`, `w1-08`.
 
-### 3.4 Mục tiêu, Điều kiện Thắng & Thua
+### 3.4 Tiến trình 18 màn Chương 1 (Kiểm chứng 100% qua `LevelSuiteValidationTests`)
 
-- **Mục tiêu & Thắng (`Outcome.Won`):** Dẫn tất cả ghe con cập đúng bến theo thứ tự `1 → 2 → 3` và đúng hướng mũi `inDir` hướng vào Ghe Sỉ `G` trong giới hạn `Budget` và `MaxTicks`.
-- **Thất bại (`Outcome.Failed`)** ứng với 7 giá trị lỗi trong `FailReason` (`None` là trạng thái không lỗi):
-  - `BrokenChannel`: Đi ra ngoài lưới, đâm vào bờ đất `#`, ô trống `.` hoặc đâm thẳng vào `G` không qua bến.
-  - `WrongSide`: Đi vào cạnh đóng của luồng, đi ngược đầu ra `MergeOut` không có `SwitchOut`, hoặc vào bến sai hướng `inDir`.
-  - `RanAground`: Bước vào Bãi Nông (`Shoal`) lúc **Nước Ròng**.
-  - `HitBridge`: Bước vào Gầm Cầu (`Bridge`) lúc **Nước Lớn**.
-  - `Collision`: Hai ghe chung ô đích, đổi chỗ trực diện hoặc đâm vào ghe đang thả Neo / đã cập bến.
-  - `WrongOrder`: Vào đúng ô bến đang mở lượt nhưng sai số thứ tự ghe (`N != requiredOrder`).
-  - `Timeout`: Quá `MaxTicks` (`64`) mà chưa đủ ghe cập bến.
+Tất cả **18 màn** trong `Assets/_Game/Resources/Levels/w1-01.json` → `w1-18.json` đều đã vượt qua `Validator.ValidateLevel`, `Simulation.Run`, kiểm tra không dư mảnh/chướng ngại, và kiểm tra từng Mỏ Neo đều là **bắt buộc** (bỏ bất kỳ Neo nào sẽ thua):
 
-### 3.5 Tiến trình 12 màn Chương 1 (Dữ liệu thực tế trên đĩa)
-
-Kiểm tra trực tiếp 12 file JSON trong `Assets/_Game/Resources/Levels/w1-01.json` → `w1-12.json` cho thấy toàn bộ 12 màn hiện hành đều dùng chu kỳ thủy triều `2/4` và **không dùng Ngã 3 cố định** (`merges: []`); người chơi tự kéo tạo Ngã 3 từ màn `w1-03`:
-
-| Mã | Tên màn (JSON) | Kích thước | Số ghe | Budget (`Thẳng / Cong / Neo`) | Chướng ngại & Cơ chế trọng tâm |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| `w1-01` | Chuyến Hàng Đầu Tiên | `7×6` | `1` | `4 / 0 / 0` | Làm quen vẽ luồng thẳng; tự bật Sổ tay Tab 1; Bàn tay HD & Hint `FREE` |
-| `w1-02` | Khúc Cua Đầu Tiên | `7×6` | `1` | `5 / 2 / 0` | Vẽ khúc cua `90°` vòng qua cù lao dừa (Bàn tay HD & Hint `FREE`) |
-| `w1-03` | Ghe Trước Ghe Sau | `7×6` | `2` | `6 / 2 / 0` | Kéo đâm 2 luồng tự tạo **Ngã 3** nhập làn `1 → 2` (Bàn tay HD & Hint `FREE`) |
-| `w1-04` | Nhường Đường Kẻo Đụng | `7×6` | `2` | `5 / 3 / 0` | Căn chiều dài đường để Ghe 1 nhập bến trước Ghe 2 |
-| `w1-05` | Ngã Ba Sông Hậu | `8×6` | `3` | `5 / 4 / 0` | Điều phối cả **3 ghe (Đỏ - Vàng - Xanh)** về bến `1 → 2 → 3` |
-| `w1-06` | Canh Nước Lớn | `7×6` | `1` | `1 / 4 / 0` | Giới thiệu **Bãi Nông (`s`)** & Tide Gauge; tự bật Sổ tay Tab 2 |
-| `w1-07` | Chui Gầm Cầu | `8×6` | `2` | `6 / 4 / 0` | Giới thiệu **Gầm Cầu (`b`)** cho 2 ghe cùng canh Nước Ròng |
-| `w1-08` | Thả Neo Đợi Nước | `7×6` | `1` | `2 / 0 / 1` | Giới thiệu **Mỏ Neo** vượt đồng thời `s` và `b`; tự bật Sổ tay Tab 3; Bàn tay HD |
-| `w1-09` | Nhường Bến Bằng Mỏ Neo | `7×6` | `2` | `4 / 1 / 1` | Đặt Neo giữ nhịp Ghe 2 để Ghe 1 vượt lên ghép bến trước |
-| `w1-10` | Lớn Ròng Hội Tụ | `8×6` | `2` | `6 / 2 / 1` | Phối hợp 2 nhánh qua cả Bãi Nông (`s`), Gầm Cầu (`b`), Ngã 3 & Mỏ Neo |
-| `w1-11` | Chợ Nổi Đông Vui | `8×6` | `3` | `8 / 2 / 1` | Điều phối 3 ghe qua nhiều ngã rẽ kèm 1 Mỏ Neo theo thứ tự `1 → 2 → 3` |
-| `w1-12` | Bến Bình Minh | `9×6` | `3` | `8 / 2 / 2` | Màn tổng kết Chương 1: 3 ghe + 2 Mỏ Neo + Bãi Nông (`s`) + Cầu dọc (`B`) |
-
-> *(Ghi chú đối chiếu: Dàn bài ban đầu trong `PROJECT_SPEC.md` Mục 7 xếp 2 ghe ở Level 4, hợp lưu cố định ở Level 5, Shoal ở Level 7, Bridge ở Level 8 và Anchor ở Level 9; khi triển khai thực tế Phase 1, lộ trình đã được nén nhịp sớm hơn từ `w1-03` và chuyển Ngã 3 sang cho người chơi tự kéo tạo.)*
+| Mã | Tên màn (JSON) | Kích thước | Ghe | Chu kỳ Triều | Budget (`S / C / A`) | Chướng ngại cố định & Điểm nhấn thiết kế |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| `w1-01` | Chuyến Hàng Đầu Tiên | `7×6` | `1` | `2/4` | `4 / 0 / 0` | Làm quen nối luồng thẳng; tự bật Sổ tay Tab 1; Bàn tay HD & Hint `FREE` |
+| `w1-02` | Khúc Cua Sông Vàm | `8×6` | `1` | `2/4` | `5 / 4 / 0` | Đường lượn chữ S vòng 2 cù lao dừa; Bàn tay HD & Hint `FREE` |
+| `w1-03` | Ghe Trước Ghe Sau | `8×6` | `2` | `2/4` | `8 / 1 / 0` | Kéo đâm 2 luồng tạo Ngã 3 nhập làn `1 → 2`; Bàn tay HD & Hint `FREE` |
+| `w1-04` | Nhường Đường Kẻo Đụng | `8×6` | `2` | `2/4` | `7 / 4 / 0` | Xuất phát đa hướng (`B1` hướng `S`, `B2` hướng `E` vòng phía Nam) |
+| `w1-05` | Ngã Ba Sông Hậu | `9×6` | `3` | `2/4` | `11 / 4 / 0` | Phối hợp **3 ghe** qua nhiều điểm hợp lưu không dùng Neo |
+| `w1-06` | Canh Nước Lớn | `8×6` | `1` | `2/4` | `2 / 4 / 0` | **Bãi Nông (`s`)** bắt buộc vòng `+2` ô canh Nước Lớn; tự bật Sổ tay Tab 2 |
+| `w1-07` | Nhịp Cầu Đôi | `8×6` | `2` | `2/4` | `5 / 5 / 0` | **Gầm Cầu (`b`)** buộc cả 2 ghe nối đuôi chui chung 1 pha Nước Ròng |
+| `w1-08` | Thả Neo Đợi Nước | `8×6` | `1` | `2/4` | `3 / 0 / 1` | **Mỏ Neo đầu tiên**: kẹp luồng thẳng vượt kép `s` + `b`; Sổ tay Tab 3 & Bàn tay HD |
+| `w1-09` | Hợp Lưu Nhường Bến | `8×6` | `2` | `2/4` | `6 / 1 / 1` | **Ngã 3 cố định (`┴`)** + 1 Mỏ Neo hãm Ghe 2 nhường Ghe 1 |
+| `w1-10` | Ngược Pha Con Nước | `9×6` | `2` | `2/4` | `8 / 3 / 1` | **Bãi Nông dọc (`S`)** + **Gầm Cầu (`b`)** lệch pha + 1 Mỏ Neo |
+| `w1-11` | Hai Nhịp Kiên Trì | `9×6` | `2` | `2/4` | `6 / 1 / 2` | Bắt buộc **2 Mỏ Neo** trên 2 nhánh để cùng qua hành lang hẹp `s` + `b` |
+| `w1-12` | Sóng Chợ Giữa Dòng | `9×7` | `3` | `2/4` | `9 / 4 / 2` | 3 ghe + `s` + **Cầu dọc (`B`)** + Ngã 3 cố định (`┬`) + 2 Mỏ Neo |
+| `w1-13` | Đối Đầu Kênh Hẹp | `9×7` | `2` | `2/4` | `7 / 4 / 1` | Xuất phát đối đầu (`B1` hướng `S`, `B2` hướng `W`), U-turn vòng chui cầu `b` + 1 Neo |
+| `w1-14` | Chung Một Mỏ Neo | `10×7` | `3` | `2/4` | `10 / 8 / 1` | **Dùng chung 1 Mỏ Neo** cho cả Ghe 1 & Ghe 3, Ghe 2 luồn vòng trên xen giữa qua `s` |
+| `w1-15` | Thủy Triều Lệch Nhịp | `9×7` | `2` | **`2/6`** | `8 / 3 / 2` | **Chu kỳ bất đối xứng `2/6`** (2 Lớn / 4 Ròng) + `2s` + `1b` + 2 Neo |
+| `w1-16` | Ba Ngả Cầu Sông | `10×7` | `3` | `2/4` | `9 / 5 / 2` | 3 nhánh hội tụ qua `2b` + `1B` + `1s` + Ngã 3 cố định (`┬`) + 2 Neo |
+| `w1-17` | Mê Cung Nghịch Thứ Tự | `10×7` | `3` | `2/4` | `12 / 2 / 2` | Thứ tự vị trí ngược hoàn toàn + **Kênh cong cố định (`┐`, `┘`)** + `s` + `b` + 2 Neo |
+| `w1-18` | Bình Minh Cái Răng | `11×7` | `3` | **`3/6`** | `10 / 8 / 3` | **Grand Finale Chương 1**: triều `3/6`, Ngã 3 cố định (`┴`), `2s` + `2b` + `1B` + **3 Neo** |
 
 ---
 
 ## 4. Thế giới và câu chuyện
 
-- **Bối cảnh:** Lấy cảm hứng từ **Chợ Nổi Miền Tây Nam Bộ**, nơi các ghe hàng chở nông sản địa phương (dưa hấu, khóm/dứa) treo trên cây bẹo trước mũi ghe tập kết về Ghe Sỉ thu mua lớn ở cuối bến sông. Không gian môi trường gồm mặt sông phù sa chuyển màu theo con nước lớn/ròng, cù lao cát trồng dừa đung đưa theo gió (`AmbientBoardMotion`), cầu gỗ dân sinh và cọc cừ tràm/phao tiêu dọc hai bên luồng nước.
-- **Nhân vật & NPC:** `[TODO: xác định tên, vai trò và tạo hình nhân vật/NPC (nếu có người lái ghe, thương lái Ghe Sỉ hay nhân vật dẫn chuyện) — hiện chưa có nhân vật có tên trong code và PROJECT_SPEC.md]`
-- **Cốt truyện & Lore mở rộng:** `[TODO: xây dựng cốt truyện nền, lời thoại dẫn chương hoặc mô tả bối cảnh cho từng World (Miền Tây, Hội An, Vịnh Hạ Long) — hiện tại mới có tên màn và gợi ý ngắn theo level]`
+- **Bối cảnh:** Lấy cảm hứng từ **Chợ Nổi Miền Tây Nam Bộ** (với màn kết Chương 1 *Bình Minh Cái Răng*), nơi các ghe hàng chở nông sản treo trên cây bẹo tập kết về Ghe Sỉ cuối bến sông phù sa bên cù lao dừa, cầu gỗ và cọc cừ tràm.
+- **Nhân vật & Cốt truyện mở rộng:** `[TODO: xác định nhân vật dẫn chuyện / thương lái và cốt truyện nền xuyên suốt các World (Miền Tây, Hội An, Vịnh Hạ Long)]`.
 
 ---
 
@@ -128,25 +115,21 @@ Kiểm tra trực tiếp 12 file JSON trong `Assets/_Game/Resources/Levels/w1-01
 ### 5.1 Phong cách đồ họa & Render Pipeline (URP 14)
 
 - **3D Low-Poly + Toon Outline (`Assets/_Game/Art/Shaders/FloatMarketToon.shader`):**
-  - Sử dụng **3 Pass**: `ForwardLit` (`UniversalForward`, chia 2 mảng sáng–tối theo `_ShadowThreshold = 0.45`, `_ShadowSmoothness = 0.02` và nhận bóng đổ cascade từ Main Light), `Outline` (`SRPDefaultUnlit`, `Cull Front` theo kỹ thuật **Inverted Hull** vẽ viền nét mực `#2D2118` với độ dày `_OutlineWidth = 0.012`), và `ShadowCaster` để các ghe/cầu/dừa đổ bóng lên mặt sông.
-  - Hỗ trợ vừa tô màu phẳng qua `_BaseColor`, vừa bật texture gốc (`_UseTexture`) cho các model xuất từ Tripo (`Assets/_Game/Art/Models/`: `Anchor`, `Bank_Palm`, `Boat_Small`, `Bridge`, `Mother_Boat`, `Pole_Pineapple`, `Pole_Watermelon`).
-  - *(Ghi chú đối chiếu: `PROJECT_SPEC.md` ghi mã viền mực `#1E1B18` và dùng `MaterialPropertyBlock` thuần màu phẳng; code thực tế chuẩn hóa viền `#2D2118` đồng bộ với HUD và dùng 9 `Material` riêng `Mat_*.mat` trong `Assets/_Game/Art/Materials/` kết hợp texture từ Tripo).*
+  - 3 Pass: `ForwardLit` (`UniversalForward`, cel-shading 2 mảng `_ShadowThreshold = 0.45`, `_ShadowSmoothness = 0.02`, nhận cascade shadow), `Outline` (Inverted Hull màu mực `#2D2118`, `_OutlineWidth = 0.012`), và `ShadowCaster`.
+  - Kết hợp tô màu phẳng `_BaseColor` với texture từ Tripo (`_UseTexture`) cho 7 model trong `Assets/_Game/Art/Models/`: `Anchor`, `Bank_Palm`, `Boat_Small`, `Bridge`, `Mother_Boat`, `Pole_Pineapple`, `Pole_Watermelon`. `[TODO: bổ sung model 3D Pole_Cabbage cho Ghe 3 — hiện Ghe 3 tạm dùng Pole_Watermelon]`
 - **Shader Mặt sông & Luồng nước:**
-  - `FloatMarketWater.shader` (`"FloatMarket/ToonWater"`): Vẽ mặt sông theo `positionWS.xz` với 2 tầng `FbmWater`/`ValueNoise` kéo giãn theo dòng chảy `+X`, giữ tốc độ pha cố định theo `_FlowSpeed = 0.22` và chỉ dùng `_TideLerp` (`0 ↔ 1`) để chuyển màu giữa Nước Lớn / Nước Ròng kèm lộ nhẹ vân cát phù sa đáy sông `_SandBedColor`.
-  - `FloatMarketWaterLane.shader` (`"FloatMarket/WaterLane"`): Áp lên sprite luồng nước bán trong suốt (`Blend SrcAlpha OneMinusSrcAlpha`, `ZWrite Off`), tạo ánh sáng lấp lánh chạy dọc luồng qua mặt nạ `isTranslucentWater` nhằm giữ nguyên độ rực của phao đỏ và cọc tre.
-  - Cả 3 custom shader và `Sprites/Default` đều được khai báo trong `ProjectSettings/GraphicsSettings.asset` (`m_AlwaysIncludedShaders`) để không mất shader khi đóng gói build.
-- **Camera, Chỉ dẫn thế giới & UI:**
-  - **Camera trực giao Landscape (`BoardBuilder3D.SetupCamera`):** Góc nghiêng `cameraPitch = 46°`, `cameraYaw = 12°`, tự quét vùng ô chơi được (bỏ viền `#` dư thừa) và giải hệ Cramer 2×2 để tối ưu kích thước bàn chơi trên các tỉ lệ màn hình ngang (`4:3` → `20:9`). *(Ghi chú: `PROJECT_SPEC.md` dự kiến góc `52° / 25°`, đã tinh chỉnh về `46° / 12°` trong code để giảm méo phối cảnh và tăng diện tích hiển thị).*
-  - **Chỉ dẫn đa phương thức & Chống mù màu:** Các ghe phân biệt bằng 3 màu tương phản Đỏ (`Ghe 1`), Vàng (`Ghe 2`), Xanh dương (`Ghe 3`), huy hiệu số trên mui (`BoatNumberBadge`), khung bến `DockSlotMarker` cùng màu, và cây bẹo nông sản. `[TODO: bổ sung model 3D Pole_Cabbage cho Ghe 3 — hiện trong Assets/_Game/Resources/Prefabs/ mới có Pole_Watermelon và Pole_Pineapple, còn icon_cabbage.png mới có ở sprite UI dự phòng]`
-  - **UI & Chuyển cảnh:** Chuyển cảnh mây bông 3 tầng Parallax (`CloudTransition`, `cloud_puff_1..3`), HUD bọc khung gỗ kem `btn_hud_slot` (`Transition.None`) giữ độ tương phản khi vô hiệu nút, `SafeAreaFitter` né tai thỏ và Popup tre `1320×920` cho Sổ tay 3 Tab. `[TODO: kiểm tra và bổ sung spriteBorder 9-slice nếu cần scale nét viền tre cho 36 sprite trong Assets/_Game/Art/Sprites/UI/Sliced/, vì hiện chỉ có radio_pill_white.png được cấu hình border 9-slice trong .meta]`
+  - `FloatMarketWater.shader` (`"FloatMarket/ToonWater"`): Vẽ dòng chảy `positionWS.xz` trôi **lên phía Bắc (`+Z`, khớp Portrait view)** với 2 tầng nhiễu FBM, chuyển màu mượt Nước Lớn ↔ Nước Ròng theo `_TideLerp` trên nền tốc độ pha `_FlowSpeed` cố định (không trượt/giật pha khi đổi triều).
+  - `FloatMarketWaterLane.shader` (`"FloatMarket/WaterLane"`): Áp lên sprite luồng nước bán trong suốt giúp ánh sáng lấp lánh chạy dọc luồng mà giữ nguyên độ sắc nét của phao đỏ & cọc tre.
+- **Camera Portrait, Chuyển cảnh & UI (`Portrait`):
+  - **Camera Portrait (`BoardBuilder3D.SetupCamera` + `PortraitCameraController`):** `cameraPitch = 46°`, `cameraYaw = 12°`, tự quét vùng ô chơi được (bỏ bờ `#` thừa) cộng khoảng an toàn `badgeHeadroomWorldY` cho nhãn `ĐÍCH / GOAL` & huy hiệu ghe, giải **Cramer 2×2** để căn tâm đúng vùng viewport giữa Top HUD và Bottom HUD. Hỗ trợ Pinch-Zoom, Scroll Zoom, Pan đa chế độ, Auto-Focus bám ghe lúc chạy, và không giật ngược camera khi chuyển sang màn mây chiến thắng.
+  - **Chuyển cảnh mây (`CloudTransition`):** 3 tầng Parallax (`Clouds_Far`, `Clouds_Mid` có tường sương nền 100%, `Clouds_Front`) với hàng chục cụm mây xếp kín toàn màn hình dọc `1080×1920`, `InputBlocker` chặn thao tác trong lúc chuyển cảnh.
+  - **UI Portrait & SafeArea:** `CanvasScaler` `1080×1920` (`Expand`), `SafeAreaFitter` ưu tiên trục Y cho tai thỏ/gesture bar, `Grid_Levels` lưới `3×6` cho 18 màn trong MainMenu, `Panel_Settings` tự fit độ phân giải. `[TODO: thiết lập spriteBorder 9-slice & SpriteAtlas cho 36 PNG trong Assets/_Game/Art/Sprites/UI/Sliced/; bổ sung ảnh chụp Portrait cho README]`
 
 ### 5.2 Hệ thống Âm thanh & Đài Radio nổi
 
-- **Kiến trúc `AudioManager` (`DontDestroyOnLoad`):** Thay cho mô hình Audio Mixer Bus trong `PROJECT_SPEC.md`, code quản lý trực tiếp 4 `AudioSource`: 2 kênh `_bgmA` / `_bgmB` phục vụ Crossfade mượt `0.75s`, `_sfxSource` cho UI/gameplay SFX (`Preload` + `ForceToMono`), và **`_tideSfxSource` riêng (`priority = 160`)** chỉ phát ở màn có `HasTideObstacles` với cơ chế tự `Stop()` chống chồng âm và hạ gain khi tua `2x`.
-- **Tài nguyên âm thanh bản quyền thật (`CREDITS.md` & `AudioLibrary.asset`):**
-  - **4 BGM (`CC BY 4.0`, `Streaming`):** *Senbazuru*, *Eastern Thought*, *Carefree*, *Bossa Antigua* — Kevin MacLeod (`incompetech.com`).
-  - **11 SFX (`CC0 1.0`):** Gồm click UI, đặt/xóa luồng, hết ngân sách, thả neo, ghép bến, thắng, thua, chuyển cảnh mây (`Kenney`, `Freesound`) và cặp sóng sông `sfx_tide_high.wav` / `sfx_tide_low.wav` (`0.52s`, `RandomMind` — OpenGameArt).
-- **Đài Radio nổi (`RadioService` + `RadioWheelUI`):** Dựng 100% từ Prefab (`Radio_SystemUI.prefab` + `RadioSlot_Item.prefab`) với Fixed Pool 8 ô (4 mặc định, 3 slot tùy chỉnh lưu tại `persistentDataPath/CustomRadio/` + `radio_manifest.json`, 1 nút `+`), hỗ trợ đổi tên, thay file, xóa, ẩn/hiện bài mặc định và đồng bộ âm lượng 2 chiều với MainMenu Settings.
+- **Kiến trúc `AudioManager` (`DontDestroyOnLoad`):** Quản lý 4 `AudioSource`: `_bgmA` & `_bgmB` phục vụ crossfade `0.75s`, `_sfxSource` (`ForceToMono` + `Preload`), và **`_tideSfxSource` riêng (`priority = 160`)** chỉ kích hoạt ở màn có `HasTideObstacles` với tự `Stop()` chống chồng tiếng và giảm gain ở tốc độ `2x`.
+- **Tài nguyên bản quyền (`CREDITS.md`):** 4 BGM CC BY 4.0 (*Senbazuru*, *Eastern Thought*, *Carefree*, *Bossa Antigua* — Kevin MacLeod) + 11 SFX CC0 1.0 (`Kenney`, `Freesound`, `OpenGameArt`).
+- **Đài Radio nổi (`RadioService` + `RadioWheelUI`):** 100% Prefab (`Radio_SystemUI.prefab`, `RadioSlot_Item.prefab`), Fixed Pool 8 ô (4 mặc định, 3 slot cá nhân lưu tại `persistentDataPath/CustomRadio/` + `radio_manifest.json`, 1 nút `+` dùng Windows Win32 picker / Android SAF `FloatMarketAudioPickerFragment.java`).
 
 ---
 
@@ -155,36 +138,33 @@ Kiểm tra trực tiếp 12 file JSON trong `Assets/_Game/Resources/Levels/w1-01
 | Thành phần | Công nghệ / Thông số thực tế |
 | :--- | :--- |
 | **Engine & Render** | Unity **`2022.3.62f2`**, Universal Render Pipeline (**`URP 14.0.12`**), `TextMeshPro 3.0.7`, `uGUI 1.0.0`, C# `9.0`, Color Space `Linear` |
-| **Input & Build Target** | Legacy Input Manager (`activeInputHandler: 0`), khóa màn hình Landscape (`Left / Right`), Android `IL2CPP` (`ARMv7 + ARM64`, Min SDK API 22) & PC Standalone |
-| **Phân tầng Assembly (`.asmdef`)** | 5 Assembly Definition: **`GheGame.Core`** (`noEngineReferences: true`), **`GheGame.Data`**, **`GheGame.Game`**, **`GheGame.Editor`** (`Editor` only), **`GheGame.Tests.EditMode`** (`nunit.framework.dll`) |
-| **Unit Testing** | **`Tools/CoreTests/CoreTests.csproj`** (`net10.0`, NUnit `3.14.0`) + **`Assets/_Game/Tests/EditMode/`**: **27 test** (3 test parser + 24 test `Simulation` T01–T20 & `Validator`) chạy độc lập ngoài Unity |
-| **Android Java Plugin** | [`Assets/Plugins/Android/FloatMarketAudioPickerFragment.java`](../Assets/Plugins/Android/FloatMarketAudioPickerFragment.java) — `Fragment` sử dụng Android Storage Access Framework (`ACTION_OPEN_DOCUMENT`) chạy nền `Thread`, kiểm tra định dạng & giới hạn `15 MB` rồi chép vào file staging trong `persistentDataPath`, trả kết quả qua `UnityPlayer.UnitySendMessage` cho `NativeAudioFilePicker.cs` mà không cần xin quyền đọc toàn bộ bộ nhớ |
-| **Công cụ Python trong `Tools/` *(suy đoán từ mã nguồn)*** | • [`Tools/generate_river_sprites.py`](../Tools/generate_river_sprites.py): *(suy đoán dựa trên đọc code)* dùng `Pillow` vẽ procedural ở `1024×1024` rồi downsample LANCZOS về `256×256` để tạo các sprite lưới nước, triều và luồng trong `Resources/Sprites/Board/` cùng 5 icon HUD bổ sung ban đầu trong `Art/Sprites/UI/Sliced/`.<br>• [`Tools/optimize_models.py`](../Tools/optimize_models.py): *(suy đoán dựa trên đọc code)* dùng `trimesh`, `pymeshlab` và `Pillow` để chuyển `.glb` thô từ `RawModels_GLB/` sang `.obj` tối ưu số tam giác (`5,000–10,000` tris), sửa tham số `Kd`/`Ks` file `.mtl` và thu nhỏ texture ≤ `1024px` vào `Assets/_Game/Art/Models/`. |
-| **Editor Automation** | `AudioAssetSetupEditor.cs` (tự động cấu hình Import Audio/Sprite & sync `AudioLibrary.asset`) và `RadioPrefabBuilderEditor.cs` (dựng 2 Prefab Radio & nối Scene 1-click) |
-| **Lưu trữ cục bộ** | **11 khóa `PlayerPrefs`** (`UnlockedCount`, `Cleared_<id>`, `HintBoosters`, `BgmVolume`, `SfxVolume`, `HapticEnabled`, `Language`, `GuideSeen_Basics/Tide/Anchor`, `RadioTrackId`) + file `radio_manifest.json` |
+| **Định hướng & Build** | Portrait toàn phần: PC cửa sổ kéo giãn `540×960` (`resizableWindow: 1`), Android (`IL2CPP`, `ARMv7 + ARM64`, Min SDK API `22`), Legacy Input Manager (`activeInputHandler: 0`) |
+| **Phân tầng Assembly (`.asmdef`)** | 5 Assembly: **`GheGame.Core`** (`noEngineReferences: true`), **`GheGame.Data`**, **`GheGame.Game`**, **`GheGame.Editor`** (`Editor` only), **`GheGame.Tests.EditMode`** (`nunit.framework.dll`) |
+| **Kiểm thử tự động** | **`Tools/CoreTests/CoreTests.csproj`** (`net10.0`, NUnit `3.14.0`): **`37` tests** (`3` AsciiGridParser + `8` PathBoardEngine + `24` Simulation/Validator + `2` LevelSuiteValidation kiểm định 18 màn & Swipe) + script kiểm tra biên dịch Roslyn cho cả 4 assembly Unity |
+| **Android Java Plugin** | [`Assets/Plugins/Android/FloatMarketAudioPickerFragment.java`](../Assets/Plugins/Android/FloatMarketAudioPickerFragment.java) — Android Storage Access Framework (`ACTION_OPEN_DOCUMENT`) sao chép file `.mp3`/`.ogg`/`.wav` ≤ `15 MB` trên luồng nền |
+| **Công cụ Python trong `Tools/` *(suy đoán từ mã nguồn)*** | • [`Tools/generate_river_sprites.py`](../Tools/generate_river_sprites.py): *(suy đoán)* sinh procedural sprite mặt nước, luồng và một số icon UI bằng `Pillow`.<br>• [`Tools/optimize_models.py`](../Tools/optimize_models.py): *(suy đoán)* chuyển `.glb` sang `.obj`, giảm đa giác và nén texture bằng `trimesh`/`pymeshlab`/`Pillow`. |
+| **Editor Automation** | `AudioAssetSetupEditor.cs`, `RadioPrefabBuilderEditor.cs`, và `PortraitMigrationEditor.cs` (chuẩn hóa ProjectSettings, Scene Boot/MainMenu/Gameplay sang Portrait, hỗ trợ build PC & APK 1-click) |
 
 ---
 
-## 7. Phạm vi và kế hoạch
+## 7. Phạm vi, Tối ưu & Đề xuất Mở rộng (Phase 2+)
 
-### 7.1 Phase 1 (`v0.1.0` — Đã hoàn thành)
-- Lõi mô phỏng `GheGame.Core` tất định + `27/27` Unit Test chạy qua `dotnet test Tools/CoreTests`.
-- Trọn vẹn **12 màn Chương 1 (`w1-01..w1-12`)** với độ khó tăng tiến qua đủ cơ chế (thẳng, cua, Ngã 3 tự tạo, 1–3 ghe, Bãi Nông, Gầm Cầu, Mỏ Neo).
-- Thế giới 3D Chợ Nổi với 3 custom shader URP 14, chuyển cảnh mây 3 tầng Parallax, HUD độ tương phản cao, Safe Area, Sổ tay 3 Tab, Bàn tay hướng dẫn và Booster Gợi ý.
-- Hệ thống âm thanh bản quyền CC BY 4.0 / CC0 1.0, đa ngôn ngữ Việt/Anh (`114/114` khóa), Đài Radio nổi 8 kênh đa nền tảng (Windows Win32 + Android SAF + Editor) và phát hành bản thử nghiệm `Float Market v0.1.0 — Phase 1` (APK).
+### 7.1 Đã hoàn thành tới thời điểm hiện tại
+- `GheGame.Core` + `PathBoardEngine` kiểu LinkedIn Zip + `37/37` test vượt qua `dotnet test`.
+- **18 màn Chương 1 (`w1-01..w1-18`)** cân bằng độ khó tăng tiến, mỗi Neo/chướng ngại đều bắt buộc.
+- Bố cục **Portrait** hoàn chỉnh, `PortraitCameraController` (Pinch-Zoom + Pan + Auto-Focus), `CloudTransition` 3 tầng mây toàn màn hình, chuyển cảnh thắng liền mạch không giật ngược, mặt nước chảy hướng Bắc (`+Z`), và các tối ưu runtime bước đầu (`_boatBadges` dictionary cache thay cho `GetComponentInChildren`, tỉa biên rừng dừa Portrait giảm số prefab thừa & công việc `AmbientBoardMotion.Update`).
 
-### 7.2 Phase 2 trở đi (Từ `PROJECT_SPEC.md` & Nợ kỹ thuật trong code)
-- **Mở rộng nội dung *(từ `PROJECT_SPEC.md`)*:**
-  - World 2: Phố cổ Hội An (chế độ ban đêm, thuyền hoa đăng, đèn lồng).
-  - World 3: Vịnh Hạ Long (hang động, đá vôi, ngã rẽ thủy triều ngầm).
-  - Cơ chế mở rộng: cần gạt nước / cửa cống điều tiết thủy triều thủ công; hệ thống **1–3 Sao theo Par Budget**; **Community Level Sharing** và **Cloud Save**.
-- **Tối ưu hiệu năng & kiến trúc *(từ rà soát kỹ thuật Phase 1)*:**
-  - Nén texture Tripo (`512`/`1024px`), tạo **SpriteAtlas** cho `Sprites/UI/Sliced/`, bật GPU Instancing cho `Bank_Palm` và chỉnh URP Shadowmap giảm dung lượng APK/RAM.
-  - Gỡ các package chưa dùng khỏi `Packages/manifest.json` qua Package Manager (`visualscripting`, `timeline`, `terrain`, `vehicles`, `vr`, `xr`).
-  - Dữ liệu hóa kịch bản `TutorialHandController`, điều kiện tự bật `GameGuideController` và bảng dịch sang JSON để dễ mở rộng thêm chương mới & ngôn ngữ thứ 3.
-  - Xây dựng **Level Editor GUI (`EditorWindow`)** có khả năng vẽ & lưu lời giải `solution` JSON trực tiếp trong Unity Editor.
-  - Bổ sung công tắc bật/tắt `HapticFeedback.Enabled` lên giao diện `Panel_Settings` (code backend đã có `PlayerPrefs`, UI Settings chưa gắn nút).
-- `[TODO: chốt mốc thời gian cụ thể (timeline), nguồn nhận thêm Hint Booster sau khi hết 5 lượt đầu và kế hoạch phát hành / mô hình kinh doanh chính thức trên Google Play, Apple App Store và Steam]`
+### 7.2 Tối ưu kỹ thuật đề xuất (Phase 2)
+1. **Nén texture Tripo & dựng `SpriteAtlas`:** Gom 36 sprite UI (`Art/Sprites/UI/Sliced/`) vào `SpriteAtlas`, bổ sung `spriteBorder` 9-slice, hạ max texture size/crunch phù hợp cho 3D models để giảm dung lượng APK (~`80.44 MB` ở v0.1.0) và RAM Mobile.
+2. **GPU Instancing / Gộp Mesh tĩnh:** Bật GPU Instancing trên material `Bank_Palm` hoặc gộp các khối bờ cát `#` tĩnh mỗi bàn để giảm số Draw Call.
+3. **Dọn `Packages/manifest.json` & Inspector Wiring:** Gỡ các package chưa dùng (`com.unity.visualscripting`, `com.unity.timeline`, `modules.terrain`, `modules.vehicles`, `modules.vr`, `modules.xr`) và nối thẳng `runner`/`pathDrawer` cho `PortraitCameraController` thay vì fallback `FindObjectOfType`.
+4. **Công cụ & Tiện ích:** Bổ sung công tắc `HapticFeedback.Enabled` lên `Panel_Settings`, dữ liệu hóa trigger `TutorialHandController`/`GameGuideController` sang JSON, và xây dựng **GUI Level Editor** (`EditorWindow`).
+
+### 7.3 Đề xuất Cơ chế Gameplay mới (Phase 2+)
+1. **Ngã Ba Chuyển Hướng Xen Kẽ (`Alternating Switch Junction`):** Tận dụng ngay field `Tile.SwitchOut` và nhánh `if (destTile.SwitchOut.HasValue)` đã được cài đặt sẵn trong `CoreTypes.cs` và `Simulation.cs` — mỗi lần ghe đi qua theo chiều ngược hoặc nhánh chia, mũi tên rẽ tự lật giữa 2 nhánh.
+2. **Cửa Cống / Cần Gạt Thủy Triều (`Tide Sluice Gate`):** Kích hoạt khi ghe đi qua phao hoặc người chơi chọn trước lượt để đảo pha triều cục bộ.
+3. **Dòng Nước Xiết (`Current Boost`):** Đẩy ghe đi `2` ô trong `1 tick` (cặp cơ chế đối xứng với Mỏ Neo dừng `2 tick`).
+4. **Trạm Gom Hàng Giữa Sông (`Market Pick-up Buoy`):** Ghe phải đi qua phao thu mua giữa sông trước khi được tính hoàn thành tại Ghe Sỉ.
 
 ---
 
@@ -192,21 +172,16 @@ Kiểm tra trực tiếp 12 file JSON trong `Assets/_Game/Resources/Levels/w1-01
 
 | Hạng mục rủi ro | Loại | Mô tả & Tác động |
 | :--- | :---: | :--- |
-| **Chưa có GUI Level Editor trực quan** | Công cụ | Thêm màn mới hiện phải biên tập thủ công chuỗi ASCII & `solution` trong JSON, dễ sai tọa độ khi mở rộng Chương 2–3. |
-| **Cấu hình Scene/Sprite còn sai lệch nhẹ** | Kỹ thuật | `Gameplay.unity` còn serialize `maxToastTextWidth: 860` trong khi code `GameplayHUDController.cs` đặt mặc định `700f`; toàn bộ `36/36` PNG trong `UI/Sliced/` đang có `spriteBorder: {0,0,0,0}`. |
-| **Dung lượng APK & bộ nhớ Mobile** | Hiệu năng | File `.apk` v0.1.0 khoảng `80.44 MB`; texture 3D Tripo và các module/package chưa gỡ trong `manifest.json` có thể làm tăng kích thước build và RAM trên máy Android cấu hình thấp. |
-| **Kiểm chứng thiết bị thật** | QA / Thiết bị | `[TODO: kiểm thử đầy đủ trên thiết bị Android thật (API 22–34+, tai thỏ Safe Area, rung Haptic, Android SAF chọn/hủy nhạc ≤ 15 MB) và bản iOS / PC thật sau các đợt tinh chỉnh cuối]` |
-| **Phát hành Store & Pháp lý** | Phát hành | `[TODO: chuẩn bị Release Keystore riêng (tuyệt đối không đưa vào Git), hoàn thiện Privacy Policy (nếu thêm Cloud Save/Analytics) và lựa chọn giấy phép mã nguồn / điều khoản sử dụng]` |
+| **Scene chưa sync lại bằng Editor menu sau khi tăng lên 18 màn** | Kỹ thuật / Scene | `MainMenuController.BuildLevelButtonsAutomatically()` đã tự động chỉnh `GridLayoutGroup` `3×6` lúc runtime khi `ids.Length > 12`, nhưng cần chạy lại `PortraitMigrationEditor` trong Unity Editor để lưu cấu hình `3×6` trực tiếp vào `MainMenu.unity` nếu muốn khớp cả lúc Edit Mode. |
+| **Dung lượng APK & RAM Mobile** | Hiệu năng | Chưa nén texture 3D hàng loạt và chưa đóng gói `SpriteAtlas` cho UI. |
+| **Chưa có GUI Level Editor trực quan** | Công cụ | Thiết kế Chương 2–3 bằng JSON trực tiếp kém trực quan hơn nếu chưa có `EditorWindow` kéo thả. |
+| **Kiểm chứng trên thiết bị thật** | QA | `[TODO: test thực tế bản build mới trên thiết bị Android/iOS/PC sau khi chuyển Portrait + mở rộng 18 màn]` |
 
 ---
 
 ## 9. Quyết định thiết kế
 
-1. **Tách `GheGame.Core` thuần C# (`noEngineReferences: true`):** Cho phép kiểm chứng 100% luật chơi bằng `dotnet test Tools/CoreTests` (~40 ms cho 27 test) độc lập khỏi Unity Editor và loại bỏ hoàn toàn sai số theo FPS thiết bị.
-2. **Pre-baked Simulation kết hợp nội suy cung tròn `R = 0.5` trên `globalTau`:** Chạy `Simulation.Run` ra toàn bộ danh sách `Frame` một lần rồi mới diễn hoạt 3D, giúp dễ tua nhanh `2x`, dừng/sửa ngay không mất luồng và làm ghe ôm khít góc cua thay vì `Lerp` cắt góc bờ cát.
-3. **Nâng cấp Ngã 3 tự động & gộp tổng ngân sách `Straight + Curve`:** Khác với spec ban đầu vốn gác Ngã 3 sang bản 1.0, Phase 1 cho phép người chơi kéo đâm 2 luồng để tạo Ngã 3 và tự chọn hướng nhánh chính `MergeOut` hướng về Ghe Sỉ, đồng thời gộp tổng ngân sách mảnh để không khóa cứng cách giải của người chơi.
-4. **Kênh âm thanh Thủy triều tách biệt (`_tideSfxSource`) & lọc `HasTideObstacles`:** Hai file sóng sông `2.0s` ban đầu lấn át nhạc nền và kêu liên tục ở mọi màn; việc thay cặp clip `0.52s` kèm `AudioSource` riêng tự ngắt âm cũ (`Stop()`) và tắt tiếng triều ở màn `1-1..1-5` giữ cân bằng âm thanh dễ chịu.
-5. **Android SAF (`ACTION_OPEN_DOCUMENT`) thay vì xin quyền Storage & bảo toàn CWD trên Windows:** Cho phép người chơi chọn nhạc trên Android 5.1–14+ không cần quyền đọc toàn bộ bộ nhớ; trên Windows sử dụng `OpenFileName.lpstrFile` dạng `IntPtr` kèm khôi phục `Environment.CurrentDirectory` trong `finally` + `Begin/EndExternalFilePicker` để Cancel Explorer không làm mất nhạc nền đang stream.
-6. **Chuyển Đài Radio từ UI dựng bằng code sang 100% Prefab + Fixed Pool 8 ô:** Tách rạch ròi dữ liệu (`RadioService`) khỏi giao diện (`RadioWheelUI`), sử dụng 8 instance `RadioSlotItemView` từ `RadioSlot_Item.prefab` giúp designer chỉnh sửa trực tiếp trong Inspector không sinh GC lúc mở bánh xe, kết hợp `radio_wheel_bg` (`Read/Write Enabled`) để hit-test hình tròn không chặn thao tác vẽ luồng bên ngoài vòng tròn.
-7. **Khóa pha thời gian `float speed = _FlowSpeed` trong `FloatMarketWater.shader`:** Tránh nhân `_TideLerp` vào biến pha thời gian `t` vì đạo hàm pha khi chuyển Nước Lớn ↔ Nước Ròng khiến các vân sóng trên sông bị giật trượt bất thường.
-8. **Giữ nhánh fallback `Handheld.Vibrate()` trong `HapticFeedback.cs`:** Để trình đóng gói Android của Unity tự chèn quyền `android.permission.VIBRATE` vào manifest mà không cần duy trì file `AndroidManifest.xml` thủ công, trong khi máy thật có `Vibrator` trả về sớm qua nhánh `VibrationEffect` êm hơn.
+1. **Tách `GheGame.Core` thuần C# (`noEngineReferences: true`) & giữ nguyên lưới dữ liệu khi chuyển Portrait:** Chỉ xoay `90° CCW` tại tầng View (`GridCoords.Rotate90CCW = true`), giúp toàn bộ `Simulation`, `Validator`, `PathBoardEngine` và `18` file JSON hoàn toàn giữ nguyên hệ tọa độ chuẩn, dễ kiểm thử bằng `dotnet test` (~`0.3s` cho cả `37` test).
+2. **Cân bằng Portrait bằng Cramer `2×2` & Giữ `IsDeparting` qua pha chuyển mây:** Thay vì đặt tâm Camera theo tâm hình học toàn màn, `BoardBuilder3D.SetupCamera` giải hệ Cramer `2×2` đưa tâm bảng chơi vào đúng giữa `TopHudBar` và `BottomHudBar`; đồng thời `GameplayRunner` bỏ khoảng chờ `WaitQuarterSecond` và giữ `IsDeparting = true` tới khi `CloudTransition` phủ kín màn hình để camera không bao giờ giật lùi lúc ghe rời bến.
+3. **Mỏ Neo làm ẩn số/hủy trừu tượng qua Countdown & Bắt buộc về logic:** Tất cả `18` màn mới được thiết kế với quy tắc kiểm chứng kép: mọi mảnh đặt trong `solution`, mọi `Shoal`/`Bridge`, và **mọi `Anchor`** đều là điều kiện cần (xóa bất kỳ Mỏ Neo nào mô phỏng sẽ thất bại).
+4. **Chuẩn hóa toàn bộ Code Comments & XML Docs sang Tiếng Anh:** Phục vụ cộng tác quốc tế và mở rộng đội ngũ kỹ thuật dễ đọc mã nguồn C#/Shader, trong khi giữ nguyên văn bản hiển thị tiếng Việt của người chơi trong `LocalizationUtils.ViTable` và tên màn JSON.

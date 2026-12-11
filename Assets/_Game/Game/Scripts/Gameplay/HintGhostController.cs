@@ -9,10 +9,10 @@ using UnityEngine;
 namespace GheGame.Game.Gameplay
 {
   /// <summary>
-  /// Booster Gợi ý đường đi trực quan v2 (M4 + P2 Localization):
-  /// - Vẽ vệt chấm sáng vàng ánh kim (• • •) kèm hào quang mềm &amp; mũi tên Ngã 3 chạy sóng theo chiều dòng chảy.
-  /// - Tự động ẩn từng ô kèm vòng sóng vàng ngay khi người chơi đặt đúng mảnh luồng / Mỏ Neo.
-  /// - 3 màn đầu (1-1..1-3) hoàn toàn miễn phí Booster; các màn sau tiêu 1 lượt và nhận +1 khi mở màn mới.
+  /// Visual Hint Path Booster v2 (with Localization support):
+  /// - Renders glowing golden dotted waypoints with soft aura and animated flow arrows for 3-way merges.
+  /// - Automatically clears each ghost tile with a golden ripple as soon as the player places the matching channel/Anchor.
+  /// - First 3 levels (1-1..1-3) offer free hints; later levels consume 1 charge and award +1 upon unlocking a new level.
   /// </summary>
   public class HintGhostController : MonoBehaviour
   {
@@ -359,7 +359,7 @@ namespace GheGame.Game.Gameplay
 
     private void ResolveOrientation(Dir[] sides, Dir? mergeOut, out Sprite spr, out float rotY, out bool flipY)
     {
-      rotY = 0f;
+      float gridYaw = 0f;
       flipY = false;
 
       if (sides != null && sides.Length == 3)
@@ -369,9 +369,10 @@ namespace GheGame.Game.Gameplay
         Dir straightBranch = trunk.Opp();
         Dir curveBranch = GridCoords.FindRemainingDir(sides, trunk, straightBranch);
 
-        rotY = GridCoords.DirToRotationY(trunk);
+        gridYaw = GridCoords.DirToLocalRotationY(trunk);
         Dir defaultCurveSide = GridCoords.RotateDirClockwise(Dir.S, trunk);
         flipY = (curveBranch != defaultCurveSide);
+        rotY = GridCoords.GridYawToWorldYaw(gridYaw);
         return;
       }
 
@@ -381,20 +382,22 @@ namespace GheGame.Game.Gameplay
         if (isStraight)
         {
           spr = _sprGuideStraight;
-          rotY = (sides[0] == Dir.N || sides[0] == Dir.S) ? 90f : 0f;
+          gridYaw = (sides[0] == Dir.N || sides[0] == Dir.S) ? 90f : 0f;
         }
         else
         {
           spr = _sprGuideCurve;
-          if (GridCoords.HasDir(sides, Dir.E) && GridCoords.HasDir(sides, Dir.S)) rotY = 0f;
-          else if (GridCoords.HasDir(sides, Dir.S) && GridCoords.HasDir(sides, Dir.W)) rotY = 90f;
-          else if (GridCoords.HasDir(sides, Dir.W) && GridCoords.HasDir(sides, Dir.N)) rotY = 180f;
-          else rotY = 270f;
+          if (GridCoords.HasDir(sides, Dir.E) && GridCoords.HasDir(sides, Dir.S)) gridYaw = 0f;
+          else if (GridCoords.HasDir(sides, Dir.S) && GridCoords.HasDir(sides, Dir.W)) gridYaw = 90f;
+          else if (GridCoords.HasDir(sides, Dir.W) && GridCoords.HasDir(sides, Dir.N)) gridYaw = 180f;
+          else gridYaw = 270f;
         }
+        rotY = GridCoords.GridYawToWorldYaw(gridYaw);
         return;
       }
 
       spr = _sprGuideStraight;
+      rotY = GridCoords.GridYawToWorldYaw(gridYaw);
     }
 
     private static Sprite CreateDottedGuideSprite(int size, GuideShape shape)

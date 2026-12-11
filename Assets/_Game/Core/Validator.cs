@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace GheGame.Core
 {
     /// <summary>
-    /// Bộ kiểm tra tính hợp lệ của Level và Placement (không thay đổi dữ liệu).
+    /// Validates Level definitions and player Placements without mutating state.
     /// </summary>
     public static class Validator
     {
@@ -22,7 +22,7 @@ namespace GheGame.Core
                 return errors;
             }
 
-            // Kiểm tra duy nhất 1 ghe sỉ 'G' khớp với Mother
+            // Verify a single Mother boat 'G' matching Level.Mother
             int motherCount = 0;
             Cell? foundMother = null;
             for (int y = 0; y < level.Height; y++)
@@ -60,7 +60,7 @@ namespace GheGame.Core
                 errors.Add("Level.Mother does not match 'G' position in grid.");
             }
 
-            // Kiểm tra thông số con nước và maxTicks
+            // Validate tide parameters and maxTicks
             if (level.TidePeriod < 1)
             {
                 errors.Add("TidePeriod must be >= 1.");
@@ -74,7 +74,7 @@ namespace GheGame.Core
                 errors.Add("MaxTicks must be >= 1.");
             }
 
-            // Kiểm tra danh sách ghe (1..3 ghe, số n liên tục từ 1)
+            // Validate boat list (1..MaxBoats, contiguous boat indices starting at 1)
             if (level.Boats == null || level.Boats.Count == 0 || level.Boats.Count > CoreConstants.MaxBoats)
             {
                 errors.Add($"Boat count must be between 1 and {CoreConstants.MaxBoats}.");
@@ -123,7 +123,7 @@ namespace GheGame.Core
                 }
             }
 
-            // Kiểm tra bến ghép: thẳng hàng, liên tiếp nối vào Mother, số slot >= số ghe
+            // Validate dock slots: straight line, contiguous into Mother, slot count >= boat count
             if (level.Slots == null || (level.Boats != null && level.Slots.Count < level.Boats.Count))
             {
                 errors.Add("Dock slots count must be >= boats count.");
@@ -177,7 +177,7 @@ namespace GheGame.Core
                 }
             }
 
-            // Kiểm tra lời giải Solution (nếu có)
+            // Validate reference Solution if provided
             if (level.Solution != null)
             {
                 List<string> placementErrors = ValidatePlacement(level, level.Solution);
@@ -252,7 +252,7 @@ namespace GheGame.Core
                     }
                     else
                     {
-                        // Mảnh Ngã 3 (3 cạnh): nếu khai báo MergeOut thì bắt buộc nằm trong tập cạnh
+                        // 3-way Merge piece: if MergeOut is set, it must belong to Sides
                         if (p.MergeOut.HasValue && !ArrayContainsDir(p.Sides, p.MergeOut.Value))
                         {
                             errors.Add($"Merge piece at {p.Pos} MergeOut {p.MergeOut.Value} is not in Sides.");

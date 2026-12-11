@@ -5,9 +5,9 @@ namespace GheGame.Core
 {
     public enum EditToolMode
     {
-        Place,  // Chế độ Đặt / Bẻ cong / Rút lùi xóa mượt / Tạo ngã 3
-        Erase,  // Chế độ Xóa luồng hoặc Nhấc Neo hàng loạt
-        Anchor  // Chế độ Thả / Nhấc Mỏ Neo (hãm ghe chờ 2 tick)
+        Place,  // Place / bend / smooth-backtrack / 3-way merge mode
+        Erase,  // Batch erase waterway tiles or lift anchors mode
+        Anchor  // Drop / lift Anchors (pause boats for 2 ticks) mode
     }
 
     public sealed class PathEditDiff
@@ -28,12 +28,13 @@ namespace GheGame.Core
     }
 
     /// <summary>
-    /// Lõi xử lý vẽ / rút lùi / cắt nhánh / tạo Ngã 3 / thả Neo thuần C# (deterministic, không phụ thuộc UnityEngine).
-    /// Tối ưu trải nghiệm mượt mà kiểu LinkedIn Zip:
-    /// - Kéo ngược dọc đường đã vẽ tự động rút ngắn liên tiếp nhiều ô thay vì kẹt ở 1 bước.
-    /// - Chạm lại đường của chính nhánh để bẻ hướng tự gọt phần đuôi thừa trên màn 1 ghe; bảo toàn Ngã 3 trên màn nhiều ghe.
-    /// - Nội suy BFS trên lưới né bờ cát (Bank), Ghe Sỉ (Mother) và đúng chiều Cầu/Bãi nông/Kênh cố định.
-    /// - Undo/Redo theo từng nét vẽ (per-stroke snapshot), lưu đầy đủ hướng đi vào từng ô (_entryDirs).
+    /// Pure C# deterministic controller for path drawing, smooth retraction, branch trimming,
+    /// 3-way merges, and anchor placement (zero UnityEngine dependencies).
+    /// LinkedIn Zip-inspired tactile editing:
+    /// - Dragging backward retracts multiple tiles continuously without stalling at 1 cell.
+    /// - Re-entering your own single-boat trail bends smoothly and trims the dead-end tail; preserves merges on multi-boat maps.
+    /// - Grid BFS interpolation avoids banks, the Mother Boat, and perpendicularly oriented bridges/shoals.
+    /// - Per-stroke Undo/Redo snapshots preserving entry directions (_entryDirs).
     /// </summary>
     public sealed class PathBoardEngine
     {
@@ -65,7 +66,7 @@ namespace GheGame.Core
         private readonly Stack<BoardSnapshot> _undoStack = new Stack<BoardSnapshot>();
         private readonly Stack<BoardSnapshot> _redoStack = new Stack<BoardSnapshot>();
 
-        // Trạng thái theo dõi nét kéo hiện tại (active stroke)
+        // Active drag stroke tracking state
         private readonly List<Cell> _activeTrail = new List<Cell>();
         private readonly Dictionary<Cell, PlacedPiece> _strokePreMergeBackup = new Dictionary<Cell, PlacedPiece>();
         private readonly HashSet<Cell> _strokeUntouchedVisited = new HashSet<Cell>();
@@ -205,7 +206,7 @@ namespace GheGame.Core
             return t.Kind == TileKind.Channel && t.Sides.Length == 2 && t.Sides[0] == t.Sides[1].Opp();
         }
 
-        // ==================== QUẢN LÝ NÉT KÉO (STROKE LIFECYCLE) ====================
+        // ==================== STROKE LIFECYCLE MANAGEMENT ====================
 
         public void BeginStroke(Cell startCell, bool isErase)
         {
@@ -294,7 +295,7 @@ namespace GheGame.Core
         {
             if (CurrentLevel == null || !CurrentLevel.Mother.HasValue) return false;
             Cell mother = CurrentLevel.Mother.Value;
-            // Kiểm tra lân cận cố định nối thẳng về Mother
+            // Check fixed adjacent tiles leading directly toward Mother
             var queue = new Queue<Cell>(8);
             var seen = new HashSet<Cell> { fixedCell };
             queue.Enqueue(fixedCell);
@@ -329,8 +330,8 @@ namespace GheGame.Core
         }
 
         /// <summary>
-        /// Tái tạo chuỗi đường nối trước đó dẫn tới startCell để người chơi có thể chạm lại đầu mút hoặc thân nhánh
-        /// và kéo ngược rút ngắn mượt mà ngay từ bước đầu tiên (kiểu LinkedIn Zip).
+        /// Reconstructs the existing trail leading to startCell so the player can grab a tip or branch
+        /// and retract smoothly from the very first step (LinkedIn Zip style).
         /// </summary>
         private void SeedActiveTrail(Cell startCell)
         {
@@ -372,7 +373,7 @@ namespace GheGame.Core
 
                     if (np.Sides.Length == 3)
                     {
-                        // Ngã 3 là gốc hợp lưu, dừng truy ngược để không vô tình xóa nhầm thân nhánh khác
+                        // 3-way Merge is a confluence root: stop upstream walk to preserve other branches
                         break;
                     }
 
@@ -381,7 +382,7 @@ namespace GheGame.Core
                 }
                 else if (nt.Kind != TileKind.Bank && nt.Kind != TileKind.Mother && nt.HasSide(enteredFrom))
                 {
-                    // Đưa ô cố định sát đầu chuỗi (ví dụ ô Ghe xuất phát) làm điểm neo đầu dãy
+                    // Include the adjacent fixed tile (e.g., boat start tile) as the chain anchor
                     upstreamRev.Add(nb);
                     break;
                 }
@@ -410,7 +411,7 @@ namespace GheGame.Core
             if (c0 && !c1) return s0;
             if (c1 && !c0) return s1;
 
-            // Cả hai đầu đều nối: ưu tiên đầu nối với Ghe / nhánh vào từ _entryDirs (không phải đầu dẫn vào DockSlot)
+            // Both ends connected: prefer the branch connected to a boat or incoming _entryDirs (not the DockSlot outlet)
             bool boat0 = BranchReachesBoatOrMerge(cell + s0.Delta(), s0.Opp());
             bool boat1 = BranchReachesBoatOrMerge(cell + s1.Delta(), s1.Opp());
             if (boat0 && !boat1) return s0;
@@ -422,7 +423,7 @@ namespace GheGame.Core
             return s0;
         }
 
-        // ==================== NỘI SUY BƯỚC ĐI TRÊN LƯỚI (BFS NÉ VẬT CẢN) ====================
+        // ==================== GRID STEP INTERPOLATION (OBSTACLE-AVOIDING BFS) ====================
 
         public bool BuildWalkableSteps(Cell from, Cell to, bool isErase, Dir? preferredHeading, List<Cell> output)
         {
@@ -451,7 +452,7 @@ namespace GheGame.Core
             if (!IsWalkableDrawCell(to))
                 return false;
 
-            // BFS ngắn tìm lộ trình qua ô nước hợp lệ, ưu tiên thẳng theo preferredHeading
+            // Short BFS across valid water cells, prioritizing straight continuation along preferredHeading
             var queue = new Queue<Cell>(32);
             var parent = new Dictionary<Cell, Cell>(32);
             var arrivedVia = new Dictionary<Cell, Dir>(32);
@@ -561,7 +562,7 @@ namespace GheGame.Core
         {
             var result = new List<Dir>(4);
 
-            // 1. Giữ hướng kéo đang đi nếu hướng đó tiến gần đích
+            // 1. Preserve current drag direction if it makes progress toward target
             if (bias.HasValue)
             {
                 Cell bd = bias.Value.Delta();
@@ -572,7 +573,7 @@ namespace GheGame.Core
                 }
             }
 
-            // 2. Các hướng tiến gần đích theo trục X/Y
+            // 2. Directions making progress along X/Y toward target
             if (deltaToTarget.X != 0)
             {
                 Dir dx = deltaToTarget.X > 0 ? Dir.E : Dir.W;
@@ -584,7 +585,7 @@ namespace GheGame.Core
                 if (!result.Contains(dy)) result.Add(dy);
             }
 
-            // 3. Các hướng còn lại (để đi vòng qua đảo cát khi cần)
+            // 3. Remaining cardinal directions (to route around sand islands when needed)
             for (int i = 0; i < CardinalDirs.Length; i++)
             {
                 if (!result.Contains(CardinalDirs[i])) result.Add(CardinalDirs[i]);
@@ -593,7 +594,7 @@ namespace GheGame.Core
             return result.ToArray();
         }
 
-        // ==================== XỬ LÝ VẼ & RÚT NGƯỢC TỪNG BƯỚC ====================
+        // ==================== STEP-BY-STEP DRAW & RETRACTION ====================
 
         public PathEditDiff StepPlace(Cell from, Cell to)
         {
@@ -609,7 +610,7 @@ namespace GheGame.Core
                 SeedActiveTrail(from);
             }
 
-            // 1. KIỂM TRA KÉO NGƯỢC / CHẠM LẠI CHÍNH CHUỖI ĐANG VẼ (_activeTrail) -> RÚT GỌN MƯỢT!
+            // 1. CHECK BACKTRACK / RE-ENTERING CURRENT STROKE TRAIL (_activeTrail) -> SMOOTH RETRACT!
             int hitIdx = FindTrailIndex(to);
             if (hitIdx >= 0 && hitIdx < _activeTrail.Count - 1)
             {
@@ -622,7 +623,7 @@ namespace GheGame.Core
 
             _strokeBacktrackActive = false;
 
-            // 2. KIỂM TRA NGÂN SÁCH MẢNH TRƯỚC KHI ĐẶT Ô MỚI
+            // 2. CHECK PIECE BUDGET BEFORE PLACING NEW CELLS
             bool needNewFrom = CurrentLevel.Grid[from.X, from.Y].Kind == TileKind.Empty && !_placed.ContainsKey(from);
             bool needNewTo = CurrentLevel.Grid[to.X, to.Y].Kind == TileKind.Empty && !_placed.ContainsKey(to);
             int neededCost = (needNewFrom ? 1 : 0) + (needNewTo ? 1 : 0);
@@ -631,7 +632,7 @@ namespace GheGame.Core
             {
                 if (needNewFrom && TotalRemaining >= 1)
                 {
-                    // Chỉ đủ đặt ô from, giữ nguyên _lastCell ở from
+                    // Budget left for 'from' only; keep _lastCell at 'from'
                     UpdateStartCellAndExit(from, moveDir, diff);
                     TriggerBudgetWarnOnce(diff);
                     return diff;
@@ -641,10 +642,10 @@ namespace GheGame.Core
                 return diff;
             }
 
-            // 3. CẬP NHẬT Ô RỜI ĐI ('from')
+            // 3. UPDATE DEPARTING CELL ('from')
             UpdateStartCellAndExit(from, moveDir, diff);
 
-            // 4. CẬP NHẬT Ô ĐÍCH ('to')
+            // 4. UPDATE DESTINATION CELL ('to')
             UpdateArrivedCell(from, to, moveDir, diff);
 
             if (_activeTrail.Count == 0 || _activeTrail[_activeTrail.Count - 1] != to)
@@ -689,7 +690,7 @@ namespace GheGame.Core
                     }
                     else if (peeledPiece.Sides.Length == 3)
                     {
-                        // Khi lùi qua 1 Ngã 3 đã tồn tại từ trước: chỉ cắt cạnh nối từ hướng tới của chuỗi đang rút, giữ nhánh còn lại
+                        // Retracting back through a pre-existing 3-way Merge: drop only the retracting incoming side, keep the remaining path
                         Dir removeSide = stepIntoPeeled;
                         if (!HasDir(peeledPiece.Sides, removeSide))
                         {
@@ -697,7 +698,7 @@ namespace GheGame.Core
                         }
                         if (TryCollapseThreeWay(peeled, peeledPiece, removeSide, diff))
                         {
-                            // đã thu gọn Ngã 3 thành 2 cạnh
+                            // Collapsed 3-way merge back to a 2-way tile
                         }
                         else
                         {
@@ -722,7 +723,7 @@ namespace GheGame.Core
                     }
                 }
 
-                // Nếu ô trước đó trong chuỗi là Ngã 3 vừa thêm nhánh hướng vào 'peeled', thu gọn lại nếu nhánh đó đã bị xóa
+                // If the preceding cell was a newly created 3-way Merge feeding 'peeled', collapse it once 'peeled' is removed
                 if (CurrentLevel.Grid[prevInTrail.X, prevInTrail.Y].Kind == TileKind.Empty &&
                     _placed.TryGetValue(prevInTrail, out PlacedPiece prevPiece) &&
                     prevPiece.Sides.Length == 3)
@@ -745,7 +746,7 @@ namespace GheGame.Core
 
             _activeTrail.RemoveRange(hitIdx + 1, _activeTrail.Count - (hitIdx + 1));
 
-            // Cập nhật _entryDirs của targetCell cho nhất quán
+            // Keep _entryDirs consistent on targetCell
             if (_activeTrail.Count >= 2 && hitIdx > 0 && TryGetStepDir(_activeTrail[hitIdx - 1], targetCell, out Dir intoTarget))
             {
                 _entryDirs[targetCell] = intoTarget.Opp();
@@ -807,7 +808,7 @@ namespace GheGame.Core
 
                 if (otherOld == moveDir)
                 {
-                    // Đang đi tiếp thẳng hướng cũ -> giữ nguyên
+                    // Continuing straight along previous heading -> keep intact
                     _entryDirs[from] = entry;
                     return;
                 }
@@ -817,7 +818,7 @@ namespace GheGame.Core
 
                 if (!entryConnected && !otherConnected)
                 {
-                    // Mảnh đứng lẻ không nối đầu nào -> xoay thẳng theo nét kéo mới
+                    // Isolated piece with no neighbors connected -> align straight along new stroke
                     Dir freshEntry = ChooseEntrySideForFreshStart(from, moveDir, backDir);
                     _entryDirs[from] = freshEntry;
                     ApplyPieceInternal(from, new[] { freshEntry, moveDir }, null, null, recordUndo: true, diff, countAsEraseAudio: false);
@@ -831,10 +832,10 @@ namespace GheGame.Core
                     return;
                 }
 
-                // Cả 2 đầu cũ đều đang nối
+                // Both existing ends are already connected
                 if (!multiBoat)
                 {
-                    // Màn 1 ghe: KHÔNG tạo Ngã 3 nhầm! Giữ đầu nối quan trọng và gọt đuôi thừa nếu cần
+                    // Single-boat level: NEVER spawn accidental 3-way merges! Keep fixed connection and trim dead-end tail if needed
                     bool entryFixes = BranchReachesFixed(from + entry.Delta(), entry.Opp());
                     bool otherFixes = BranchReachesFixed(from + otherOld.Delta(), otherOld.Opp());
 
@@ -856,7 +857,7 @@ namespace GheGame.Core
                     return;
                 }
 
-                // Màn nhiều ghe (>= 2 ghe): rẽ nhánh Ngã 3 sạch, đồng thời lưu backup để rút lùi hoàn tác gọn
+                // Multi-boat level (>= 2 boats): create clean 3-way merge and store backup for smooth retraction
                 if (!_strokePreMergeBackup.ContainsKey(from))
                 {
                     _strokePreMergeBackup[from] = ClonePiece(oldFrom);
@@ -893,7 +894,7 @@ namespace GheGame.Core
 
             if (HasDir(oldTo.Sides, backDir))
             {
-                // Nếu lỡ lướt qua một Ngã 3 sang tuyến đã có từ trước -> đánh dấu bảo toàn khi kéo lùi
+                // Passing through a 3-way Merge onto an already-existing track -> mark protected against backtrack peel
                 if (_placed.TryGetValue(from, out PlacedPiece fromPiece) && (fromPiece.Sides.Length == 3 || _strokePreMergeBackup.ContainsKey(from)))
                 {
                     _strokeUntouchedVisited.Add(to);
@@ -942,7 +943,7 @@ namespace GheGame.Core
             if (IsConnectedToNeighbor(cell, defaultBackDir))
                 return defaultBackDir;
 
-            // Ưu tiên nối trực tiếp với hàng xóm mở cạnh sẵn hướng vào cell (vd: mũi Ghe ngay bên cạnh)
+            // Prefer connecting directly to an adjacent neighbor whose open side faces into cell (e.g. boat bow next door)
             Dir? openNeighbor = null;
             int openCount = 0;
             for (int i = 0; i < CardinalDirs.Length; i++)
@@ -966,7 +967,7 @@ namespace GheGame.Core
 
         private Dir ChooseAutoSnapOutDir(Cell to, Dir backDir, Dir moveDir)
         {
-            // Nếu ô phía trước bị chặn (Bank / Mother / biên / cầu quay ngang) VÀ đúng 1 ô cố định vuông góc mở cửa chờ sẵn -> tự bẻ cua khớp luôn!
+            // If straight ahead is blocked (Bank / Mother / border / perpendicular bridge) AND exactly 1 perpendicular fixed tile is open -> auto-corner!
             if (IsCellWalkableOrOpenFrom(to, moveDir))
                 return moveDir;
 
@@ -993,13 +994,13 @@ namespace GheGame.Core
             return moveDir;
         }
 
-        // ==================== CHẠM NHANH (TAP), XÓA & MỎ NEO ====================
+        // ==================== QUICK TAP, ERASE & ANCHOR ====================
 
         /// <summary>
-        /// Chạm (Tap) tại một ô trong chế độ Place:
-        /// - Ngã 3: đảo hướng mũi tên MergeOut.
-        /// - Mảnh 2 cạnh đã đặt: Xóa nhanh mảnh (tránh phải chuyển qua mode Erase).
-        /// - Ô nước trống: tự động nối thông minh theo các cạnh hàng xóm đang mở.
+        /// Handles a single tap on a cell in Place mode:
+        /// - 3-way Merge: cycles the MergeOut branch direction.
+        /// - Existing 2-way piece: quick-erases it without switching to Erase mode.
+        /// - Empty water cell: smart-connects to open neighboring channels.
         /// </summary>
         public PathEditDiff TapPlace(Cell cell)
         {
@@ -1143,7 +1144,7 @@ namespace GheGame.Core
             return diff;
         }
 
-        // ==================== CẬP NHẬT TRẠNG THÁI NỘI BỘ & DIFF ====================
+        // ==================== INTERNAL STATE UPDATES & DIFF ====================
 
         private void ApplyPieceInternal(
             Cell cell,
@@ -1174,7 +1175,7 @@ namespace GheGame.Core
             bool isStraight = sidesCopy.Length == 2 && sidesCopy[0] == sidesCopy[1].Opp();
             bool isCurve = sidesCopy.Length == 2 && !isStraight;
 
-            // Bẻ mảnh thẳng có Neo -> tự nhấc Neo trả Budget
+            // Bending an anchored straight tile -> automatically lift Anchor and refund budget
             if (!isStraight && _anchors.Contains(cell))
             {
                 _anchors.Remove(cell);
@@ -1341,7 +1342,7 @@ namespace GheGame.Core
                             diff.AddedAnchors.Count > 0 || diff.RemovedAnchors.Count > 0;
         }
 
-        // ==================== TRỢ GIÚP ĐỒ THỊ & HƯỚNG ====================
+        // ==================== GRAPH & DIRECTION HELPERS ====================
 
         private bool IsCellWalkableOrOpenFrom(Cell cell, Dir dir)
         {

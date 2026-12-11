@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace GheGame.Core
 {
     /// <summary>
-    /// Bộ máy mô phỏng tất định (deterministic) từng tick cho Float Market.
-    /// Chạy trọn vẹn một lượt và trả về toàn bộ danh sách Frame để View phát lại.
+    /// Deterministic tick-by-tick simulation engine for Float Market.
+    /// Executes an entire run and returns all captured Frames for view playback.
     /// </summary>
     public static class Simulation
     {
@@ -17,7 +17,7 @@ namespace GheGame.Core
             public int Wait;
             public bool Docked;
 
-            // Trạng thái tạm cho 1 tick
+            // Per-tick temporary movement state
             public bool IsMoving;
             public Cell Dest;
             public Dir NextHeading;
@@ -42,7 +42,7 @@ namespace GheGame.Core
             int width = level.Width;
             int height = level.Height;
 
-            // 1. Tạo lưới hiệu lực bằng cách ghép các mảnh người chơi đặt lên ô Empty
+            // 1. Build effective grid by overlaying player-placed pieces onto Empty cells
             var grid = new Tile[width, height];
             for (int y = 0; y < height; y++)
             {
@@ -80,14 +80,14 @@ namespace GheGame.Core
                 }
             }
 
-            // Suy ra hướng mặc định của bến ghép nếu slot chưa gán cứng InDir (giữ tương thích T1..T18)
+            // Infer default dock slot direction if a slot does not explicitly specify InDir (backward compatibility)
             Dir? inferredDockInDir = null;
             if (level.Mother.HasValue && level.Slots != null && level.Slots.Count > 0)
             {
                 inferredDockInDir = Validator.InferCardinalDir(level.Slots[0].Pos, level.Mother.Value);
             }
 
-            // 2. Khởi tạo các ghe tại Tick 0 (sắp xếp tăng dần theo N để đảm bảo quy tắc phân xử)
+            // 2. Initialize boats at Tick 0 (sorted ascending by N for deterministic tie-breaking)
             var boats = new List<BoatState>(level.Boats.Count);
             for (int i = 0; i < level.Boats.Count; i++)
             {
@@ -105,10 +105,10 @@ namespace GheGame.Core
 
             result.Frames.Add(CaptureFrame(0, IsHighTide(0, level.TidePeriod, level.TideHigh), boats));
 
-            // 3. Chạy vòng lặp mô phỏng từng tick
+            // 3. Execute tick-by-tick simulation loop
             for (int nextTick = 1; nextTick <= level.MaxTicks; nextTick++)
             {
-                // --- Bước 1: Trạng thái chờ & Ghe đã ghép ---
+                // --- Step 1: Anchor wait state & docked boats ---
                 for (int i = 0; i < boats.Count; i++)
                 {
                     BoatState b = boats[i];
@@ -127,7 +127,7 @@ namespace GheGame.Core
                     }
                 }
 
-                // --- Bước 2: Ý định di chuyển & Kiểm tra kết nối kênh ---
+                // --- Step 2: Movement intent & channel connectivity check ---
                 for (int i = 0; i < boats.Count; i++)
                 {
                     BoatState b = boats[i];
@@ -155,7 +155,7 @@ namespace GheGame.Core
 
                         if (inSide == destTile.MergeOut.Value)
                         {
-                            // Đi từ đầu chung vào ngã 3: nếu có SwitchOut -> rẽ theo SwitchOut; nếu Merge cố định 1 chiều -> WrongSide
+                            // Entering from trunk side of a 3-way tile: branch along SwitchOut if configured, otherwise WrongSide
                             if (destTile.SwitchOut.HasValue)
                                 b.NextHeading = destTile.SwitchOut.Value;
                             else
@@ -163,13 +163,13 @@ namespace GheGame.Core
                         }
                         else
                         {
-                            // Đi từ 1 trong 2 nhánh phụ -> hợp lưu chảy ra đầu chung MergeOut
+                            // Entering from either feeder branch -> merge out through MergeOut
                             b.NextHeading = destTile.MergeOut.Value;
                         }
                     }
                     else
                     {
-                        // Kênh thường / Bãi nông / Gầm cầu (2 kết nối)
+                        // Standard channel / Shoal / Bridge (2-way connection)
                         if (destTile.Sides.Length != 2 || !destTile.HasSide(inSide))
                         {
                             return Fail(result, FailReason.WrongSide, nextTick, b.N, b.Dest);
@@ -178,7 +178,7 @@ namespace GheGame.Core
                     }
                 }
 
-                // --- Bước 3: Kiểm tra Con nước tại tick t+1 ---
+                // --- Step 3: Check tide obstacles at tick t+1 ---
                 bool nextHighTide = IsHighTide(nextTick, level.TidePeriod, level.TideHigh);
                 for (int i = 0; i < boats.Count; i++)
                 {
@@ -196,7 +196,7 @@ namespace GheGame.Core
                     }
                 }
 
-                // --- Bước 4: Kiểm tra va chạm (trước khi áp dụng di chuyển) ---
+                // --- Step 4: Check collisions before applying movement ---
                 for (int i = 0; i < boats.Count; i++)
                 {
                     BoatState a = boats[i];
@@ -209,7 +209,7 @@ namespace GheGame.Core
 
                         if (!other.IsMoving)
                         {
-                            // Đâm vào ghe đang đứng yên (đang neo chờ hoặc đã ghép bến)
+                            // Hit a stationary boat (anchored or already docked)
                             if (a.Dest == other.Pos)
                             {
                                 return Fail(result, FailReason.Collision, nextTick, a.N, a.Dest);
@@ -217,14 +217,14 @@ namespace GheGame.Core
                         }
                         else
                         {
-                            // Hai ghe chọn cùng một ô đích
+                            // Two boats targeting the same cell
                             if (a.Dest == other.Dest)
                             {
                                 int minN = Math.Min(a.N, other.N);
                                 return Fail(result, FailReason.Collision, nextTick, minN, a.Dest);
                             }
 
-                            // Hai ghe đổi chỗ trực diện cho nhau
+                            // Two boats swapping positions head-on
                             if (a.Dest == other.Pos && other.Dest == a.Pos)
                             {
                                 int minN = Math.Min(a.N, other.N);
@@ -235,7 +235,7 @@ namespace GheGame.Core
                     }
                 }
 
-                // --- Bước 5: Áp dụng di chuyển & Kích hoạt Neo (onEnter) ---
+                // --- Step 5: Apply movement & trigger Anchor (onEnter) ---
                 for (int i = 0; i < boats.Count; i++)
                 {
                     BoatState b = boats[i];
@@ -249,7 +249,7 @@ namespace GheGame.Core
                     }
                 }
 
-                // --- Bước 6: Ghép bến và Kiểm tra Đơn hàng (s1 -> s2 -> s3) ---
+                // --- Step 6: Dock slots & delivery order validation (s1 -> s2 -> s3) ---
                 if (level.Slots != null && level.Slots.Count > 0)
                 {
                     bool prevAllDocked = true;
@@ -272,19 +272,19 @@ namespace GheGame.Core
 
                         if (!prevAllDocked)
                         {
-                            // Ô trước chưa ghép -> ghe này chưa được ghép, tick sau đi tiếp
+                            // Preceding slot is not yet docked -> this boat cannot dock yet, continues next tick
                             prevAllDocked = false;
                             continue;
                         }
 
-                        // Kiểm tra hướng vào bến (v2)
+                        // Validate dock entry direction (v2)
                         Dir? requiredDir = slot.InDir ?? inferredDockInDir;
                         if (requiredDir.HasValue && occupant.Heading != requiredDir.Value)
                         {
                             return Fail(result, FailReason.WrongSide, nextTick, occupant.N, slot.Pos);
                         }
 
-                        // Kiểm tra thứ tự đơn hàng
+                        // Validate boat order matching slot index
                         if (occupant.N != requiredOrder)
                         {
                             return Fail(result, FailReason.WrongOrder, nextTick, occupant.N, slot.Pos);
@@ -295,10 +295,10 @@ namespace GheGame.Core
                     }
                 }
 
-                // Lưu Frame sau tick t+1
+                // Record Frame snapshot after tick t+1
                 result.Frames.Add(CaptureFrame(nextTick, nextHighTide, boats));
 
-                // --- Bước 7: Kiểm tra điều kiện Thắng ---
+                // --- Step 7: Check Victory condition ---
                 bool allDocked = true;
                 for (int i = 0; i < boats.Count; i++)
                 {
@@ -317,7 +317,7 @@ namespace GheGame.Core
                 }
             }
 
-            // Vượt quá MaxTicks mà chưa thắng => Timeout tại tick MaxTicks + 1
+            // Exceeded MaxTicks without winning => Timeout at tick MaxTicks + 1
             BoatState firstUndocked = null;
             for (int i = 0; i < boats.Count; i++)
             {

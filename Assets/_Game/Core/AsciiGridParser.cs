@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace GheGame.Core
 {
     /// <summary>
-    /// Chuyển đổi lưới ký hiệu ASCII thành mảng Tile[,] cho Level.
+    /// Converts an ASCII symbol grid into a 2D Tile[,] array for a Level.
     /// </summary>
     public static class AsciiGridParser
     {
@@ -98,7 +98,7 @@ namespace GheGame.Core
             }
         }
 
-        /// <summary>Phân tích chuỗi 2 ký tự cạnh nối (ví dụ "WE", "WS") thành mảng Dir[2].</summary>
+        /// <summary>Parses a 2-character side string (e.g. "WE", "WS") into a Dir[2] array.</summary>
         public static Dir[] ParseSides(string sides)
         {
             if (string.IsNullOrEmpty(sides) || sides.Length != 2)

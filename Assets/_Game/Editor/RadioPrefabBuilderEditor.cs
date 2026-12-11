@@ -11,8 +11,8 @@ using UnityEngine.UI;
 namespace GheGame.Editor
 {
   /// <summary>
-  /// Công cụ Editor 1-click tạo trọn bộ Prefab UI Radio thật (RadioSlot_Item &amp; Radio_SystemUI)
-  /// với nút đĩa nhạc tròn xoay vòng và gắn thẳng vào 2 Scene Gameplay.unity &amp; MainMenu.unity.
+  /// One-click Editor builder generating real Radio UI prefabs (RadioSlot_Item &amp; Radio_SystemUI)
+  /// with a spinning vinyl-disc toggle button, attaching cleanly into Gameplay.unity &amp; MainMenu.unity.
   /// </summary>
   public static class RadioPrefabBuilderEditor
   {
@@ -64,6 +64,12 @@ namespace GheGame.Editor
       if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
         return;
 
+      BuildAllPrefabsAndAttach();
+    }
+
+    /// <summary>Non-interactive entry point (used by PortraitMigrationEditor or batch builds) to create Radio prefabs and attach to both scenes.</summary>
+    public static void BuildAllPrefabsAndAttach()
+    {
       if (!TryBuildBothPrefabs(out GameObject systemPrefabAsset))
         return;
 
@@ -78,7 +84,7 @@ namespace GheGame.Editor
 
       AssetDatabase.SaveAssets();
       AssetDatabase.Refresh();
-      Debug.Log("[RadioPrefabBuilderEditor] Hoàn tất! Đã tạo RadioSlot_Item.prefab, Radio_SystemUI.prefab và gắn vào Gameplay + MainMenu.");
+      Debug.Log("[RadioPrefabBuilderEditor] Done! Created RadioSlot_Item.prefab & Radio_SystemUI.prefab and attached to Gameplay + MainMenu.");
     }
 
     [MenuItem("Float Market/UI/Rebuild Radio Prefabs Only", priority = 11)]
@@ -88,7 +94,7 @@ namespace GheGame.Editor
       {
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log("[RadioPrefabBuilderEditor] Đã tạo/cập nhật xong 2 Prefab tại Assets/_Game/Prefabs/UI/.");
+        Debug.Log("[RadioPrefabBuilderEditor] Created/updated both Prefabs under Assets/_Game/Prefabs/UI/.");
       }
     }
 
@@ -111,7 +117,7 @@ namespace GheGame.Editor
       return systemPrefabAsset != null;
     }
 
-    // ==================== BƯỚC A: RadioSlot_Item.prefab ====================
+    // ==================== STEP A: RadioSlot_Item.prefab ====================
 
     private static GameObject BuildAndSaveSlotPrefab(UiAssets assets)
     {
@@ -164,7 +170,7 @@ namespace GheGame.Editor
       return savedPrefab;
     }
 
-    // ==================== BƯỚC B: Radio_SystemUI.prefab ====================
+    // ==================== STEP B: Radio_SystemUI.prefab ====================
 
     private static GameObject BuildAndSaveSystemPrefab(UiAssets assets, GameObject slotPrefabAsset)
     {
@@ -172,13 +178,13 @@ namespace GheGame.Editor
       StretchFull(root.GetComponent<RectTransform>());
       RadioWheelUI radioUi = root.AddComponent<RadioWheelUI>();
 
-      // --- CỤM 1: Nút Đĩa Nhạc Tròn Xoay Vòng (104x104, Top-Right) ---
+      // --- GROUP 1: Rotating Vinyl Disc Floating Button (104x104 preserving #2D2118 dark wood rim around 94x94 DiscFace) ---
       Image floatingOuter = CreateImage("Btn_RadioFloating", root.transform, assets.CircleWhite, ColorDarkWood, raycast: true);
       RectTransform floatingRt = floatingOuter.rectTransform;
       floatingRt.anchorMin = new Vector2(1f, 1f);
       floatingRt.anchorMax = new Vector2(1f, 1f);
       floatingRt.pivot = new Vector2(0.5f, 0.5f);
-      floatingRt.anchoredPosition = new Vector2(-78f, -310f);
+      floatingRt.anchoredPosition = new Vector2(-68f, -68f);
       floatingRt.sizeDelta = new Vector2(104f, 104f);
 
       AddShadow(floatingOuter.gameObject, -5f);
@@ -220,13 +226,13 @@ namespace GheGame.Editor
       Image playDot = CreateImage("PlayDot", playDotRim.transform, assets.CircleWhite, ColorGreenAccent, raycast: false);
       playDot.rectTransform.sizeDelta = new Vector2(18f, 18f);
 
-      // --- CỤM 2: Bánh xe 640x640 + Tâm 344x344 & Fixed Pool 8 Ô ---
+      // --- GROUP 2: 640x640 Wheel + 344x344 Center Hub & Fixed 8-Slot Pool ---
       Image wheelBgImg = CreateImage("Panel_RadioWheel", root.transform, assets.WheelBg, Color.white, raycast: true);
       RectTransform wheelRt = wheelBgImg.rectTransform;
       wheelRt.anchorMin = new Vector2(1f, 1f);
       wheelRt.anchorMax = new Vector2(1f, 1f);
       wheelRt.pivot = new Vector2(0.5f, 0.5f);
-      wheelRt.anchoredPosition = new Vector2(-496f, -564f);
+      wheelRt.anchoredPosition = new Vector2(-540f, -680f);
       wheelRt.sizeDelta = new Vector2(640f, 640f);
 
       CanvasGroup wheelGroup = wheelBgImg.gameObject.AddComponent<CanvasGroup>();
@@ -257,7 +263,7 @@ namespace GheGame.Editor
       txtCenterTitle.enableWordWrapping = true;
       txtCenterTitle.overflowMode = TextOverflowModes.Ellipsis;
 
-      // Nút Play/Pause 9-slice hình viên thuốc sắc nét có viền mực đều + nền Fill riêng
+      // Crisp 9-slice pill Play/Pause button with uniform ink border + separate Fill layer
       Image ppBorderImg = CreateImage("Btn_RadioPlayPause", centerHub.transform, assets.PillWhite, ColorDarkWood, raycast: true);
       ppBorderImg.type = Image.Type.Sliced;
       ppBorderImg.pixelsPerUnitMultiplier = 1.33f;
@@ -280,7 +286,7 @@ namespace GheGame.Editor
       StretchFull(txtPlayPauseLabel.rectTransform, 44f, 12f, 0f, 0f);
       txtPlayPauseLabel.overflowMode = TextOverflowModes.Ellipsis;
 
-      // Slider 9-slice Pill nằm gọn trong dây cung y=-48 (cách viền trái >= 26px) + Handle tròn 36x36
+      // 9-slice pill Slider fitted inside y=-48 chord (>= 26px from left rim) + 36x36 circular Handle
       GameObject sliderGo = CreateUiObject("Slider_WheelBgm", centerHub.transform);
       RectTransform sliderRt = sliderGo.GetComponent<RectTransform>();
       sliderRt.anchoredPosition = new Vector2(-32f, -48f);
@@ -334,7 +340,7 @@ namespace GheGame.Editor
       txtHoldHint.fontSizeMax = 19f;
       txtHoldHint.overflowMode = TextOverflowModes.Overflow;
 
-      // SlotsContainer: Sắp sẵn 8 bản thể RadioSlot_Item Prefab quanh bán kính 236px
+      // SlotsContainer: Pre-arrange 8 RadioSlot_Item Prefab instances around radius 236px
       GameObject slotsContainer = CreateUiObject("SlotsContainer", wheelRt);
       RectTransform slotsRt = slotsContainer.GetComponent<RectTransform>();
       StretchFull(slotsRt);
@@ -353,7 +359,7 @@ namespace GheGame.Editor
         sRt.anchoredPosition = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * orbitRadius;
       }
 
-      // --- CỤM 3: Panel_RadioModals (4 Hộp thoại Tre) ---
+      // --- GROUP 3: Panel_RadioModals (4 Bamboo Modals) ---
       Image modalBackdropImg = CreateImage("Panel_RadioModals", root.transform, null, new Color(0.06f, 0.04f, 0.03f, 0.65f), raycast: true);
       StretchFull(modalBackdropImg.rectTransform);
       Button modalBackdropBtn = modalBackdropImg.gameObject.AddComponent<Button>();
@@ -494,13 +500,13 @@ namespace GheGame.Editor
 
       modalBackdropImg.gameObject.SetActive(false);
 
-      // --- CỤM 4: Panel_RadioToast (Toast dự phòng cho MainMenu) ---
+      // --- GROUP 4: Panel_RadioToast (MainMenu fallback Toast placed below Top SafeArea) ---
       Image toastImg = CreateImage("Panel_RadioToast", root.transform, assets.HeaderBamboo, Color.white, raycast: false);
       toastImg.rectTransform.anchorMin = new Vector2(0.5f, 1f);
       toastImg.rectTransform.anchorMax = new Vector2(0.5f, 1f);
       toastImg.rectTransform.pivot = new Vector2(0.5f, 1f);
-      toastImg.rectTransform.anchoredPosition = new Vector2(0f, -24f);
-      toastImg.rectTransform.sizeDelta = new Vector2(740f, 94f);
+      toastImg.rectTransform.anchoredPosition = new Vector2(0f, -172f);
+      toastImg.rectTransform.sizeDelta = new Vector2(860f, 94f);
       AddShadow(toastImg.gameObject, -4f);
 
       TMP_Text txtToast = CreateTmp("Txt_Toast", toastImg.transform, assets.Font, string.Empty, 24f, FontStyles.Bold, ColorDarkWood);
@@ -509,7 +515,7 @@ namespace GheGame.Editor
       txtToast.overflowMode = TextOverflowModes.Ellipsis;
       toastImg.gameObject.SetActive(false);
 
-      // --- Nối toàn bộ tham chiếu Serialized vào RadioWheelUI ---
+      // --- Bind all Serialized references into RadioWheelUI ---
       var so = new SerializedObject(radioUi);
       so.FindProperty("floatingButton").objectReferenceValue = floatingBtn;
       so.FindProperty("floatingBtnRect").objectReferenceValue = floatingRt;
@@ -601,7 +607,7 @@ namespace GheGame.Editor
       return savedPrefab;
     }
 
-    // ==================== BƯỚC C: GẮN VÀO SCENE GAMEPLAY & MAINMENU ====================
+    // ==================== STEP C: ATTACH TO GAMEPLAY & MAINMENU SCENES ====================
 
     private static void AttachToGameplayScene(GameObject systemPrefabAsset)
     {
@@ -609,7 +615,7 @@ namespace GheGame.Editor
       GameObject hudCanvasGo = FindRootObjectByName(scene, "HUD_Canvas");
       if (hudCanvasGo == null)
       {
-        Debug.LogError("[RadioPrefabBuilderEditor] Không tìm thấy HUD_Canvas trong Gameplay.unity.");
+        Debug.LogError("[RadioPrefabBuilderEditor] HUD_Canvas not found in Gameplay.unity.");
         return;
       }
 
@@ -621,7 +627,23 @@ namespace GheGame.Editor
 
       GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(systemPrefabAsset, parentTarget);
       instance.name = "Radio_SystemUI";
-      instance.transform.SetAsLastSibling();
+      Transform victoryPanel = parentTarget.Find("Panel_Victory");
+      if (victoryPanel != null) instance.transform.SetSiblingIndex(victoryPanel.GetSiblingIndex());
+      else instance.transform.SetAsLastSibling();
+
+      Transform btnFloating = instance.transform.Find("Btn_RadioFloating");
+      if (btnFloating is RectTransform btnRt)
+      {
+        btnRt.anchoredPosition = new Vector2(-68f, -234f);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(btnRt);
+      }
+
+      Transform wheel = instance.transform.Find("Panel_RadioWheel");
+      if (wheel is RectTransform wheelRt)
+      {
+        wheelRt.anchoredPosition = new Vector2(-540f, -680f);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(wheelRt);
+      }
       EditorUtility.SetDirty(instance);
 
       GameplayHUDController hudCtrl = hudCanvasGo.GetComponent<GameplayHUDController>();
@@ -635,7 +657,7 @@ namespace GheGame.Editor
 
       EditorSceneManager.MarkSceneDirty(scene);
       bool ok = EditorSceneManager.SaveScene(scene);
-      Debug.Log($"[RadioPrefabBuilderEditor] Đã gắn Radio_SystemUI vào {GameplayScenePath} (parent={parentTarget.name}, saved={ok}).");
+      Debug.Log($"[RadioPrefabBuilderEditor] Attached Radio_SystemUI to {GameplayScenePath} (parent={parentTarget.name}, saved={ok}).");
     }
 
     private static void AttachToMainMenuScene(GameObject systemPrefabAsset)
@@ -644,31 +666,61 @@ namespace GheGame.Editor
       GameObject canvasGo = FindRootObjectByName(scene, "Canvas");
       if (canvasGo == null)
       {
-        Debug.LogError("[RadioPrefabBuilderEditor] Không tìm thấy Canvas trong MainMenu.unity.");
+        Debug.LogError("[RadioPrefabBuilderEditor] Canvas not found in MainMenu.unity.");
         return;
       }
 
+      // Remove stale instances anywhere to avoid duplicates
       RemoveExistingChildrenByName(canvasGo.transform, "Radio_SystemUI");
+      Transform mainSafeArea = canvasGo.transform.Find("SafeArea");
+      if (mainSafeArea != null) RemoveExistingChildrenByName(mainSafeArea, "Radio_SystemUI");
+      Transform existingRadioSafe = canvasGo.transform.Find("SafeArea_Radio");
+      if (existingRadioSafe != null) RemoveExistingChildrenByName(existingRadioSafe, "Radio_SystemUI");
 
-      GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(systemPrefabAsset, canvasGo.transform);
-      instance.name = "Radio_SystemUI";
-
-      // Đặt SAU Panel_LevelSelect và TRƯỚC Panel_Settings để hiện cả ở MainMenu & màn Chọn Màn (Levels)
+      // Use a dedicated SafeArea_Radio under Canvas (between Panel_LevelSelect and Panel_Settings)
+      // so the Radio button stays visible across both MainMenu and Level Select while clearing notches and staying behind Settings.
+      Transform parentTarget;
       Transform setPanel = canvasGo.transform.Find("Panel_Settings");
-      if (setPanel != null) instance.transform.SetSiblingIndex(setPanel.GetSiblingIndex());
+      if (canvasGo.transform.Find("Panel_LevelSelect") != null && setPanel != null)
+      {
+        GameObject radioSafeGo = existingRadioSafe != null ? existingRadioSafe.gameObject : new GameObject("SafeArea_Radio", typeof(RectTransform));
+        radioSafeGo.layer = _uiLayer;
+        var radioSafeRt = radioSafeGo.GetComponent<RectTransform>();
+        if (radioSafeRt.parent != canvasGo.transform) radioSafeRt.SetParent(canvasGo.transform, false);
+        StretchFull(radioSafeRt);
+
+        var fitter = radioSafeGo.GetComponent<SafeAreaFitter>() ?? radioSafeGo.AddComponent<SafeAreaFitter>();
+        fitter.SetConformAxes(false, true);
+        var fSo = new SerializedObject(fitter);
+        fSo.FindProperty("conformX").boolValue = false;
+        fSo.FindProperty("conformY").boolValue = true;
+        fSo.ApplyModifiedPropertiesWithoutUndo();
+
+        radioSafeRt.SetSiblingIndex(setPanel.GetSiblingIndex());
+        parentTarget = radioSafeRt;
+      }
+      else
+      {
+        parentTarget = mainSafeArea != null ? mainSafeArea : canvasGo.transform;
+      }
+
+      GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(systemPrefabAsset, parentTarget);
+      instance.name = "Radio_SystemUI";
+      Transform victoryPanel = parentTarget.Find("Panel_Victory");
+      if (victoryPanel != null) instance.transform.SetSiblingIndex(victoryPanel.GetSiblingIndex());
       else instance.transform.SetAsLastSibling();
 
       Transform btnFloating = instance.transform.Find("Btn_RadioFloating");
       if (btnFloating is RectTransform btnRt)
       {
-        btnRt.anchoredPosition = new Vector2(-90f, -214f);
+        btnRt.anchoredPosition = new Vector2(-74f, -200f);
         PrefabUtility.RecordPrefabInstancePropertyModifications(btnRt);
       }
 
       Transform wheel = instance.transform.Find("Panel_RadioWheel");
       if (wheel is RectTransform wheelRt)
       {
-        wheelRt.anchoredPosition = new Vector2(-496f, -476f);
+        wheelRt.anchoredPosition = new Vector2(-540f, -680f);
         PrefabUtility.RecordPrefabInstancePropertyModifications(wheelRt);
       }
       EditorUtility.SetDirty(instance);
@@ -684,10 +736,10 @@ namespace GheGame.Editor
 
       EditorSceneManager.MarkSceneDirty(scene);
       bool ok = EditorSceneManager.SaveScene(scene);
-      Debug.Log($"[RadioPrefabBuilderEditor] Đã gắn Radio_SystemUI vào {MainMenuScenePath} (saved={ok}).");
+      Debug.Log($"[RadioPrefabBuilderEditor] Attached Radio_SystemUI to {MainMenuScenePath} (saved={ok}).");
     }
 
-    // ==================== TIỆN ÍCH NẠP ASSET & UI ====================
+    // ==================== ASSET & UI UTILITIES ====================
 
     private static bool LoadAssets(out UiAssets assets)
     {
@@ -714,7 +766,7 @@ namespace GheGame.Editor
           assets.RingWhite == null || assets.PillWhite == null || assets.IconNote == null ||
           assets.IconPlus == null || assets.PopupBamboo == null || assets.HeaderBamboo == null || assets.BtnCream == null)
       {
-        Debug.LogError("[RadioPrefabBuilderEditor] Thiếu Font hoặc Sprite nguồn trong Assets/_Game/Art/. Kiểm tra lại các file vừa tạo.");
+        Debug.LogError("[RadioPrefabBuilderEditor] Missing Font or source Sprites under Assets/_Game/Art/. Verify generated assets.");
         return false;
       }
       return true;

@@ -3,10 +3,10 @@ using UnityEngine;
 namespace GheGame.Game.Gameplay
 {
   /// <summary>
-  /// Rung phản hồi xúc giác (Haptic) siêu nhẹ cho Android (API 22..34+):
-  /// - API 26+: dùng VibrationEffect.createOneShot (kiểm soát chính xác thời lượng & cường độ).
-  /// - API 22-25: dùng Vibrator.vibrate(ms).
-  /// - Có nhịp nghỉ tối thiểu để vuốt nhanh nhiều ô tạo nhịp tách êm, không bị rè motor.
+  /// Lightweight haptic feedback helper for Android (API 22..34+):
+  /// - API 26+: uses VibrationEffect.createOneShot for crisp duration and amplitude control.
+  /// - API 22-25: falls back to Vibrator.vibrate(ms).
+  /// - Applies a minimum interval throttle so fast multi-tile drags feel snappy without motor buzz.
   /// </summary>
   public static class HapticFeedback
   {
@@ -25,13 +25,13 @@ namespace GheGame.Game.Gameplay
       }
     }
 
-    /// <summary>Rung cực nhẹ (12ms) khi đặt/xóa từng ô luồng hoặc bấm nút.</summary>
+    /// <summary>Crisp light tap (12ms) on channel tile placement, erasure, or button click.</summary>
     public static void LightTap() => Vibrate(12, 55);
 
-    /// <summary>Rung vừa (22ms) khi thả Mỏ Neo hoặc ghe ghép bến thành công.</summary>
+    /// <summary>Medium tap (22ms) on Anchor placement or boat docking.</summary>
     public static void MediumTap() => Vibrate(22, 130);
 
-    /// <summary>Rung nặng cảnh báo (42ms) khi hết ngân sách hoặc va chạm / mắc cạn / đụng cầu.</summary>
+    /// <summary>Strong alert buzz (42ms) on budget limit or collision/shoal/bridge failure.</summary>
     public static void ErrorBuzz() => Vibrate(42, 210);
 
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -101,11 +101,11 @@ namespace GheGame.Game.Gameplay
         }
         catch
         {
-          // Fallback bên dưới nếu thiết bị từ chối JNI
+          // Fall back below if the device rejects JNI vibration calls
         }
       }
 
-      // Giữ tham chiếu Handheld.Vibrate() để Unity tự chèn quyền android.permission.VIBRATE khi build APK
+      // Keep a Handheld.Vibrate() reference so Unity injects android.permission.VIBRATE on APK builds
       if (!_hasVibrator && durationMs >= 40)
       {
         Handheld.Vibrate();

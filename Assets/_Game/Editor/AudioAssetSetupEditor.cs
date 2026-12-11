@@ -7,8 +7,8 @@ using UnityEngine;
 namespace GheGame.Editor
 {
   /// <summary>
-  /// Tự động chuẩn hóa AudioImporter khi kéo file vào Assets/Audio/Music (Streaming) và Assets/Audio/SFX (Preload),
-  /// đồng thời tự động gắn toàn bộ AudioClip vào Assets/_Game/Resources/AudioLibrary.asset.
+  /// Automatically configures AudioImporter settings for Assets/Audio/Music (Streaming) and Assets/Audio/SFX (Preload),
+  /// and syncs all clips into Assets/_Game/Resources/AudioLibrary.asset.
   /// </summary>
   public sealed class AudioAssetSetupEditor : AssetPostprocessor
   {

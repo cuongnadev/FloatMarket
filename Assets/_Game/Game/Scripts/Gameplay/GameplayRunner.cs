@@ -10,9 +10,9 @@ using UnityEngine;
 namespace GheGame.Game.Gameplay
 {
   /// <summary>
-  /// Chạy lõi mô phỏng GheGame.Core.Simulation với quỹ đạo nửa ô + cung tròn R=0.5 mượt mà,
-  /// nghiêng mạn ôm cua, hỗ trợ Tua nhanh 2x, cập nhật thủy triều, huy hiệu chờ Mỏ Neo
-  /// và diễn hoạt Ghe Sỉ kéo đoàn rời bến khi Thắng.
+  /// Plays back the GheGame.Core.Simulation frames with continuous half-tile + circular arc (R=0.5) interpolation,
+  /// corner banking, 2x fast-forward support, dynamic tide transitions, Anchor countdown badges,
+  /// and the Mother Boat leading all docked boats North out of port upon Victory.
   /// </summary>
   public class GameplayRunner : MonoBehaviour
   {
@@ -20,18 +20,19 @@ namespace GheGame.Game.Gameplay
     [SerializeField] private PathDrawerInput pathDrawer;
     [SerializeField] private float baseTickDuration = 0.42f;
 
-    [Header("Cảm giác lướt nước & Ôm cua (M1)")]
+    [Header("Water Glide & Banking Feel (M1)")]
     [SerializeField] private float curveBankAngle = 8.5f;
     [SerializeField] private float movePitchAngle = 2.0f;
     [SerializeField] private float waveBobAmplitude = 0.009f;
 
-    [Header("Icon cảnh báo 3D khi thua (M3 - kéo từ Art/Sprites/UI/Sliced)")]
+    [Header("3D Failure Alert Icons (M3 - Sliced UI Sprites)")]
     [SerializeField] private Sprite sprAlertCollision;
     [SerializeField] private Sprite sprAlertShoal;
     [SerializeField] private Sprite sprAlertBridge;
 
     public bool IsRunning { get; private set; }
     public bool IsFastForward { get; private set; }
+    public bool IsDeparting { get; private set; }
 
     public event Action<bool> OnRunStateChanged;
     public event Action<bool> OnFastForwardChanged;
@@ -42,6 +43,8 @@ namespace GheGame.Game.Gameplay
 
     private static readonly WaitForSeconds WaitQuarterSecond = new WaitForSeconds(0.25f);
 
+    private readonly List<Transform> _convoyBuffer = new List<Transform>(4);
+    private readonly List<Vector3> _convoyStartPosBuffer = new List<Vector3>(4);
     private Coroutine _playRoutine;
 
     private void Update()
@@ -130,6 +133,7 @@ namespace GheGame.Game.Gameplay
       }
       IsRunning = false;
       IsFastForward = false;
+      IsDeparting = false;
       AudioManager.StopTideSfx();
       GameplayVFX.CancelBoatAnimations();
       board.ResetBoatsToStart();
@@ -159,9 +163,10 @@ namespace GheGame.Game.Gameplay
 
       IsRunning = false;
       IsFastForward = false;
+      IsDeparting = false;
 
-      pathDrawer.ResetForNewLevel();
       board.BuildLevel(nextLevelId);
+      pathDrawer.ResetForNewLevel();
       pathDrawer.InputEnabled = true;
 
       OnRunStateChanged?.Invoke(false);
@@ -174,7 +179,7 @@ namespace GheGame.Game.Gameplay
       float wakeTimer = 0f;
       int totalTicks = Mathf.Max(0, result.Frames.Count - 1);
 
-      // 1. Phát liên tục theo trục thời gian globalTau (loại bỏ khựng giữa các tick)
+      // 1. Play continuously along globalTau timeline (eliminates inter-tick pauses)
       if (totalTicks > 0)
       {
         float tickDur = Mathf.Max(0.05f, baseTickDuration);
@@ -187,7 +192,7 @@ namespace GheGame.Game.Gameplay
         while (globalTau < totalTicks)
         {
           float speedMult = IsFastForward ? 2f : 1f;
-          // Chặn đỉnh Time.deltaTime khi mới bấm nút để ghe không bị giật bước đầu
+          // Clamp Time.deltaTime spikes on first frame to prevent boat lunge
           float dt = Mathf.Min(Time.deltaTime, 0.05f) * speedMult;
           globalTau = Mathf.Min(globalTau + dt / tickDur, totalTicks);
 
@@ -203,7 +208,7 @@ namespace GheGame.Game.Gameplay
             SpawnMovingBoatWakes(result.Frames[tickIdx], result.Frames[tickIdx + 1]);
           }
 
-          // Kích hoạt sự kiện Ghép bến / Neo / Con nước mỗi khi bước qua mốc tick nguyên
+          // Fire Docking / Anchor / Tide arrival events at each whole tick crossed
           int reachedTick = Mathf.FloorToInt(globalTau);
           while (completedTicks < reachedTick)
           {
@@ -223,7 +228,7 @@ namespace GheGame.Game.Gameplay
         }
       }
 
-      // 2. Xử lý kết quả Thắng / Thua
+      // 2. Handle Won / Failed outcome
       AudioManager.StopTideSfx();
       if (result.Outcome == Outcome.Won)
       {
@@ -233,7 +238,6 @@ namespace GheGame.Game.Gameplay
         OnRunFinished?.Invoke(result);
 
         yield return PlayVictoryDepartureRoutine();
-        yield return WaitQuarterSecond;
 
         _playRoutine = null;
 
@@ -287,10 +291,9 @@ namespace GheGame.Game.Gameplay
             board.SetDockSlotDocked(toFrame.Boats[b].N, true);
           }
 
-          BoatNumberBadge badge = tr.GetComponentInChildren<BoatNumberBadge>();
-          if (badge != null) badge.SetWaitCount(toFrame.Boats[b].Wait);
+          board.SetBoatWaitCount(toFrame.Boats[b].N, toFrame.Boats[b].Wait);
 
-          // Khoảnh khắc vừa thả neo (Wait nhảy lên > 0) -> thả vòng sóng vàng đồng!
+          // Emit golden water ripple right when Anchor triggers (Wait increases > 0)
           if (toFrame.Boats[b].Wait > fromFrame.Boats[b].Wait)
           {
             Vector3 pos = new Vector3(tr.position.x, -0.042f, tr.position.z);
@@ -327,29 +330,32 @@ namespace GheGame.Game.Gameplay
 
     private IEnumerator PlayVictoryDepartureRoutine()
     {
+      IsDeparting = true;
       yield return WaitQuarterSecond;
 
-      var convoy = new List<Transform>();
-      var startPos = new List<Vector3>();
+      _convoyBuffer.Clear();
+      _convoyStartPosBuffer.Clear();
 
       if (board.MotherTransform != null)
       {
-        convoy.Add(board.MotherTransform);
-        startPos.Add(board.MotherTransform.position);
+        _convoyBuffer.Add(board.MotherTransform);
+        _convoyStartPosBuffer.Add(board.MotherTransform.position);
       }
       foreach (var kv in board.BoatTransforms)
       {
         if (kv.Value != null)
         {
-          convoy.Add(kv.Value);
-          startPos.Add(kv.Value.position);
+          _convoyBuffer.Add(kv.Value);
+          _convoyStartPosBuffer.Add(kv.Value.position);
         }
       }
 
+      // Sail the convoy out along the river exit direction (North +Z in Portrait rotation)
+      Vector3 departDir = GridCoords.DirToWorldVector(Dir.E);
       float elapsed = 0f;
       float departWakeTimer = 0f;
       float departDuration = 1.4f;
-      float departDistance = 10f;
+      float departDistance = 13f;
 
       while (elapsed < departDuration)
       {
@@ -359,31 +365,32 @@ namespace GheGame.Game.Gameplay
         float t = Mathf.Clamp01(elapsed / departDuration);
         float easeIn = t * t;
 
-        for (int i = 0; i < convoy.Count; i++)
+        for (int i = 0; i < _convoyBuffer.Count; i++)
         {
-          Vector3 p = startPos[i] + Vector3.right * (departDistance * easeIn);
+          Vector3 p = _convoyStartPosBuffer[i] + departDir * (departDistance * easeIn);
           p.y = BoardBuilder3D.BoatWaterY + Mathf.Sin(elapsed * 9f) * 0.008f;
-          convoy[i].position = p;
+          _convoyBuffer[i].position = p;
         }
 
         departWakeTimer += dt;
         if (departWakeTimer >= 0.13f && t > 0.08f)
         {
           departWakeTimer = 0f;
-          for (int i = 0; i < convoy.Count; i++)
+          for (int i = 0; i < _convoyBuffer.Count; i++)
           {
-            Vector3 stern = convoy[i].position - Vector3.right * 0.42f;
+            Vector3 stern = _convoyBuffer[i].position - departDir * 0.42f;
             stern.y = -0.042f;
             GameplayVFX.SpawnWaterRipple(stern, maxScale: 0.72f, duration: 0.38f, alpha: 0.55f);
           }
         }
         yield return null;
       }
+      // Keep IsDeparting = true until LoadLevel or StopAndResetToEdit clears it behind clouds to prevent camera snap-back.
     }
 
     /// <summary>
-    /// Nội suy mượt vị trí, hướng tiếp tuyến và độ nghiêng ôm cua của từng chiếc ghe
-    /// theo mô hình nửa ô (mép vào -> cung tròn R=0.5 -> mép ra).
+    /// Smoothly interpolates boat position, tangent heading, and corner bank roll
+    /// along the half-tile model (entry edge -> circular arc R=0.5 -> exit edge).
     /// </summary>
     private void InterpolateBoats(List<Frame> frames, int tickIndex, float t)
     {
@@ -412,7 +419,7 @@ namespace GheGame.Game.Gameplay
 
         if (bfA.Pos == bfB.Pos)
         {
-          // Trường hợp 1: Ghe đang đứng yên (chờ Mỏ Neo hoặc đã Ghép bến)
+          // Case 1: Boat stationary (waiting on Anchor or already docked)
           activeCell = bfA.Pos;
           enterDir = GetEnterMoveDir(frames, tickIndex, b);
           exitDir = GetExitMoveDir(frames, tickIndex, b);
@@ -421,7 +428,7 @@ namespace GheGame.Game.Gameplay
         }
         else if (t < 0.5f)
         {
-          // Trường hợp 2a/2b: Nửa đầu tick -> rời từ tâm/giữa cung ô hiện tại ra mép cạnh chung
+          // Case 2a/2b: First half of tick -> move from current tile center/mid-arc to shared exit edge
           float s = t * 2f;
           activeCell = bfA.Pos;
           enterDir = GetEnterMoveDir(frames, tickIndex, b);
@@ -433,7 +440,7 @@ namespace GheGame.Game.Gameplay
         }
         else
         {
-          // Trường hợp 2c/2d: Nửa sau tick -> tiến từ mép cạnh chung vào giữa ô đích
+          // Case 2c/2d: Second half of tick -> advance from shared entry edge to destination tile center
           float s = (t - 0.5f) * 2f;
           activeCell = bfB.Pos;
           enterDir = DeltaToDir(bfB.Pos - bfA.Pos, bfA.Heading);
@@ -460,7 +467,7 @@ namespace GheGame.Game.Gameplay
       }
     }
 
-    /// <summary>Tìm hướng di chuyển mà ghe đã dùng để tiến vào ô tại tickIndex.</summary>
+    /// <summary>Finds the movement direction the boat used to enter its tile at tickIndex.</summary>
     private static Dir GetEnterMoveDir(List<Frame> frames, int tickIndex, int boatIdx)
     {
       for (int k = tickIndex; k >= 1; k--)
@@ -475,7 +482,7 @@ namespace GheGame.Game.Gameplay
       return frames[0].Boats[boatIdx].Heading;
     }
 
-    /// <summary>Tìm hướng di chuyển mà ghe sẽ dùng để rời khỏi ô tại tickIndex.</summary>
+    /// <summary>Finds the movement direction the boat will use to exit its tile at tickIndex.</summary>
     private static Dir GetExitMoveDir(List<Frame> frames, int tickIndex, int boatIdx)
     {
       if (tickIndex < frames.Count - 1)
@@ -500,8 +507,8 @@ namespace GheGame.Game.Gameplay
     }
 
     /// <summary>
-    /// Tính vị trí và góc xoay trên 1 ô theo tham số u ∈ [0, 1] (0 = mép vào, 0.5 = giữa ô/cung, 1 = mép ra).
-    /// Ô thẳng đi đường thẳng; ô cua 90° đi đúng cung phần tư đường tròn R = 0.5 khớp sprite luồng cong.
+    /// Computes world position and rotation on a tile for curve parameter u in [0, 1] (0 = entry edge, 0.5 = tile center, 1 = exit edge).
+    /// Straight tiles interpolate linearly; 90-degree turns follow a circular quarter-arc of radius R = 0.5 matching curved sprites.
     /// </summary>
     private void EvaluateTileCurve(
       Cell cell,
@@ -526,13 +533,13 @@ namespace GheGame.Game.Gameplay
 
       if (enterDir == exitDir || enterDir == exitDir.Opp())
       {
-        // Đoạn thẳng
+        // Straight segment
         pos = Vector3.Lerp(edgeIn, edgeOut, u);
         tangent = vIn;
       }
       else
       {
-        // Cung phần tư đường tròn R = 0.5 quanh góc trong của khúc cua
+        // Circular quarter-arc of radius R = 0.5 around the inside corner
         Vector3 corner = center - vIn * 0.5f + vOut * 0.5f;
         Vector3 r0 = edgeIn - corner;  // = -0.5 * vOut
         Vector3 r1 = edgeOut - corner; // = +0.5 * vIn
@@ -544,7 +551,7 @@ namespace GheGame.Game.Gameplay
         pos = corner + r0 * cosA + r1 * sinA;
         tangent = -r0 * sinA + r1 * cosA;
 
-        // Nghiêng mạn vào tâm cua: Cross(vIn, vOut).y < 0 là rẽ Trái (+roll), > 0 là rẽ Phải (-roll)
+        // Bank inward toward turn center: Cross(vIn, vOut).y < 0 turns left (+roll), > 0 turns right (-roll)
         float crossY = Vector3.Cross(vIn, vOut).y;
         float leanSign = crossY < 0f ? 1f : -1f;
         rollDeg = leanSign * curveBankAngle * Mathf.Sin(u * Mathf.PI) * motionWeight;
@@ -552,10 +559,10 @@ namespace GheGame.Game.Gameplay
 
       pos.y = y;
 
-      // Quy đổi tiếp tuyến (x, z) sang góc xoay Y cho prefab có mũi dọc +X
+      // Convert world XZ tangent to Y yaw for prefabs whose default bow aligns along +X
       float rotY = Mathf.Atan2(-tangent.z, tangent.x) * Mathf.Rad2Deg;
 
-      // Nhấc mũi ghe rất nhẹ khi đang lướt sóng (về 0° khi đứng yên / cập bến)
+      // Subtle bow lift while gliding over waves (returns to 0 deg when stopped or docked)
       float pitchDeg = (movePitchAngle + Mathf.Sin(wavePhase) * 0.9f) * motionWeight;
 
       rot = Quaternion.Euler(0f, rotY, 0f) * Quaternion.Euler(rollDeg, 0f, pitchDeg);

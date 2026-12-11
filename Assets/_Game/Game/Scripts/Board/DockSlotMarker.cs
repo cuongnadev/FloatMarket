@@ -5,9 +5,9 @@ using UnityEngine;
 namespace GheGame.Game.Board
 {
   /// <summary>
-  /// Vòng đánh dấu thứ tự bến ghép (1, 2, 3) đặt ngay trên mặt nước trước Ghe Sỉ (U1):
-  /// - Nhấp nhô nhẹ theo màu tương ứng của từng ghe (1 Đỏ, 2 Vàng, 3 Xanh) để người chơi nhìn là biết ngay ghe nào vào ô nào.
-  /// - Khi ghe cập bến khớp ô, vòng chuyển sang màu xanh ngọc hoàn thành và ẩn số nền dưới đáy ghe.
+  /// Ordered dock slot marker (1, 2, 3) placed on the water ahead of the Mother Boat:
+  /// - Gently pulses in each boat's signature color (1 Red, 2 Yellow, 3 Blue) for instant visual matching.
+  /// - Turns jade green upon successful docking and hides the surface number pip under the boat hull.
   /// </summary>
   public sealed class DockSlotMarker : MonoBehaviour
   {
@@ -36,7 +36,7 @@ namespace GheGame.Game.Board
       marker._orderN = orderN;
       marker._idleColor = GetOrderColor(orderN);
 
-      // 1. Khung nét đứt bo góc màu theo số ghe
+      // 1. Color-coded dashed rounded-corner frame
       var frameGo = new GameObject("Frame");
       frameGo.transform.SetParent(root.transform, false);
       frameGo.transform.localScale = Vector3.one * 0.86f;
@@ -46,7 +46,7 @@ namespace GheGame.Game.Board
       frameSr.sortingOrder = 2;
       marker._frameSr = frameSr;
 
-      // 2. Nút số tròn nằm phẳng trên mặt nước, xoay thẳng góc nhìn Camera
+      // 2. Flat surface number pip aligned horizontally with Camera yaw
       var pipGo = new GameObject("OrderPip");
       pipGo.transform.SetParent(root.transform, false);
       pipGo.transform.localPosition = new Vector3(0f, 0f, -0.0008f);
@@ -114,9 +114,9 @@ namespace GheGame.Game.Board
     {
       switch (orderN)
       {
-        case 1: return new Color(0.88f, 0.28f, 0.22f, 0.92f); // Đỏ dưa hấu
-        case 2: return new Color(0.94f, 0.68f, 0.14f, 0.92f); // Vàng nghệ khóm
-        case 3: return new Color(0.18f, 0.56f, 0.84f, 0.92f); // Xanh sông nước
+        case 1: return new Color(0.88f, 0.28f, 0.22f, 0.92f); // Watermelon red
+        case 2: return new Color(0.94f, 0.68f, 0.14f, 0.92f); // Pineapple yellow
+        case 3: return new Color(0.18f, 0.56f, 0.84f, 0.92f); // River blue
         default: return new Color(0.88f, 0.28f, 0.22f, 0.92f);
       }
     }
@@ -189,7 +189,7 @@ namespace GheGame.Game.Board
             continue;
           }
 
-          // Viền trắng sáng bên trong + viền mực #2D2118 bên ngoài cho cực nổi trên nước
+          // Bright inner white ring + outer #2D2118 ink rim for crisp contrast over water
           float darkBorder = Mathf.Clamp01((r - 0.80f) / 0.07f);
           Color c = Color.Lerp(Color.white, outlineCol, darkBorder);
           c.a = outerAlpha * 0.95f;

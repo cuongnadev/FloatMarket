@@ -13,10 +13,10 @@ namespace GheGame.Game.Localization
   }
 
   /// <summary>
-  /// Bộ tiện ích chuyển đổi ngôn ngữ trung tâm (Việt / Anh):
-  /// - Toàn bộ dữ liệu văn bản gom gọn tại ViTable &amp; EnTable.
-  /// - Cung cấp sẵn Get, Format, Apply(TMP_Text), GetLevelHint, GetFailReason.
-  /// - Tự lưu PlayerPrefs và phát sự kiện OnLanguageChanged khi đổi ngôn ngữ.
+  /// Central localization utility (Vietnamese / English):
+  /// - All localized strings live in ViTable &amp; EnTable.
+  /// - Provides Get, Format, Apply(TMP_Text), GetLevelHint, and GetFailReason.
+  /// - Persists selected language in PlayerPrefs and fires OnLanguageChanged on switch.
   /// </summary>
   public static class LocalizationUtils
   {
@@ -27,7 +27,7 @@ namespace GheGame.Game.Localization
 
     private static readonly Dictionary<string, string> ViTable = new Dictionary<string, string>
     {
-      // Main Menu & Chọn Màn
+      // Main Menu & Level Select
       [LocKey.MenuPlay] = "CHƠI NGAY",
       [LocKey.MenuLevels] = "CHỌN MÀN",
       [LocKey.LevelsTitle] = "CHỌN MÀN CHƠI",
@@ -35,7 +35,7 @@ namespace GheGame.Game.Localization
       [LocKey.CommonClose] = "Đóng",
       [LocKey.CommonCloseUpper] = "ĐÓNG",
 
-      // Cài Đặt
+      // Settings
       [LocKey.SettingsTitle] = "CÀI ĐẶT",
       [LocKey.SettingsMusic] = "Nhạc nền",
       [LocKey.SettingsSfx] = "Hiệu ứng",
@@ -45,7 +45,7 @@ namespace GheGame.Game.Localization
       [LocKey.SettingsResetConfirm] = "Chắc chắn xóa?",
       [LocKey.SettingsResetDone] = "Đã về 1-1!",
 
-      // HUD & Con Nước
+      // HUD & Tides
       [LocKey.BoardGoalBadge] = "ĐÍCH",
       [LocKey.HudHintFree] = "FREE",
       [LocKey.HudTideHigh] = "Nước Lớn ({0})",
@@ -53,12 +53,12 @@ namespace GheGame.Game.Localization
       [LocKey.HudWinDelivery] = "Hoàn thành chuyến hàng!",
       [LocKey.HudWinChapterToast] = "Chúc mừng! Bạn đã hoàn thành Chương 1!",
 
-      // Nhắc nhanh công cụ (U3)
+      // Tool Mode Tips
       [LocKey.TipModePlace] = "Chế độ Vẽ: vuốt nối luồng (kéo ngược để xóa mượt), chạm mảnh để xóa hoặc đổi chiều Ngã 3!",
       [LocKey.TipModeErase] = "Chế độ Xóa: chạm hoặc vuốt lên luồng / Mỏ Neo để thu hồi mảnh!",
       [LocKey.TipModeAnchor] = "Chế độ Mỏ Neo: chạm vào 1 ô luồng thẳng để thả Neo (hãm ghe 2 nhịp)!",
 
-      // Sổ Tay Luật Chơi 3 Tab (U3)
+      // 3-Tab Game Guide
       [LocKey.GuideTitle] = "HƯỚNG DẪN CHƠI",
       [LocKey.GuideGotIt] = "ĐÃ HIỂU!",
       [LocKey.GuideTabBasics] = "1. Cơ bản",
@@ -77,7 +77,7 @@ namespace GheGame.Game.Localization
       [LocKey.GuideHintDesc] = "Bí đường? Bấm nút Bóng đèn để hiện chuỗi chấm sáng vàng dẫn lối (3 màn đầu miễn phí, qua màn mới được thưởng thêm lượt).",
 
       [LocKey.GuideTideCycleTitle] = "Chu kỳ Nước Lớn / Nước Ròng",
-      [LocKey.GuideTideCycleDesc] = "Mỗi 2 nhịp di chuyển, mực nước tự đổi pha giữa Nước Lớn và Nước Ròng. Hãy xem đồng hồ đếm ngược góc trên-phải!",
+      [LocKey.GuideTideCycleDesc] = "Theo chu kỳ con nước (mặc định 2 nhịp Nước Lớn, 2 nhịp Nước Ròng — các màn cuối có thể lệch pha 2/6 hoặc 3/6), mực nước đổi pha tự động. Hãy xem đồng hồ đếm ngược ở thanh dưới!",
       [LocKey.GuideShoalTitle] = "Bãi Nông (Cát vàng ngầm)",
       [LocKey.GuideShoalDesc] = "Chỉ đi qua được khi NƯỚC LỚN (nước sâu che kín bãi cát). Nếu ghe đi vào lúc Nước Ròng sẽ bị mắc cạn!",
       [LocKey.GuideBridgeTitle] = "Gầm Cầu Gỗ",
@@ -88,33 +88,39 @@ namespace GheGame.Game.Localization
       [LocKey.GuideAnchorTipTitle] = "Mẹo nhường đường & Canh nước",
       [LocKey.GuideAnchorTipDesc] = "Dùng Mỏ Neo hãm ghe lại để đợi đúng pha Nước Lớn / Nước Ròng, hoặc nhường ghe số nhỏ hơn nhập làn trước tránh va chạm!",
 
-      // Bảng Chiến Thắng
+      // Chapter Victory
       [LocKey.VictoryRibbon] = "CHIẾN THẮNG!",
       [LocKey.VictoryBody] = "Bạn đã hoàn thành trọn vẹn {0}/{0} màn\nChương 1: Chợ Nổi Miền Tây!",
       [LocKey.VictoryReplay] = "Chơi lại",
       [LocKey.VictoryMenu] = "Về Menu",
 
-      // Booster Gợi Ý
+      // Hint Booster
       [LocKey.HintAlreadyDone] = "Bạn đã xếp đúng đường dẫn gợi ý rồi — bấm nút Chạy ngay nhé!",
       [LocKey.HintOutOfBoosters] = "{0} (Hết Booster đường dẫn — qua màn mới để nhận thêm!)",
       [LocKey.HintTapMore] = "{0} (Bấm thêm để mở tiếp đường dẫn!)",
       [LocKey.HintDefault] = "Gợi ý: Nối các ghe về bến Ghe Sỉ theo đúng thứ tự 1 → 2 → 3!",
 
-      // Gợi ý 12 màn
+      // 18 Chapter 1 Level Hints
       [LocKey.HintW101] = "Gợi ý: Kéo nối thẳng luồng từ ghe đến bến Ghe Sỉ!",
-      [LocKey.HintW102] = "Gợi ý: Kéo luồng uốn cong vòng qua cù lao dừa!",
-      [LocKey.HintW103] = "Gợi ý: Kéo nhánh Ghe 2 đâm vào luồng Ghe 1 để tạo Ngã 3!",
-      [LocKey.HintW104] = "Gợi ý: Ghe Đỏ (1) phải vào trước! Hãy cho Ghe Vàng (2) rẽ xuống nối đuôi Ghe Đỏ.",
-      [LocKey.HintW105] = "Gợi ý: Xếp hàng Đỏ (1) → Vàng (2) → Xanh (3) nối đuôi nhau vào 3 ô bến!",
-      [LocKey.HintW106] = "Gợi ý: Bãi nông chỉ qua được lúc NƯỚC LỚN! Hãy vòng thêm 2 ô để canh con nước.",
-      [LocKey.HintW107] = "Gợi ý: Gầm cầu chỉ chui được lúc NƯỚC RÒNG! Cho Ghe 1 vòng nhẹ rồi Ghe 2 nối đuôi qua chung.",
-      [LocKey.HintW108] = "Gợi ý: Chọn chế độ Mỏ Neo và thả lên luồng thẳng để ghe chờ 2 nhịp đợi Nước Lớn!",
-      [LocKey.HintW109] = "Gợi ý: Thả Mỏ Neo chặn trước Ghe Vàng (2) để nhường Ghe Đỏ (1) nhập làn trước!",
-      [LocKey.HintW110] = "Gợi ý: Ghe 2 đi thẳng chui cầu lúc Nước Ròng; thả Mỏ Neo cản Ghe 1 chờ Nước Lớn qua bãi nông!",
-      [LocKey.HintW111] = "Gợi ý: Thả Mỏ Neo hãm Ghe Vàng (2) để Ghe Đỏ (1) nhập làn trước, Ghe Xanh (3) nối đuôi vào cuối!",
-      [LocKey.HintW112] = "Gợi ý: Dùng 2 Mỏ Neo — Neo 1 hãm Ghe Vàng (2) đợi Ghe Đỏ (1) vượt bãi nông, Neo 2 hãm Ghe Xanh (3) chui cầu Nước Ròng!",
+      [LocKey.HintW102] = "Gợi ý: Kéo luồng lượn chữ S vòng qua hai cù lao dừa!",
+      [LocKey.HintW103] = "Gợi ý: Kéo nhánh Ghe 2 đâm lên nhập vào luồng Ghe 1 để tạo Ngã 3!",
+      [LocKey.HintW104] = "Gợi ý: Ghe Đỏ (1) từ trên đi thẳng qua; hãy cho Ghe Vàng (2) vòng xuống phía dưới để nối đuôi!",
+      [LocKey.HintW105] = "Gợi ý: Ghe Đỏ đi thẳng, Ghe Vàng nhập từ trên, còn Ghe Xanh (3) vòng qua cù lao dưới nối đuôi cuối!",
+      [LocKey.HintW106] = "Gợi ý: Bãi nông chỉ qua được lúc NƯỚC LỚN! Hãy vòng thêm 2 ô bên dưới để canh con nước.",
+      [LocKey.HintW107] = "Gợi ý: Gầm cầu chỉ chui được lúc NƯỚC RÒNG! Cho Ghe 1 vòng nhẹ 2 ô rồi Ghe 2 nối đuôi qua chung nhịp Ròng.",
+      [LocKey.HintW108] = "Gợi ý: Chọn chế độ Mỏ Neo và thả lên ô luồng thẳng trước bãi nông để đợi Nước Lớn!",
+      [LocKey.HintW109] = "Gợi ý: Thả Mỏ Neo trước Ghe Vàng (2) để nhường Ghe Đỏ (1) nhập Ngã 3 cố định trước!",
+      [LocKey.HintW110] = "Gợi ý: Ghe Đỏ (1) đi vòng vượt bãi nông dọc; Ghe Vàng (2) chui cầu Nước Ròng rồi thả Mỏ Neo nhường đường!",
+      [LocKey.HintW111] = "Gợi ý: Dùng cả 2 Mỏ Neo ở hai nhánh trước khi hợp lưu để cả hai ghe vượt Bãi Nông lúc Lớn và Cầu lúc Ròng!",
+      [LocKey.HintW112] = "Gợi ý: Dùng 2 Mỏ Neo cho Ghe Đỏ & Ghe Vàng, còn Ghe Xanh (3) đi vòng qua cù lao dưới đợi nhịp cầu Ròng kế tiếp!",
+      [LocKey.HintW113] = "Gợi ý: Ghe Đỏ (1) từ trên đi xuống cần 1 Mỏ Neo để qua cầu Nước Ròng; Ghe Vàng (2) lội ngược sang trái rồi vòng lên nối đuôi!",
+      [LocKey.HintW114] = "Gợi ý: Cả Ghe Đỏ (1) và Ghe Xanh (3) dùng CHUNG 1 Mỏ Neo! Ghe Vàng (2) vòng đường trên xen giữa vượt bãi nông.",
+      [LocKey.HintW115] = "Gợi ý: Con nước lệch pha (2 Lớn / 4 Ròng)! Dùng 2 Mỏ Neo cùng vòng cua phía dưới để Ghe 2 đón nhịp Lớn thứ hai.",
+      [LocKey.HintW116] = "Gợi ý: Đặt 2 Mỏ Neo cho Ghe 1 và Ghe 2; Ghe 3 vòng cua qua cù lao dưới cùng vượt cầu dọc và bãi nông nối đuôi!",
+      [LocKey.HintW117] = "Gợi ý: Ghe Xanh (3) vòng qua góc cua dưới nhập trước Bãi Nông sau Ghe Đỏ (1); Ghe Vàng (2) thả Neo trên góc phải để vào giữa!",
+      [LocKey.HintW118] = "Gợi ý: Con nước 3/6! Đặt đủ 3 Mỏ Neo trên 3 nhánh, cho Ghe 2 vòng trên qua cầu dọc và Ghe 3 vòng dưới về hợp lưu!",
 
-      // Lý do thua
+      // Fail Reasons
       [LocKey.FailBrokenChannel] = "Đứt luồng nước!",
       [LocKey.FailWrongSide] = "Ghe đi ngược chiều bến!",
       [LocKey.FailRanAground] = "Ghe mắc cạn ở bãi nông!",
@@ -124,7 +130,7 @@ namespace GheGame.Game.Localization
       [LocKey.FailTimeout] = "Ghe đi vòng quá lâu!",
       [LocKey.FailDefault] = "Thử lại nhé!",
 
-      // Radio Nhạc Nền Kiểu GTA
+      // GTA-style Background Radio Wheel
       [LocKey.RadioTrack1] = "Chợ Sớm Miền Tây",
       [LocKey.RadioTrack2] = "Gió Sông Hậu",
       [LocKey.RadioTrack3] = "Chợ Nổi Rộn Ràng",
@@ -220,7 +226,7 @@ namespace GheGame.Game.Localization
       [LocKey.GuideHintDesc] = "Stuck? Tap the Lightbulb to reveal glowing golden dotted path hints (FREE on the first 3 levels; earn +1 for each new level cleared!).",
 
       [LocKey.GuideTideCycleTitle] = "High & Low Tide Cycle",
-      [LocKey.GuideTideCycleDesc] = "Every 2 boat moves, the river switches between High Tide and Low Tide. Watch the countdown badge at top-right!",
+      [LocKey.GuideTideCycleDesc] = "The river alternates periodically between High Tide and Low Tide (usually every 2 ticks, or asymmetric cycles 2/6 and 3/6 in later stages). Watch the tide badge on the bottom bar!",
       [LocKey.GuideShoalTitle] = "Sand Shoal",
       [LocKey.GuideShoalDesc] = "Boats can ONLY cross a shoal during HIGH TIDE (deep water covers the sand). Crossing on Low Tide causes boats to run aground!",
       [LocKey.GuideBridgeTitle] = "Low Wooden Bridge",
@@ -243,19 +249,25 @@ namespace GheGame.Game.Localization
       [LocKey.HintTapMore] = "{0} (Tap again to reveal more!)",
       [LocKey.HintDefault] = "Hint: Guide all boats to the Mother Boat in order 1 → 2 → 3!",
 
-      // 12 Level Hints
+      // 18 Chapter 1 Level Hints
       [LocKey.HintW101] = "Hint: Drag a straight channel from the boat to the Mother Boat!",
-      [LocKey.HintW102] = "Hint: Curve the waterway around the palm island!",
-      [LocKey.HintW103] = "Hint: Merge Boat 2's lane into Boat 1's channel to form a T-junction!",
-      [LocKey.HintW104] = "Hint: Red Boat (1) must dock first! Route Yellow Boat (2) down behind Red Boat.",
-      [LocKey.HintW105] = "Hint: Line up Red (1) → Yellow (2) → Blue (3) into the 3 dock slots!",
-      [LocKey.HintW106] = "Hint: Shoals need HIGH TIDE! Loop 2 extra tiles to time the tide.",
-      [LocKey.HintW107] = "Hint: Bridges need LOW TIDE! Detour Boat 1 slightly so Boat 2 follows right behind.",
-      [LocKey.HintW108] = "Hint: Select Anchor mode and drop it on a straight lane to pause 2 ticks for High Tide!",
-      [LocKey.HintW109] = "Hint: Drop an Anchor ahead of Yellow Boat (2) so Red Boat (1) merges first!",
-      [LocKey.HintW110] = "Hint: Let Boat 2 pass the bridge on Low Tide; Anchor Boat 1 to cross the shoal on High Tide!",
-      [LocKey.HintW111] = "Hint: Anchor Yellow Boat (2) so Red (1) leads, then merge Blue (3) right behind!",
-      [LocKey.HintW112] = "Hint: Use 2 Anchors — delay Yellow (2) behind Red (1) over the shoal, and delay Blue (3) under the Low Tide bridge!",
+      [LocKey.HintW102] = "Hint: Weave an S-curve waterway around both palm islands!",
+      [LocKey.HintW103] = "Hint: Merge Boat 2's lane up into Boat 1's trunk to form a T-junction!",
+      [LocKey.HintW104] = "Hint: Red Boat (1) takes the fast route from the north; loop Yellow Boat (2) south to follow behind!",
+      [LocKey.HintW105] = "Hint: Lead with Red (1), merge Yellow (2) from north, and loop Blue (3) around the southern island!",
+      [LocKey.HintW106] = "Hint: Shoals need HIGH TIDE! Loop 2 extra tiles south to catch the High Tide window.",
+      [LocKey.HintW107] = "Hint: Bridges need LOW TIDE! Loop Boat 1 by 2 tiles so both boats share the Low Tide window!",
+      [LocKey.HintW108] = "Hint: Select Anchor mode and drop it before the shoal to wait 2 ticks for High Tide!",
+      [LocKey.HintW109] = "Hint: Drop an Anchor ahead of Yellow Boat (2) so Red Boat (1) clears the fixed merge first!",
+      [LocKey.HintW110] = "Hint: Route Red (1) over the vertical shoal; pass Yellow (2) under the Low Tide bridge, then Anchor before merging!",
+      [LocKey.HintW111] = "Hint: Drop both Anchors on the two approach branches so both boats hit the shoal High and bridge Low!",
+      [LocKey.HintW112] = "Hint: Anchor Red (1) and Yellow (2), then loop Blue (3) around the southern palm to catch the next Low Tide under the bridge!",
+      [LocKey.HintW113] = "Hint: Anchor Red (1) from the north to clear the Low Tide bridge; sail Yellow (2) west and curve around behind Red!",
+      [LocKey.HintW114] = "Hint: Both Red (1) and Blue (3) share ONE Anchor! Route Yellow (2) through the northern detour to cross between them.",
+      [LocKey.HintW115] = "Hint: Asymmetric 2/6 tide! Use both Anchors and the lower bend so Boat 2 catches the second High Tide window.",
+      [LocKey.HintW116] = "Hint: Anchor Boat 1 and Boat 2, then loop Boat 3 around the south corner to follow through the vertical bridge and shoal!",
+      [LocKey.HintW117] = "Hint: Loop Blue (3) via the bottom fixed curve behind Red (1), and Anchor Yellow (2) on the top branch to merge cleanly!",
+      [LocKey.HintW118] = "Hint: 3/6 Tide Finale! Place all 3 Anchors on the 3 branches, routing Boat 2 north and Boat 3 south to merge before the final shoal!",
 
       // Fail Reasons
       [LocKey.FailBrokenChannel] = "Broken waterway!",
@@ -335,7 +347,7 @@ namespace GheGame.Game.Localization
       Current = IsEnglish ? GameLanguage.Vi : GameLanguage.En;
     }
 
-    /// <summary>Tra chuỗi theo key; tự fallback sang Tiếng Việt rồi về key nếu thiếu.</summary>
+    /// <summary>Looks up a localized string by key; falls back to Vietnamese, then raw key if missing.</summary>
     public static string Get(string key)
     {
       if (string.IsNullOrEmpty(key)) return string.Empty;
@@ -346,7 +358,7 @@ namespace GheGame.Game.Localization
       return key;
     }
 
-    /// <summary>Tra chuỗi có tham số format {0}, {1}... an toàn.</summary>
+    /// <summary>Safely looks up and formats a localized string with format arguments {0}, {1}, ...</summary>
     public static string Format(string key, params object[] args)
     {
       string template = Get(key);
@@ -361,19 +373,19 @@ namespace GheGame.Game.Localization
       }
     }
 
-    /// <summary>Gán nhanh chuỗi bản địa hóa cho TMP_Text (tự kiểm tra null).</summary>
+    /// <summary>Null-safe helper to assign a localized string to a TMP_Text.</summary>
     public static void Apply(TMP_Text target, string key)
     {
       if (target != null) target.text = Get(key);
     }
 
-    /// <summary>Gán nhanh chuỗi có format cho TMP_Text (tự kiểm tra null).</summary>
+    /// <summary>Null-safe helper to format and assign a localized string to a TMP_Text.</summary>
     public static void ApplyFormat(TMP_Text target, string key, params object[] args)
     {
       if (target != null) target.text = Format(key, args);
     }
 
-    /// <summary>Tra nhanh gợi ý theo mã màn (ví dụ "w1-01" -> "hint.w1-01").</summary>
+    /// <summary>Looks up a level-specific gameplay hint by level ID (e.g. "w1-01" -> "hint.w1-01").</summary>
     public static string GetLevelHint(string levelId)
     {
       if (!string.IsNullOrEmpty(levelId))
@@ -386,7 +398,7 @@ namespace GheGame.Game.Localization
       return Get(LocKey.HintDefault);
     }
 
-    /// <summary>Chuyển trực tiếp enum GheGame.Core.FailReason sang thông báo bản địa hóa.</summary>
+    /// <summary>Maps a GheGame.Core.FailReason enum directly to its localized message.</summary>
     public static string GetFailReason(FailReason reason)
     {
       switch (reason)

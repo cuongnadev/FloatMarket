@@ -10,16 +10,17 @@ using UnityEngine.EventSystems;
 namespace GheGame.Game.Gameplay
 {
   /// <summary>
-  /// Hệ thống vẽ luồng &amp; thả Mỏ Neo mượt mà kiểu LinkedIn Zip trên nền GheGame.Core.PathBoardEngine:
-  /// - Kéo ngược dọc đường vẽ tự động rút ngắn nhiều ô liên tiếp (không kẹt sau 1 ô, không đẻ Ngã 3 nhầm).
-  /// - Nội suy BFS né đảo cát Bank, Ghe Sỉ Mother và đi đúng chiều Cầu / Kênh cố định.
-  /// - Tự động uốn đầu mút khớp vào bến cố định khi thả tay ngay cạnh cửa bến.
-  /// - Vòng sáng đầu mút + mũi tên chỉ hướng kéo trực quan và đệm biên ô (Hysteresis) chống rung mép.
-  /// - Undo / Redo gọn theo từng nét vẽ (Per-Stroke) &amp; âm thanh tăng/giảm cao độ theo chiều kéo.
+  /// Smooth LinkedIn Zip-style waterway &amp; Anchor input controller backed by GheGame.Core.PathBoardEngine:
+  /// - Backtracking smoothly retracts consecutive cells without stalling after 1 tile or spawning wrong 3-way merges.
+  /// - BFS interpolation avoids Bank islands, Mother Boat, and perpendicularly oriented bridges/fixed lanes.
+  /// - Auto-curves tips cleanly into open dock entries upon release next to fixed channels.
+  /// - Glowing active tip ring + directional arrow and cell-border hysteresis to prevent edge jitter.
+  /// - Clean per-stroke Undo/Redo and pitch-stepped audio feedback.
   /// </summary>
   public class PathDrawerInput : MonoBehaviour
   {
     [SerializeField] private BoardBuilder3D board;
+    [SerializeField] private PortraitCameraController cameraController;
 
     public bool InputEnabled { get; set; } = true;
     public EditToolMode CurrentMode => _engine.CurrentMode;
@@ -54,7 +55,7 @@ namespace GheGame.Game.Gameplay
     private Cell _lastCell;
     private Dir? _lastHeading;
 
-    // Con trỏ khung sáng báo ô dưới tay / chuột & vòng đầu mút đang kéo
+    // Highlight tile frame under pointer and active stroke tip ring
     private static Sprite _cursorSprite;
     private static Sprite _headSprite;
     private GameObject _cursorObj;
@@ -64,19 +65,42 @@ namespace GheGame.Game.Gameplay
     private SpriteRenderer _headSr;
     private Camera _mainCam;
 
-    public int MaxTotalBudget => _engine.MaxTotalBudget;
-    public int TotalUsed => _engine.TotalUsed;
-    public int TotalRemaining => _engine.TotalRemaining;
-    public int MaxAnchorBudget => _engine.MaxAnchorBudget;
-    public int AnchorsUsed => _engine.AnchorsUsed;
-    public int AnchorsRemaining => _engine.AnchorsRemaining;
-    public bool CanUndo => _engine.CanUndo;
-    public bool CanRedo => _engine.CanRedo;
+    public int MaxTotalBudget { get { SyncBoardIfNeeded(); return _engine.MaxTotalBudget; } }
+    public int TotalUsed { get { SyncBoardIfNeeded(); return _engine.TotalUsed; } }
+    public int TotalRemaining { get { SyncBoardIfNeeded(); return _engine.TotalRemaining; } }
+    public int MaxAnchorBudget { get { SyncBoardIfNeeded(); return _engine.MaxAnchorBudget; } }
+    public int AnchorsUsed { get { SyncBoardIfNeeded(); return _engine.AnchorsUsed; } }
+    public int AnchorsRemaining { get { SyncBoardIfNeeded(); return _engine.AnchorsRemaining; } }
+    public bool CanUndo { get { SyncBoardIfNeeded(); return _engine.CanUndo; } }
+    public bool CanRedo { get { SyncBoardIfNeeded(); return _engine.CanRedo; } }
 
     private void Awake()
     {
+      if (cameraController == null && board != null)
+      {
+        cameraController = board.GetComponent<PortraitCameraController>();
+      }
       CreateCursorHighlight();
       CreateHeadMarker();
+    }
+
+    private void Start()
+    {
+      SyncBoardIfNeeded();
+    }
+
+    public void CancelActiveStroke()
+    {
+      HideHeadMarker();
+      if (_isDragging || _hasLastCell)
+      {
+        _isDragging = false;
+        _hasLastCell = false;
+        _lastHeading = null;
+        _strokePlaceCombo = 0;
+        _strokeRetractCombo = 0;
+        _engine.EndStroke();
+      }
     }
 
     private void OnDisable()
@@ -98,7 +122,7 @@ namespace GheGame.Game.Gameplay
       }
     }
 
-    private void SyncBoardIfNeeded()
+    public void SyncBoardIfNeeded()
     {
       if (board != null && !ReferenceEquals(_engine.CurrentLevel, board.CurrentLevel))
       {
@@ -112,9 +136,19 @@ namespace GheGame.Game.Gameplay
       if (!InputEnabled || CloudTransition.IsTransitioning || GameGuideController.IsOpen || RadioWheelUI.IsModalOpen || board == null || board.CurrentLevel == null)
       {
         HideCursor();
-        HideHeadMarker();
-        _isDragging = false;
-        _hasLastCell = false;
+        CancelActiveStroke();
+        return;
+      }
+
+      if (cameraController == null && board != null)
+      {
+        cameraController = board.GetComponent<PortraitCameraController>();
+      }
+
+      if (Input.touchCount >= 2 || (cameraController != null && (cameraController.IsGestureActive || cameraController.IsPanModeActive)))
+      {
+        HideCursor();
+        CancelActiveStroke();
         return;
       }
 
@@ -129,41 +163,50 @@ namespace GheGame.Game.Gameplay
         if (IsPointerOverUI())
           return;
 
-        if (TryRaycastWorld(out Vector3 hitWorld, out Cell cell) && board.CurrentLevel.InBounds(cell))
+        if (!TryRaycastWorld(out Vector3 hitWorld, out Cell cell) || !board.CurrentLevel.InBounds(cell))
         {
-          if (!rightDown && CurrentMode == EditToolMode.Anchor)
+          return;
+        }
+
+        if (!rightDown && CurrentMode == EditToolMode.Anchor)
+        {
+          ApplyEditDiff(_engine.ToggleAnchorAt(cell));
+          return;
+        }
+
+        bool eraseStroke = rightDown || CurrentMode == EditToolMode.Erase;
+        if (!eraseStroke && !_engine.IsWalkableDrawCell(cell) && cameraController != null && cameraController.IsZoomedIn)
+        {
+          // While zoomed in, starting a drag on sand/off-river prioritizes camera panning over drawing
+          return;
+        }
+
+        _isDragging = true;
+        _strokeIsErase = eraseStroke;
+        _movedDuringDrag = false;
+        _strokePlaceCombo = 0;
+        _strokeRetractCombo = 0;
+        _lastHeading = null;
+
+        if (_strokeIsErase || _engine.IsWalkableDrawCell(cell))
+        {
+          _hasLastCell = true;
+          _lastCell = cell;
+          _engine.BeginStroke(cell, _strokeIsErase);
+
+          if (_strokeIsErase)
           {
-            ApplyEditDiff(_engine.ToggleAnchorAt(cell));
-            return;
-          }
-
-          _isDragging = true;
-          _strokeIsErase = rightDown || CurrentMode == EditToolMode.Erase;
-          _movedDuringDrag = false;
-          _strokePlaceCombo = 0;
-          _strokeRetractCombo = 0;
-          _lastHeading = null;
-
-          if (_strokeIsErase || _engine.IsWalkableDrawCell(cell))
-          {
-            _hasLastCell = true;
-            _lastCell = cell;
-            _engine.BeginStroke(cell, _strokeIsErase);
-
-            if (_strokeIsErase)
-            {
-              ApplyEditDiff(_engine.EraseAt(cell, partOfActiveStroke: true));
-            }
-            else
-            {
-              UpdateHeadMarker(hitWorld);
-            }
+            ApplyEditDiff(_engine.EraseAt(cell, partOfActiveStroke: true));
           }
           else
           {
-            // Chạm mép cát xung quanh sông: chờ lướt vào ô nước hợp lệ đầu tiên để bắt đầu nét mượt
-            _hasLastCell = false;
+            UpdateHeadMarker(hitWorld);
           }
+        }
+        else
+        {
+          // Touched river bank edge: wait until pointer slides onto the first valid water cell to begin stroke
+          _hasLastCell = false;
         }
       }
       else if (_isDragging && (Input.GetMouseButton(0) || Input.GetMouseButton(1)))
@@ -245,7 +288,7 @@ namespace GheGame.Game.Gameplay
       }
     }
 
-    // ==================== ÁP DỤNG THAY ĐỔI VISUAL, VFX & AUDIO ====================
+    // ==================== VISUAL, VFX & AUDIO DIFF APPLICATION ====================
 
     private void ApplyEditDiff(PathEditDiff diff)
     {
@@ -346,7 +389,7 @@ namespace GheGame.Game.Gameplay
       }
     }
 
-    // ==================== CON TRỎ & ĐẦU MÚT ĐANG KÉO ====================
+    // ==================== CURSOR & ACTIVE STROKE TIP MARKERS ====================
 
     private void CreateCursorHighlight()
     {
@@ -402,7 +445,7 @@ namespace GheGame.Game.Gameplay
         _headObj.transform.position = Vector3.Lerp(_headObj.transform.position, cellCenter, Mathf.Clamp01(Time.deltaTime * 34f));
       }
 
-      float rotY = _lastHeading.HasValue ? GridCoords.DirToRotationY(_lastHeading.Value) : 0f;
+      float rotY = _lastHeading.HasValue ? GridCoords.DirToRotationY(_lastHeading.Value) : GridCoords.WorldRotationOffsetY;
       Vector2 delta = new Vector2(hitWorld.x - cellCenter.x, hitWorld.z - cellCenter.z);
       if (delta.sqrMagnitude > 0.018f)
       {
@@ -484,7 +527,7 @@ namespace GheGame.Game.Gameplay
         return false;
       }
 
-      // Chế độ Đặt luồng: hiện sáng trên ô nước trống và sáng nhẹ trên mũi Ghe / đầu kênh cố định để gợi ý bắt đầu kéo
+      // Place mode: highlight empty cells and subtly highlight boat bows / open fixed channels as drag hints
       if (tile.Kind == TileKind.Empty)
       {
         bool canModify = _engine.TryGetPlacedPiece(cell, out _) || TotalRemaining > 0;
@@ -510,8 +553,9 @@ namespace GheGame.Game.Gameplay
         return false;
       }
 
-      float dx = Mathf.Abs(hitWorld.x - _lastCell.X);
-      float dz = Mathf.Abs(-hitWorld.z - _lastCell.Y);
+      Vector3 lastCenter = GridCoords.CellToWorld(_lastCell, hitWorld.y);
+      float dx = Mathf.Abs(hitWorld.x - lastCenter.x);
+      float dz = Mathf.Abs(hitWorld.z - lastCenter.z);
       if (dx <= DragCellHysteresisHalfWidth && dz <= DragCellHysteresisHalfWidth)
       {
         resolvedCell = _lastCell;
@@ -577,7 +621,7 @@ namespace GheGame.Game.Gameplay
           float ringAlpha = Mathf.Clamp01(1f - Mathf.Abs(r - 0.50f) / 0.09f);
           float fillAlpha = Mathf.Clamp01((0.46f - r) / 0.10f) * 0.22f;
 
-          // Mũi nhọn chỉ hướng sang +X (ở ngoài vòng tròn, r ~ 0.66..0.90)
+          // Forward-pointing chevron along +X (outside ring at r ~ 0.66..0.90)
           float ax = nx - 0.72f;
           float chev = Mathf.Abs(ax + Mathf.Abs(ny) * 0.75f - 0.08f);
           float arrowMask = (nx > 0.54f && Mathf.Abs(ny) < 0.28f) ? Mathf.Clamp01(1f - chev / 0.085f) : 0f;
@@ -592,7 +636,7 @@ namespace GheGame.Game.Gameplay
       return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
     }
 
-    // ==================== API PUBLIC CHO RUNNER / HUD / HINT ====================
+    // ==================== PUBLIC API FOR RUNNER / HUD / HINT ====================
 
     public void RemoveAnchor(Cell cell, bool recordUndo = true)
     {
@@ -655,10 +699,10 @@ namespace GheGame.Game.Gameplay
       return _engine.BuildPlacement();
     }
 
-    /// <summary>Kiểm tra người chơi đã đặt đúng mảnh luồng khớp với mảnh đáp án gợi ý chưa.</summary>
+    /// <summary>Checks whether the player placed a channel matching the target hint piece.</summary>
     public bool MatchesSolutionPiece(PlacedPiece target) => _engine.MatchesSolutionPiece(target);
 
-    /// <summary>Kiểm tra người chơi đã thả Mỏ Neo tại ô cell chưa.</summary>
+    /// <summary>Checks whether the player placed an Anchor at the specified cell.</summary>
     public bool HasAnchorAt(Cell cell) => _engine.HasAnchorAt(cell);
 
     private void ClearViewObjectsOnly()

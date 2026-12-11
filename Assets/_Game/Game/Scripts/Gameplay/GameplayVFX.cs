@@ -5,15 +5,17 @@ using UnityEngine;
 namespace GheGame.Game.Gameplay
 {
   /// <summary>
-  /// Quản lý các hiệu ứng phản hồi (Game Feel / Juice) trong màn chơi:
-  /// - Pop đàn hồi khi đặt/xoay mảnh luồng hoặc thả Mỏ Neo 3D (tự giữ đúng baseScale)
-  /// - Vòng sóng nước loang ra khi đặt luồng &amp; vệt sóng sau đuôi ghe chạy
-  /// - Nhún "cạch" + tóe sao vàng khi ghe ghép bến thành công
-  /// - Rung Camera nhẹ + lắc ghe + vòng đỏ &amp; icon cảnh báo 3D nảy nổi khi thua
+  /// Manages tactile visual feedback (Game Feel / Juice) during gameplay:
+  /// - Elastic pop when placing/rotating channel tiles or dropping 3D Anchors (preserving baseScale)
+  /// - Expanding water ripples on channel edits and trailing boat wakes
+  /// - Dock squish-and-pop + golden star burst on successful boat docking
+  /// - Light camera shake, boat wobble, red warning ripple, and floating 3D alert icon on failure
   /// </summary>
   public sealed class GameplayVFX : MonoBehaviour
   {
     private static GameplayVFX _instance;
+
+    public static bool IsShakingCamera => _instance != null && _instance._isShakingCam;
 
     private static GameplayVFX Instance
     {
@@ -71,14 +73,14 @@ namespace GheGame.Game.Gameplay
       Instance.StartCoroutine(Instance.PopTrackRoutine(target));
     }
 
-    /// <summary>Thu gọn nhẹ và hủy object mảnh luồng khi người chơi kéo ngược rút ngắn hoặc xóa.</summary>
+    /// <summary>Shrinks and destroys a channel tile smoothly when the player backtracks or erases.</summary>
     public static void ShrinkAndDestroyTrack(GameObject target)
     {
       if (target == null) return;
       Instance.StartCoroutine(Instance.ShrinkDestroyRoutine(target));
     }
 
-    /// <summary>Hiệu ứng thả Mỏ Neo 3D rơi từ trên cao xuống mặt sông -> chạm nước bung sóng + nén nảy!</summary>
+    /// <summary>Drops a 3D Anchor from above onto the river surface, triggering water ripple and bounce.</summary>
     public static void DropAnchor(Transform target, Vector3 waterRipplePos)
     {
       if (target == null) return;
@@ -175,13 +177,13 @@ namespace GheGame.Game.Gameplay
       sr.sprite = icon;
       sr.sortingOrder = 35;
 
-      // Chuẩn hóa kích thước hiển thị ~0.72 world unit bất kể độ phân giải pixel gốc của Sprite
+      // Normalize alert icon display width to ~0.72 world units regardless of source pixel resolution
       float spriteMaxDim = Mathf.Max(0.1f, Mathf.Max(icon.bounds.size.x, icon.bounds.size.y));
       float targetScale = 0.72f / spriteMaxDim;
 
       _activeAlertPopups.Add(go);
 
-      // Pha 1: Bật nảy đàn hồi (0.24s)
+      // Phase 1: Elastic bounce pop-in (0.24s)
       float popDuration = 0.24f;
       float elapsed = 0f;
       while (elapsed < popDuration)
@@ -197,7 +199,7 @@ namespace GheGame.Game.Gameplay
         yield return null;
       }
 
-      // Pha 2: Nhấp nhô nhẹ gây chú ý (1.6s)
+      // Phase 2: Gentle attention bobbing hold (1.6s)
       float holdDuration = 1.6f;
       elapsed = 0f;
       while (elapsed < holdDuration)
@@ -213,7 +215,7 @@ namespace GheGame.Game.Gameplay
         yield return null;
       }
 
-      // Pha 3: Thu gọn & mờ dần êm ái (0.28s)
+      // Phase 3: Smooth shrink & fade out (0.28s)
       float fadeDuration = 0.28f;
       elapsed = 0f;
       while (elapsed < fadeDuration)

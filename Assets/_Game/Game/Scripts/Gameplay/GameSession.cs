@@ -5,8 +5,8 @@ using UnityEngine;
 namespace GheGame.Game.Gameplay
 {
   /// <summary>
-  /// Tự động quét toàn bộ file JSON màn chơi trong Resources/Levels/,
-  /// sắp xếp tự nhiên theo (World, Level) và lưu tiến trình mở khóa / Booster / sao hoàn thành bằng PlayerPrefs.
+  /// Automatically scans all level JSON files in Resources/Levels/,
+  /// sorts naturally by (World, Level), and persists unlock progress, hint boosters, and stars via PlayerPrefs.
   /// </summary>
   public static class GameSession
   {
@@ -33,7 +33,7 @@ namespace GheGame.Game.Gameplay
     public static string CurrentLevelId => LevelIds[CurrentLevelIndex];
     public static bool HasNextLevel => CurrentLevelIndex + 1 < TotalLevels;
 
-    /// <summary>Số màn đã mở khóa (tối thiểu là 1 — luôn mở sẵn màn đầu tiên).</summary>
+    /// <summary>Number of unlocked levels (minimum 1 — the first level is always unlocked).</summary>
     public static int UnlockedCount
     {
       get => Mathf.Clamp(PlayerPrefs.GetInt(PrefKeyUnlocked, 1), 1, TotalLevels);
@@ -45,7 +45,7 @@ namespace GheGame.Game.Gameplay
       }
     }
 
-    /// <summary>Số lượt Booster Gợi ý đường đi còn lại (lưu PlayerPrefs).</summary>
+    /// <summary>Remaining Hint Path Booster charges (persisted in PlayerPrefs).</summary>
     public static int HintBoosters
     {
       get => Mathf.Max(0, PlayerPrefs.GetInt(PrefKeyHintCount, DefaultHintBoosters));
@@ -73,7 +73,7 @@ namespace GheGame.Game.Gameplay
       TextAsset[] assets = Resources.LoadAll<TextAsset>("Levels");
       if (assets == null || assets.Length == 0)
       {
-        GameLog.Error("[GameSession] Không tìm thấy file JSON nào trong Resources/Levels/!");
+        GameLog.Error("[GameSession] No JSON level files found in Resources/Levels/!");
         _levelIds = new[] { "w1-01" };
         return;
       }
@@ -118,7 +118,7 @@ namespace GheGame.Game.Gameplay
       return PlayerPrefs.GetInt(PrefKeyClearedPrefix + levelId, 0) == 1;
     }
 
-    /// <summary>Xóa tiến trình mở khóa, đưa game về lại màn 1-1 và cấp lại 5 Booster.</summary>
+    /// <summary>Resets all unlock progress back to 1-1 and grants 5 initial Hint Boosters.</summary>
     public static void ResetProgress()
     {
       string[] ids = LevelIds;
@@ -145,7 +145,7 @@ namespace GheGame.Game.Gameplay
       return true;
     }
 
-    /// <summary>Đổi "w1-01" -> "1-1", "w1-10" -> "1-10" để dùng chung cho cả MainMenu &amp; HUD.</summary>
+    /// <summary>Formats "w1-01" -> "1-1", "w1-10" -> "1-10" for both MainMenu and Gameplay HUD.</summary>
     public static string FormatLabel(string rawId)
     {
       if (TryParseWorldAndLevel(rawId, out int w, out int n))

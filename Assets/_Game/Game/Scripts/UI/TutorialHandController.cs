@@ -8,12 +8,12 @@ using UnityEngine.UI;
 namespace GheGame.Game.UI
 {
   /// <summary>
-  /// Bàn tay hướng dẫn tương tác trực quan (M5) dùng sprite tutorial_hand.png cho các màn làm quen:
-  /// - w1-01: Làm mẫu vuốt thẳng (1,1 -> 4,1), nối xong tự chuyển sang chỉ nhấp nút Chạy!
-  /// - w1-02: Làm mẫu vuốt bẻ cua 90° vòng qua cù lao dừa.
-  /// - w1-03: Làm mẫu vuốt nhánh Ghe 2 lên tạo Ngã 3 hợp lưu tại (2,1).
-  /// - w1-08: Chỉ bấm nút chế độ Mỏ Neo -> rồi chỉ đúng ô (2,2) để thả Neo!
-  /// Tự ẩn ngay khi người chơi chạm màn hình / đang chạy ghe / chuyển mây, tuyệt đối không chặn chạm tay.
+  /// Interactive visual tutorial hand (M5) using tutorial_hand.png for onboarding levels:
+  /// - w1-01: Demonstrates straight swipe (1,1 -> 4,1), then points at the Play button!
+  /// - w1-02: Demonstrates an S-curve swipe around palm islands.
+  /// - w1-03: Demonstrates merging Boat 2's lane up into Boat 1 at (3,1).
+  /// - w1-08: Points to Anchor mode button -> then taps (2,2) to drop the Anchor!
+  /// Automatically hides whenever the player touches the screen, boats sail, or clouds transition; never blocks touch input.
   /// </summary>
   public class TutorialHandController : MonoBehaviour
   {
@@ -25,17 +25,17 @@ namespace GheGame.Game.UI
       TapCell
     }
 
-    [Header("Liên kết hệ thống Gameplay")]
+    [Header("Gameplay System References")]
     [SerializeField] private BoardBuilder3D board;
     [SerializeField] private PathDrawerInput pathDrawer;
     [SerializeField] private GameplayRunner runner;
 
-    [Header("UI Canvas & Các nút cần chỉ dẫn")]
+    [Header("UI Canvas & Target Buttons")]
     [SerializeField] private Canvas hudCanvas;
     [SerializeField] private RectTransform btnPlayStopRect;
     [SerializeField] private RectTransform btnModeAnchorRect;
 
-    [Header("Sprite bàn tay (kéo tutorial_hand từ Art/Sprites/UI/Sliced)")]
+    [Header("Hand Sprite (assign tutorial_hand from Art/Sprites/UI/Sliced)")]
     [SerializeField] private Sprite handSprite;
     [SerializeField] private float handSize = 118f;
     [SerializeField] private float idleDelayBeforeShow = 0.85f;
@@ -96,7 +96,7 @@ namespace GheGame.Game.UI
         return;
       }
 
-      // Ẩn ngay khi đang chạy mô phỏng, đang chuyển mây, hoặc người chơi đang chạm/kéo
+      // Hide immediately during simulation, cloud transition, or active touch/drag
       bool userTouching = Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.touchCount > 0;
       if ((runner != null && runner.IsRunning) || CloudTransition.IsTransitioning || GameGuideController.IsOpen || RadioWheelUI.IsModalOpen || userTouching)
       {
@@ -144,7 +144,7 @@ namespace GheGame.Game.UI
 
     private void HandleBoardOrModeChanged()
     {
-      // Sau khi người chơi vừa vẽ xong, chờ nhẹ hơn 1 chút trước khi đổi sang gợi ý bước tiếp (như chỉ nút Play ở 1-1)
+      // Wait briefly right after the player finishes drawing before pointing to the next step (e.g. Play on 1-1)
       _idleTimer = 0.25f;
       StopHandImmediate();
     }
@@ -155,7 +155,7 @@ namespace GheGame.Game.UI
       StopHandImmediate();
     }
 
-    /// <summary>Xác định kịch bản bàn tay phù hợp cho các màn làm quen đầu tiên.</summary>
+    /// <summary>Selects the appropriate tutorial hand gesture sequence for onboarding levels.</summary>
     private void ResolveTutorialStep(
       out TutorialStepKind kind,
       out Cell[] cells,
@@ -171,7 +171,7 @@ namespace GheGame.Game.UI
 
       if (id == "w1-01")
       {
-        // Bước 1: Vuốt thẳng 4 ô -> Bước 2: Chỉ nút Play
+        // Step 1: Drag 4 straight tiles -> Step 2: Tap Play button
         if (pathDrawer.TotalUsed < 4)
         {
           kind = TutorialStepKind.DragCells;
@@ -189,14 +189,14 @@ namespace GheGame.Game.UI
 
       if (id == "w1-02")
       {
-        // Chỉ làm mẫu 1 nét vuốt cua khi bàn đang trống (bắt đầu vẽ là tắt gọn)
+        // Show one S-curve drag demo when the board is empty (hides as soon as player starts drawing)
         if (pathDrawer.TotalUsed == 0)
         {
           kind = TutorialStepKind.DragCells;
           cells = new[]
           {
-            new Cell(1, 4), new Cell(2, 4), new Cell(3, 4), new Cell(4, 4),
-            new Cell(4, 3), new Cell(4, 2), new Cell(4, 1)
+            new Cell(1, 1), new Cell(2, 1), new Cell(2, 2), new Cell(2, 3),
+            new Cell(3, 3), new Cell(4, 3), new Cell(4, 2), new Cell(4, 1), new Cell(5, 1)
           };
           signature = "w1-02_curve";
         }
@@ -205,13 +205,13 @@ namespace GheGame.Game.UI
 
       if (id == "w1-03")
       {
-        // Làm mẫu kéo nhánh Ghe 2 đâm lên tạo Ngã 3 tại (2,1) khi bàn đang trống
+        // Demo dragging Boat 2's branch up to merge into Boat 1 at (3,1) when board is empty
         if (pathDrawer.TotalUsed == 0)
         {
           kind = TutorialStepKind.DragCells;
           cells = new[]
           {
-            new Cell(1, 4), new Cell(2, 4), new Cell(2, 3), new Cell(2, 2), new Cell(2, 1)
+            new Cell(1, 4), new Cell(2, 4), new Cell(3, 4), new Cell(3, 3), new Cell(3, 2), new Cell(3, 1)
           };
           signature = "w1-03_merge";
         }
@@ -220,7 +220,7 @@ namespace GheGame.Game.UI
 
       if (id == "w1-08")
       {
-        // Hướng dẫn Mỏ Neo: nối thẳng 2 ô -> chọn chế độ Mỏ Neo -> thả lên (2,2)
+        // Anchor tutorial: drag first 2 straight tiles -> select Anchor mode -> tap (2,2)
         if (pathDrawer.TotalUsed < 2)
         {
           kind = TutorialStepKind.DragCells;
@@ -245,7 +245,7 @@ namespace GheGame.Game.UI
       }
     }
 
-    // ==================== VÒNG LẶP DIỄN HOẠT BÀN TAY ====================
+    // ==================== TUTORIAL HAND ANIMATION LOOP ====================
 
     private IEnumerator RunStepLoop(TutorialStepKind kind, Cell[] cells, RectTransform targetUi)
     {
@@ -284,7 +284,7 @@ namespace GheGame.Game.UI
       _handRect.localScale = Vector3.one * 1.06f;
       _handRect.localRotation = Quaternion.Euler(0f, 0f, 8f);
 
-      // 1. Hiện rõ và hạ ngón tay chạm xuống ô đầu tiên
+      // 1. Fade in and lower fingertip onto the starting tile
       float fadeIn = 0.22f;
       float t = 0f;
       while (t < fadeIn)
@@ -298,11 +298,11 @@ namespace GheGame.Game.UI
         yield return null;
       }
 
-      // Bung vòng sóng chạm tại điểm bắt đầu kéo
+      // Emit touch ripple at drag start cell
       StartCoroutine(PulseTouchRingRoutine(startScreen));
       yield return new WaitForSecondsRealtime(0.14f);
 
-      // 2. Lướt mượt qua từng ô dọc theo chuỗi đường đi
+      // 2. Glide smoothly across each cell along the guided path
       float secPerSegment = cells.Length <= 4 ? 0.34f : 0.24f;
       for (int i = 0; i < cells.Length - 1; i++)
       {
@@ -318,7 +318,7 @@ namespace GheGame.Game.UI
         }
       }
 
-      // 3. Dừng nhẹ tại điểm đích rồi nhấc tay mờ dần
+      // 3. Pause briefly at the endpoint, lift finger, and fade out
       Vector3 endScreen = CellToScreen(cells[cells.Length - 1]);
       _handRect.position = endScreen;
       yield return new WaitForSecondsRealtime(0.18f);
@@ -345,7 +345,7 @@ namespace GheGame.Game.UI
       _handRect.localScale = Vector3.one * 1.05f;
       _handRect.localRotation = Quaternion.Euler(0f, 0f, 8f);
 
-      // Hiện rõ bàn tay
+      // Fade hand in
       float fadeIn = 0.18f;
       float t = 0f;
       while (t < fadeIn)
@@ -357,7 +357,7 @@ namespace GheGame.Game.UI
         yield return null;
       }
 
-      // Nhún bấm 2 nhịp (Tap - Tap)
+      // Double pulse (Tap - Tap)
       for (int tap = 0; tap < 2; tap++)
       {
         float pressDur = 0.16f;
@@ -390,7 +390,7 @@ namespace GheGame.Game.UI
         }
       }
 
-      // Mờ đi nghỉ ngắn
+      // Fade out and rest briefly
       float fadeOut = 0.20f;
       t = 0f;
       while (t < fadeOut)
@@ -453,7 +453,7 @@ namespace GheGame.Game.UI
     {
       Transform parent = hudCanvas != null ? hudCanvas.transform : transform;
 
-      // 1. Vòng sóng vàng khi ngón tay chạm xuống
+      // 1. Golden ripple spawned on finger touchdown
       if (_ringSprite == null) _ringSprite = CreateRingUiSprite(96);
       var ringGo = new GameObject("Tutorial_TouchRing");
       ringGo.transform.SetParent(parent, false);
@@ -464,7 +464,7 @@ namespace GheGame.Game.UI
       _ringRect.sizeDelta = new Vector2(72f, 72f);
       ringGo.SetActive(false);
 
-      // 2. Bàn tay hướng dẫn (Pivot đúng đầu ngón trỏ (0.35, 0.93) của tutorial_hand.png)
+      // 2. Hand pointer graphic (pivot aligned cleanly to index fingertip (0.35, 0.93) on tutorial_hand.png)
       var handGo = new GameObject("Tutorial_HandPointer");
       handGo.transform.SetParent(parent, false);
       _handImg = handGo.AddComponent<Image>();

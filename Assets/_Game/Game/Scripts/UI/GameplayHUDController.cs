@@ -13,49 +13,49 @@ using UnityEngine.UI;
 namespace GheGame.Game.UI
 {
   /// <summary>
-  /// Điều khiển toàn bộ 4 góc UI HUD theo phong cách Railbound (Event-Driven, không dùng Update),
-  /// hỗ trợ bọc khung nút gỗ nổi bật (U2), vòng sáng chế độ vẽ, Undo/Redo, Booster Gợi ý,
-  /// nút Sổ tay Luật chơi (U2/U3), Đồng hồ Con Nước, Bảng Chiến Thắng Chương 1 &amp; Đa ngôn ngữ.
+  /// Manages all 4 HUD corners in Railbound style (event-driven, zero per-frame Update polling),
+  /// including wooden slot button backing, active tool halo, Undo/Redo, Hint Booster,
+  /// 3-Tab Guide toggle, Tide countdown badge, and Chapter 1 Victory Screen with Localization support.
   /// </summary>
   public class GameplayHUDController : MonoBehaviour
   {
-    [Header("Hệ thống Gameplay")]
+    [Header("Gameplay Systems")]
     [SerializeField] private BoardBuilder3D board;
     [SerializeField] private PathDrawerInput pathDrawer;
     [SerializeField] private GameplayRunner runner;
     [SerializeField] private HintGhostController hintController;
 
-    [Header("Nền khung nút HUD vẽ tay (U2 - kéo btn_hud_slot vào đây)")]
+    [Header("Hand-Painted HUD Button Backing (assign btn_hud_slot)")]
     [SerializeField] private Sprite sprHudButtonSlot;
 
-    [Header("Góc Trên-Trái")]
+    [Header("Top-Left Group")]
     [SerializeField] private Button btnHome;
     [SerializeField] private Button btnReset;
     [SerializeField] private Button btnUndo;
     [SerializeField] private Button btnRedo;
 
-    [Header("Góc Trên-Phải")]
+    [Header("Top-Right Group")]
     [SerializeField] private TMP_Text txtLevelId;
     [SerializeField] private Button btnHint;
     [SerializeField] private TMP_Text txtHintBadge;
     [SerializeField] private Button btnGuide;
 
-    [Header("Đồng Hồ Con Nước (Tự hiện ở màn có Cầu/Bãi nông)")]
+    [Header("Tide Gauge (Auto-shown on Bridge/Shoal levels)")]
     [SerializeField] private GameObject panelTideGauge;
     [SerializeField] private TMP_Text txtTide;
 
-    [Header("Góc Dưới-Trái (Budget & Đặt/Xóa)")]
+    [Header("Bottom-Left Group (Budget & Place/Erase Modes)")]
     [SerializeField] private GameObject panelBudgetBar;
     [SerializeField] private TMP_Text txtBudgetCount;
     [SerializeField] private Button btnModePlace;
     [SerializeField] private Button btnModeErase;
 
-    [Header("Thanh Mỏ Neo (Tự hiện ở màn có Anchor > 0)")]
+    [Header("Anchor Bar (Auto-shown when Anchor budget > 0)")]
     [SerializeField] private GameObject panelAnchorBar;
     [SerializeField] private TMP_Text txtAnchorCount;
     [SerializeField] private Button btnModeAnchor;
 
-    [Header("Góc Dưới-Phải (Chạy/Dừng & Tua 2x)")]
+    [Header("Bottom-Right Group (Play/Stop & 2x Fast Forward)")]
     [SerializeField] private Button btnPlayStop;
     [SerializeField] private Image imgPlayStop;
     [SerializeField] private Sprite sprGoCompass;
@@ -63,19 +63,24 @@ namespace GheGame.Game.UI
     [SerializeField] private Button btnFastForward;
     [SerializeField] private Image imgFastForward;
 
-    [Header("Thanh Thông Báo (Giữa-Trên)")]
+    [Header("Status Toast Banner (Top-Center)")]
     [SerializeField] private GameObject panelStatusToast;
     [SerializeField] private TMP_Text txtStatus;
     [SerializeField] private float defaultToastDuration = 2.5f;
-    [SerializeField] private float maxToastTextWidth = 700f;
+    [SerializeField] private float maxToastTextWidth = 740f;
 
-    [Header("Đài Radio Nổi (Prefab gắn trong SafeArea)")]
+    [Header("Portrait Camera Controls (Phase 7)")]
+    [SerializeField] private PortraitCameraController cameraController;
+    [SerializeField] private Button btnResetCamera;
+    [SerializeField] private Button btnPanCamera;
+
+    [Header("Floating Radio Wheel (Canvas SafeArea Prefab)")]
     [SerializeField] private RadioWheelUI radioWheel;
 
-    [Header("Cấu hình Scene")]
+    [Header("Scene Configuration")]
     [SerializeField] private string mainMenuSceneName = "MainMenu";
 
-    [Header("Bảng Chiến Thắng (Victory)")]
+    [Header("Victory Popup")]
     [SerializeField] private GameObject panelVictory;
     [SerializeField] private RectTransform boxVictory;
     [SerializeField] private Image[] victoryStars;
@@ -121,6 +126,11 @@ namespace GheGame.Game.UI
 
     private Coroutine _tidePopRoutine;
     private bool? _lastTideHigh;
+    private bool _isToastAnimating;
+    private int _lastVictoryScreenW;
+    private int _lastVictoryScreenH;
+    private static Sprite _resetCameraIconSprite;
+    private static Sprite _panCameraIconSprite;
 
     private void Awake()
     {
@@ -140,6 +150,11 @@ namespace GheGame.Game.UI
 
       if (btnVictoryReplay != null) btnVictoryReplay.onClick.AddListener(OnVictoryReplayClicked);
       if (btnVictoryMenu != null) btnVictoryMenu.onClick.AddListener(OnHomeClicked);
+      if (btnResetCamera != null) btnResetCamera.onClick.AddListener(OnResetCameraClicked);
+      if (btnPanCamera != null) btnPanCamera.onClick.AddListener(OnPanCameraClicked);
+
+      if (cameraController == null && board != null)
+        cameraController = board.GetComponent<PortraitCameraController>();
 
       EnsurePunch(btnHome);
       EnsurePunch(btnReset);
@@ -154,8 +169,10 @@ namespace GheGame.Game.UI
       EnsurePunch(btnFastForward);
       EnsurePunch(btnVictoryReplay);
       EnsurePunch(btnVictoryMenu);
+      EnsurePunch(btnResetCamera);
+      EnsurePunch(btnPanCamera);
 
-      // Bọc nền kem gỗ viền nâu đậm cho các nút công cụ để tách bật khỏi nền cát & tán dừa (U2)
+      // Wrap tool buttons in dark-ink cream wood slots for crisp contrast over sand and foliage (U2)
       DecorateHudButton(btnHome, iconScale: 0.56f, iconOffsetY: 5f);
       DecorateHudButton(btnReset, iconScale: 0.56f, iconOffsetY: 5f);
       DecorateHudButton(btnUndo, iconScale: 0.56f, iconOffsetY: 5f);
@@ -163,13 +180,21 @@ namespace GheGame.Game.UI
       DecorateHudButton(btnHint, iconScale: 0.58f, iconOffsetY: 6f);
       DecorateHudButton(btnGuide, iconScale: 0.60f, iconOffsetY: 5f);
       DecorateHudButton(btnFastForward, iconScale: 0.60f, iconOffsetY: 5f);
+      DecorateResetCameraButton();
+      DecoratePanCameraButton();
 
-      // Tạo vòng nền nổi bật phía sau công cụ đang chọn trong thanh Budget / Anchor
+      if (btnResetCamera != null)
+      {
+        btnResetCamera.gameObject.SetActive(cameraController != null && cameraController.IsModifiedFromOverview);
+      }
+      RefreshPanCameraButton();
+
+      // Create highlight ring behind whichever edit mode is active on the Budget / Anchor bars
       CreateModeHalo(btnModePlace, new Color(0.16f, 0.72f, 0.45f, 1f));
       CreateModeHalo(btnModeErase, new Color(0.88f, 0.32f, 0.25f, 1f));
       CreateModeHalo(btnModeAnchor, new Color(0.95f, 0.68f, 0.16f, 1f));
 
-      // Bóng đổ nhẹ cho các thanh HUD chính & La bàn Play
+      // Add subtle drop shadows beneath main HUD bars and Play compass button
       EnsureDropShadow(panelBudgetBar, -6f);
       EnsureDropShadow(panelAnchorBar, -6f);
       EnsureDropShadow(panelTideGauge, -5f);
@@ -206,7 +231,7 @@ namespace GheGame.Game.UI
 
       if (panelVictory != null) panelVictory.SetActive(false);
 
-      // Nối Toast của HUD cho Prefab RadioWheelUI đặt sẵn trong SafeArea
+      // Bind HUD Toast callback to the SafeArea RadioWheelUI prefab instance
       if (radioWheel == null) radioWheel = GetComponentInChildren<RadioWheelUI>(true);
       if (radioWheel != null) radioWheel.SetToastCallback(ShowStatus);
     }
@@ -229,6 +254,13 @@ namespace GheGame.Game.UI
         runner.OnChapterCompleted += ShowChapterVictoryPopup;
       }
       if (hintController != null) hintController.OnHintStateChanged += RefreshHintBadge;
+      if (cameraController != null)
+      {
+        cameraController.OnCameraViewModified += HandleCameraViewModified;
+        cameraController.OnPanModeChanged += HandlePanModeChanged;
+        HandleCameraViewModified(cameraController.IsModifiedFromOverview);
+        RefreshPanCameraButton();
+      }
       LocalizationUtils.OnLanguageChanged += RefreshLocalizedLabels;
     }
 
@@ -250,7 +282,21 @@ namespace GheGame.Game.UI
         runner.OnChapterCompleted -= ShowChapterVictoryPopup;
       }
       if (hintController != null) hintController.OnHintStateChanged -= RefreshHintBadge;
+      if (cameraController != null)
+      {
+        cameraController.OnCameraViewModified -= HandleCameraViewModified;
+        cameraController.OnPanModeChanged -= HandlePanModeChanged;
+      }
       LocalizationUtils.OnLanguageChanged -= RefreshLocalizedLabels;
+    }
+
+    private void LateUpdate()
+    {
+      if (panelVictory != null && panelVictory.activeSelf &&
+          (Screen.width != _lastVictoryScreenW || Screen.height != _lastVictoryScreenH))
+      {
+        FitVictoryBox();
+      }
     }
 
     private IEnumerator Start()
@@ -261,6 +307,7 @@ namespace GheGame.Game.UI
 
     public void RefreshAll()
     {
+      pathDrawer?.SyncBoardIfNeeded();
       if (txtLevelId != null && board != null && board.CurrentLevel != null)
       {
         txtLevelId.text = GameSession.FormatLabel(board.CurrentLevel.Id);
@@ -415,7 +462,10 @@ namespace GheGame.Game.UI
     {
       if (panelBudgetBar != null) panelBudgetBar.SetActive(!isRunning);
 
-      bool showAnchor = !isRunning && pathDrawer != null && pathDrawer.MaxAnchorBudget > 0;
+      pathDrawer?.SyncBoardIfNeeded();
+      bool hasAnchorBudget = (pathDrawer != null && pathDrawer.MaxAnchorBudget > 0)
+        || (board != null && board.CurrentLevel != null && board.CurrentLevel.Budget != null && board.CurrentLevel.Budget.Anchor > 0);
+      bool showAnchor = !isRunning && hasAnchorBudget;
       if (panelAnchorBar != null) panelAnchorBar.SetActive(showAnchor);
 
       if (btnFastForward != null) btnFastForward.gameObject.SetActive(isRunning);
@@ -497,13 +547,14 @@ namespace GheGame.Game.UI
         return;
       }
 
-      // Dự phòng trước khi gắn Popup Sổ tay Luật chơi ở Giai đoạn U3
+      // Fallback message before attaching the 3-Tab Guide popup (U3)
       string currentId = board != null && board.CurrentLevel != null ? board.CurrentLevel.Id : "w1-01";
       ShowStatus(LocalizationUtils.GetLevelHint(currentId), 3.6f);
     }
 
     private void OnModeButtonClicked(EditToolMode mode)
     {
+      cameraController?.SetPanMode(false);
       if (pathDrawer == null) return;
       pathDrawer.SetMode(mode);
 
@@ -530,7 +581,22 @@ namespace GheGame.Game.UI
       AudioManager.SetMusicDucked(true);
       panelVictory.SetActive(true);
       ApplyVictoryLocalization();
+      FitVictoryBox();
       StartCoroutine(PlayChapterVictoryRoutine());
+    }
+
+    private void FitVictoryBox()
+    {
+      _lastVictoryScreenW = Screen.width;
+      _lastVictoryScreenH = Screen.height;
+      if (boxVictory == null || panelVictory == null) return;
+      if (panelVictory.transform is RectTransform pRt && pRt.rect.width > 1f && pRt.rect.height > 1f)
+      {
+        float baseW = Mathf.Max(200f, boxVictory.sizeDelta.x);
+        float baseH = Mathf.Max(200f, boxVictory.sizeDelta.y);
+        float fit = Mathf.Clamp(Mathf.Min((pRt.rect.width - 60f) / baseW, (pRt.rect.height - 140f) / baseH), 0.60f, 1.05f);
+        boxVictory.localScale = Vector3.one * fit;
+      }
     }
 
     private void ApplyVictoryLocalization()
@@ -614,6 +680,11 @@ namespace GheGame.Game.UI
         _toastRoutine = null;
       }
 
+      if (!_isToastAnimating && _toastRect != null)
+      {
+        _toastBasePos = _toastRect.anchoredPosition;
+      }
+
       panelStatusToast.SetActive(true);
 
       if (txtStatus != null)
@@ -624,9 +695,9 @@ namespace GheGame.Game.UI
         {
           float safeWidth = _toastRect != null && _toastRect.parent is RectTransform safeRt && safeRt.rect.width > 100f
             ? safeRt.rect.width
-            : 1920f;
-          // Chừa vùng an toàn cho Btn_Guide/Hint/LevelId (-520px bên phải) và padding khung tre
-          float responsiveMax = Mathf.Clamp(safeWidth - 1120f, 340f, maxToastTextWidth);
+            : 1080f;
+          // Portrait: Toast sits directly under Top HUD and spans SafeArea width minus side margins
+          float responsiveMax = Mathf.Clamp(safeWidth - 280f, 440f, maxToastTextWidth);
           Vector2 naturalSize = txtStatus.GetPreferredValues(message);
           _toastTextLayout.preferredWidth = naturalSize.x > responsiveMax ? responsiveMax : -1f;
         }
@@ -647,6 +718,7 @@ namespace GheGame.Game.UI
 
     private IEnumerator ToastLifecycleRoutine(float holdDuration)
     {
+      _isToastAnimating = true;
       float inTime = 0.20f;
       float elapsed = 0f;
       Vector2 hiddenPos = _toastBasePos + new Vector2(0f, 28f);
@@ -667,6 +739,7 @@ namespace GheGame.Game.UI
 
       if (holdDuration <= 0f)
       {
+        _isToastAnimating = false;
         _toastRoutine = null;
         yield break;
       }
@@ -691,6 +764,7 @@ namespace GheGame.Game.UI
       panelStatusToast.SetActive(false);
       if (_toastRect != null) _toastRect.anchoredPosition = _toastBasePos;
       if (_toastGroup != null) _toastGroup.alpha = 1f;
+      _isToastAnimating = false;
       _toastRoutine = null;
     }
 
@@ -701,6 +775,7 @@ namespace GheGame.Game.UI
         StopCoroutine(_toastRoutine);
         _toastRoutine = null;
       }
+      _isToastAnimating = false;
       if (_toastRect != null) _toastRect.anchoredPosition = _toastBasePos;
       if (_toastGroup != null) _toastGroup.alpha = 1f;
       if (panelStatusToast != null) panelStatusToast.SetActive(false);
@@ -755,7 +830,7 @@ namespace GheGame.Game.UI
       _budgetShakeRoutine = null;
     }
 
-    // ==================== TRANG TRÍ Ô NÚT & VÒNG NỀN NỔI BẬT (U2) ====================
+    // ==================== HUD BUTTON SLOT & ACTIVE HALO DECORATION (U2) ====================
 
     private void DecorateHudButton(Button btn, float iconScale, float iconOffsetY)
     {
@@ -765,7 +840,7 @@ namespace GheGame.Game.UI
       Sprite originalSprite = btn.image.sprite;
       if (originalSprite == null) return;
 
-      // Chuyển sprite icon gốc sang node con nằm trên nền gỗ (đặt trước Badge nếu có)
+      // Move the original icon sprite to a child node drawn above the wooden slot (and before Badge if present)
       var iconGo = new GameObject("Icon_Auto");
       iconGo.transform.SetParent(btn.transform, false);
       iconGo.transform.SetAsFirstSibling();
@@ -919,6 +994,150 @@ namespace GheGame.Game.UI
       {
         btn.gameObject.AddComponent<UIButtonPunch>();
       }
+    }
+
+    private void HandleCameraViewModified(bool modified)
+    {
+      if (btnResetCamera != null)
+      {
+        btnResetCamera.gameObject.SetActive(modified);
+      }
+      RefreshPanCameraButton();
+    }
+
+    private void HandlePanModeChanged(bool active)
+    {
+      RefreshPanCameraButton();
+    }
+
+    private void OnResetCameraClicked()
+    {
+      AudioManager.PlayButtonClick();
+      HapticFeedback.LightTap();
+      cameraController?.ResetToOverview();
+    }
+
+    private void OnPanCameraClicked()
+    {
+      if (cameraController == null) return;
+      AudioManager.PlayButtonClick();
+      HapticFeedback.LightTap();
+      cameraController.TogglePanMode();
+    }
+
+    private void RefreshPanCameraButton()
+    {
+      if (btnPanCamera == null) return;
+      bool show = cameraController != null && (cameraController.IsZoomedIn || cameraController.IsPanModeActive);
+      btnPanCamera.gameObject.SetActive(show);
+
+      bool active = cameraController != null && cameraController.IsPanModeActive;
+      if (_slotFrames.TryGetValue(btnPanCamera, out Image frame) && frame != null)
+      {
+        frame.color = active ? ColorFastSlotActive : ColorSlotEnabled;
+      }
+
+      float targetScale = active ? 1.08f : 1.0f;
+      if (btnPanCamera.TryGetComponent(out UIButtonPunch punch))
+        punch.SetBaseScale(targetScale);
+      else
+        btnPanCamera.transform.localScale = Vector3.one * targetScale;
+    }
+
+    private void DecorateResetCameraButton()
+    {
+      if (btnResetCamera == null || btnResetCamera.image == null) return;
+      if (btnResetCamera.image.sprite == null)
+      {
+        if (_resetCameraIconSprite == null) _resetCameraIconSprite = CreateResetCameraIconSprite(64);
+        btnResetCamera.image.sprite = _resetCameraIconSprite;
+      }
+      DecorateHudButton(btnResetCamera, iconScale: 0.62f, iconOffsetY: 4f);
+    }
+
+    private void DecoratePanCameraButton()
+    {
+      if (btnPanCamera == null || btnPanCamera.image == null) return;
+      if (btnPanCamera.image.sprite == null)
+      {
+        if (_panCameraIconSprite == null) _panCameraIconSprite = CreatePanCameraIconSprite(64);
+        btnPanCamera.image.sprite = _panCameraIconSprite;
+      }
+      DecorateHudButton(btnPanCamera, iconScale: 0.64f, iconOffsetY: 4f);
+    }
+
+    private static Sprite CreatePanCameraIconSprite(int size)
+    {
+      var tex = new Texture2D(size, size, TextureFormat.RGBA32, mipChain: false)
+      {
+        wrapMode = TextureWrapMode.Clamp,
+        filterMode = FilterMode.Bilinear
+      };
+
+      Color ink = ColorTextNormal; // #2D2118
+      var pixels = new Color32[size * size];
+
+      for (int y = 0; y < size; y++)
+      {
+        float ny = (y / (float)(size - 1)) * 2f - 1f;
+        float ay = Mathf.Abs(ny);
+        for (int x = 0; x < size; x++)
+        {
+          float nx = (x / (float)(size - 1)) * 2f - 1f;
+          float ax = Mathf.Abs(nx);
+
+          // 4-way pan arrows (+ cross shafts and 4 outward arrowheads)
+          float crossH = (ay < 0.11f && ax < 0.70f) ? 1f : 0f;
+          float crossV = (ax < 0.11f && ay < 0.70f) ? 1f : 0f;
+          float arrowLR = (ax > 0.48f && ax < 0.82f && ay < (0.82f - ax) * 0.95f) ? 1f : 0f;
+          float arrowUD = (ay > 0.48f && ay < 0.82f && ax < (0.82f - ay) * 0.95f) ? 1f : 0f;
+
+          float alpha = Mathf.Clamp01(Mathf.Max(Mathf.Max(crossH, crossV), Mathf.Max(arrowLR, arrowUD)));
+          Color c = ink;
+          c.a = alpha;
+          pixels[y * size + x] = c;
+        }
+      }
+
+      tex.SetPixels32(pixels);
+      tex.Apply();
+      return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+    }
+
+    private static Sprite CreateResetCameraIconSprite(int size)
+    {
+      var tex = new Texture2D(size, size, TextureFormat.RGBA32, mipChain: false)
+      {
+        wrapMode = TextureWrapMode.Clamp,
+        filterMode = FilterMode.Bilinear
+      };
+
+      Color ink = ColorTextNormal; // #2D2118
+      var pixels = new Color32[size * size];
+
+      for (int y = 0; y < size; y++)
+      {
+        float ny = (y / (float)(size - 1)) * 2f - 1f;
+        float ay = Mathf.Abs(ny);
+        for (int x = 0; x < size; x++)
+        {
+          float nx = (x / (float)(size - 1)) * 2f - 1f;
+          float ax = Mathf.Abs(nx);
+
+          // 4 overview corner brackets + center focus dot
+          float cornerBand = (ax > 0.34f && ay > 0.34f && ax < 0.78f && ay < 0.78f &&
+            (Mathf.Abs(ax - 0.68f) < 0.09f || Mathf.Abs(ay - 0.68f) < 0.09f)) ? 1f : 0f;
+          float centerDot = Mathf.Clamp01((0.20f - Mathf.Sqrt(nx * nx + ny * ny)) / 0.06f);
+          float alpha = Mathf.Clamp01(Mathf.Max(cornerBand, centerDot));
+          Color c = ink;
+          c.a = alpha;
+          pixels[y * size + x] = c;
+        }
+      }
+
+      tex.SetPixels32(pixels);
+      tex.Apply();
+      return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
     }
   }
 }

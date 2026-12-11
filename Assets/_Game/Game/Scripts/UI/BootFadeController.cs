@@ -11,10 +11,10 @@ namespace GheGame.Game.UI
     public sealed class BootFadeController : MonoBehaviour
     {
         [Header("Scene References")]
-        [Tooltip("Kéo GameObject BootOverlay (hoặc Canvas chứa BootOverlay) vào đây.")]
+        [Tooltip("Assign the BootOverlay GameObject (or its parent Canvas).")]
         [SerializeField] private GameObject bootOverlay;
 
-        [Tooltip("Kéo component CanvasGroup trên BootOverlay vào đây.")]
+        [Tooltip("Assign the CanvasGroup component attached to BootOverlay.")]
         [SerializeField] private CanvasGroup overlayCanvasGroup;
 
         [Header("Transition Settings")]
@@ -33,7 +33,7 @@ namespace GheGame.Game.UI
 
             if (overlayCanvasGroup == null)
             {
-                GameLog.Warn("[BootFadeController] Thiếu CanvasGroup trên BootOverlay, chuyển thẳng sang " + nextSceneName);
+                GameLog.Warn("[BootFadeController] Missing CanvasGroup on BootOverlay; loading " + nextSceneName + " directly.");
                 SceneManager.LoadScene(nextSceneName);
                 yield break;
             }
@@ -61,7 +61,7 @@ namespace GheGame.Game.UI
 
             if (!Application.CanStreamedLevelBeLoaded(nextSceneName))
             {
-                GameLog.Error("[BootFadeController] Chưa thêm scene '" + nextSceneName + "' vào File > Build Settings!");
+                GameLog.Error("[BootFadeController] Scene '" + nextSceneName + "' is not added to File > Build Settings!");
                 yield break;
             }
 

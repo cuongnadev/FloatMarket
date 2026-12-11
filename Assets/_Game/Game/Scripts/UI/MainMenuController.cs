@@ -10,19 +10,19 @@ using UnityEngine.UI;
 namespace GheGame.Game.UI
 {
   /// <summary>
-  /// Điều khiển MainMenu: Logo bập bềnh, nút nảy tay, bảng Chọn Màn tự động kèm Sao vàng &amp; Ổ khóa,
-  /// bảng Cài Đặt (Nhạc nền / Hiệu ứng / Ngôn ngữ Việt-Anh / Xóa tiến trình) và Mây chuyển Scene.
-  /// Toàn bộ văn bản tra cứu hoàn toàn qua LocalizationUtils &amp; LocKey.
+  /// Controls MainMenu: floating logo, springy buttons, auto-generated Level Select grid with Stars &amp; Locks,
+  /// Settings popup (Music / SFX / Vietnamese-English toggle / Progress reset), and Cloud Scene transitions.
+  /// All UI copy is resolved via LocalizationUtils &amp; LocKey.
   /// </summary>
   public class MainMenuController : MonoBehaviour
   {
-    [Header("Nút & Logo màn hình chính")]
+    [Header("Main Screen Buttons & Logo")]
     [SerializeField] private RectTransform logoTransform;
     [SerializeField] private Button btnPlay;
     [SerializeField] private Button btnLevels;
     [SerializeField] private Button btnSettings;
 
-    [Header("Bảng Chọn Màn Tự Động (Popup)")]
+    [Header("Auto Level Select Popup")]
     [SerializeField] private GameObject panelLevelSelect;
     [SerializeField] private CanvasGroup panelLevelSelectGroup;
     [SerializeField] private Button btnCloseLevels;
@@ -31,7 +31,7 @@ namespace GheGame.Game.UI
     [SerializeField] private Sprite sprStarIcon;
     [SerializeField] private Sprite sprLockIcon;
 
-    [Header("Bảng Cài Đặt (Popup)")]
+    [Header("Settings Popup")]
     [SerializeField] private GameObject panelSettings;
     [SerializeField] private CanvasGroup panelSettingsGroup;
     [SerializeField] private RectTransform settingsBoxTransform;
@@ -45,7 +45,7 @@ namespace GheGame.Game.UI
     [SerializeField] private TMP_Text txtResetProgress;
     [SerializeField] private Button btnCloseSettings;
 
-    [Header("Nhãn chữ đa ngôn ngữ (Kéo để tự đổi Việt/Anh qua LocalizationUtils)")]
+    [Header("Localized Labels (Updated via LocalizationUtils)")]
     [SerializeField] private TMP_Text txtPlayLabel;
     [SerializeField] private TMP_Text txtLevelsLabel;
     [SerializeField] private TMP_Text txtLevelsTitle;
@@ -56,10 +56,10 @@ namespace GheGame.Game.UI
     [SerializeField] private TMP_Text txtLangLabel;
     [SerializeField] private TMP_Text txtCloseSettingsLabel;
 
-    [Header("Cấu hình")]
+    [Header("Configuration")]
     [SerializeField] private string gameplaySceneName = "Gameplay";
 
-    [Header("Đài Radio Nổi (Tùy chọn - Prefab gắn trong Canvas)")]
+    [Header("Floating Radio Wheel (Optional Canvas Prefab)")]
     [SerializeField] private RadioWheelUI radioWheel;
 
     private sealed class LevelButtonSlot
@@ -77,6 +77,8 @@ namespace GheGame.Game.UI
     private bool _confirmingReset;
     private float _lastSfxPreviewTime;
     private float _settingsFitScale = 1f;
+    private int _lastSettingsScreenW;
+    private int _lastSettingsScreenH;
 
     private void Awake()
     {
@@ -136,6 +138,17 @@ namespace GheGame.Game.UI
         float offsetY = Mathf.Sin(Time.unscaledTime * 2.2f) * 8f;
         logoTransform.anchoredPosition = _logoBasePos + new Vector2(0f, offsetY);
       }
+
+      if (panelSettings != null && panelSettings.activeSelf &&
+          (Screen.width != _lastSettingsScreenW || Screen.height != _lastSettingsScreenH))
+      {
+        UpdateSettingsFitScale();
+        if (_settingsRoutine == null)
+        {
+          Transform box = settingsBoxTransform != null ? settingsBoxTransform : panelSettings.transform;
+          box.localScale = Vector3.one * _settingsFitScale;
+        }
+      }
     }
 
     private void BuildLevelButtonsAutomatically()
@@ -145,6 +158,25 @@ namespace GheGame.Game.UI
       levelButtonTemplate.gameObject.SetActive(false);
 
       string[] ids = GameSession.LevelIds;
+      if (ids.Length > 12)
+      {
+        if (levelsContainer is RectTransform gridRt)
+        {
+          gridRt.anchoredPosition = new Vector2(0f, -45f);
+          gridRt.sizeDelta = new Vector2(860f, 1180f);
+        }
+
+        GridLayoutGroup grid = levelsContainer.GetComponent<GridLayoutGroup>();
+        if (grid != null)
+        {
+          grid.cellSize = new Vector2(226f, 152f);
+          grid.spacing = new Vector2(36f, 24f);
+          grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+          grid.constraintCount = 3;
+          grid.childAlignment = TextAnchor.MiddleCenter;
+        }
+      }
+
       for (int i = 0; i < ids.Length; i++)
       {
         int index = i;
@@ -244,7 +276,7 @@ namespace GheGame.Game.UI
       CloudTransition.TransitionToScene(gameplaySceneName);
     }
 
-    // ==================== BẢNG CHỌN MÀN ====================
+    // ==================== LEVEL SELECT POPUP ====================
 
     private void OpenLevelSelect()
     {
@@ -355,7 +387,7 @@ namespace GheGame.Game.UI
       _popupRoutine = null;
     }
 
-    // ==================== BẢNG CÀI ĐẶT ====================
+    // ==================== SETTINGS POPUP ====================
 
     private void OpenSettings()
     {
@@ -372,6 +404,26 @@ namespace GheGame.Game.UI
       _settingsRoutine = StartCoroutine(AnimateSettingsPopup(opening: true));
     }
 
+    private void UpdateSettingsFitScale()
+    {
+      _lastSettingsScreenW = Screen.width;
+      _lastSettingsScreenH = Screen.height;
+      if (panelSettings == null) return;
+
+      Transform box = settingsBoxTransform != null ? settingsBoxTransform : panelSettings.transform;
+      if (box is RectTransform boxRt && panelSettings.transform is RectTransform pRt && pRt.rect.width > 1f && pRt.rect.height > 1f)
+      {
+        float baseW = Mathf.Max(200f, boxRt.sizeDelta.x > 1f ? boxRt.sizeDelta.x : 820f);
+        float baseH = Mathf.Max(200f, boxRt.sizeDelta.y > 1f ? boxRt.sizeDelta.y : 560f);
+        float fit = Mathf.Min((pRt.rect.width - 40f) / baseW, (pRt.rect.height - 80f) / baseH);
+        _settingsFitScale = Mathf.Clamp(fit, 0.60f, 1.05f);
+      }
+      else
+      {
+        _settingsFitScale = 1f;
+      }
+    }
+
     private void CloseSettings()
     {
       if (panelSettings == null || !panelSettings.activeSelf) return;
@@ -386,13 +438,9 @@ namespace GheGame.Game.UI
       if (panelSettingsGroup != null) panelSettingsGroup.interactable = false;
 
       Transform box = settingsBoxTransform != null ? settingsBoxTransform : panelSettings.transform;
-      if (opening && box is RectTransform boxRt && panelSettings.transform is RectTransform pRt && pRt.rect.width > 1f)
+      if (opening)
       {
-        _settingsFitScale = Mathf.Max(0.65f, Mathf.Min(1f, (pRt.rect.width - 40f) / 820f, (pRt.rect.height - 40f) / 560f));
-      }
-      else if (opening)
-      {
-        _settingsFitScale = 1f;
+        UpdateSettingsFitScale();
       }
 
       float duration = opening ? 0.22f : 0.16f;

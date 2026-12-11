@@ -2,33 +2,84 @@
   "id": "w1-06",
   "name": "Canh Nước Lớn",
   "grid": [
-    "###...#",
-    "-..s.-G",
-    "...#..#",
-    "...#..#",
-    "#..#..#",
-    "###.###"
+    "########",
+    "-..s..-G",
+    "...###.#",
+    ".......#",
+    "#.....##",
+    "########"
   ],
   "boats": [
-    { "n": 1, "x": 0, "y": 1, "dir": "E", "goods": "watermelon" }
+    {
+      "n": 1,
+      "x": 0,
+      "y": 1,
+      "dir": "E",
+      "goods": "watermelon"
+    }
   ],
   "dock": {
-    "mother": { "x": 6, "y": 1 },
+    "mother": {
+      "x": 7,
+      "y": 1
+    },
     "slots": [
-      { "x": 5, "y": 1, "inDir": "E" }
+      {
+        "x": 6,
+        "y": 1,
+        "inDir": "E"
+      }
     ]
   },
   "merges": [],
-  "tide": { "period": 4, "high": 2 },
-  "budget": { "straight": 1, "curve": 4, "anchor": 0 },
+  "tide": {
+    "period": 4,
+    "high": 2
+  },
+  "budget": {
+    "straight": 2,
+    "curve": 4,
+    "anchor": 0
+  },
   "maxTicks": 64,
   "solution": {
     "pieces": [
-      { "x": 1, "y": 1, "type": "curve", "sides": "WS" },
-      { "x": 1, "y": 2, "type": "curve", "sides": "NE" },
-      { "x": 2, "y": 2, "type": "curve", "sides": "WN" },
-      { "x": 2, "y": 1, "type": "curve", "sides": "SE" },
-      { "x": 4, "y": 1, "type": "straight", "sides": "WE" }
+      {
+        "x": 1,
+        "y": 1,
+        "type": "curve",
+        "sides": "WS"
+      },
+      {
+        "x": 2,
+        "y": 1,
+        "type": "curve",
+        "sides": "ES"
+      },
+      {
+        "x": 4,
+        "y": 1,
+        "type": "straight",
+        "sides": "WE"
+      },
+      {
+        "x": 5,
+        "y": 1,
+        "type": "straight",
+        "sides": "WE"
+      },
+      {
+        "x": 1,
+        "y": 2,
+        "type": "curve",
+        "sides": "NE"
+      },
+      {
+        "x": 2,
+        "y": 2,
+        "type": "curve",
+        "sides": "WN"
+      }
     ],
     "anchors": []
   }

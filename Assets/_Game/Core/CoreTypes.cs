@@ -3,21 +3,21 @@ using System.Collections.Generic;
 
 namespace GheGame.Core
 {
-    /// <summary>Hướng di chuyển trên lưới 2D (x tăng sang E, y tăng xuống S).</summary>
+    /// <summary>Movement direction on the 2D grid (X increases East, Y increases South).</summary>
     public enum Dir { N, E, S, W }
 
-    /// <summary>Loại ô trên lưới.</summary>
+    /// <summary>Grid cell tile kind.</summary>
     public enum TileKind { Bank, Empty, Channel, Shoal, Bridge, Merge, Mother }
 
-    /// <summary>Nguyên nhân thất bại của một lượt mô phỏng.</summary>
+    /// <summary>Failure reason returned by a simulation run.</summary>
     public enum FailReason { None, BrokenChannel, WrongSide, RanAground, HitBridge, Collision, WrongOrder, Timeout }
 
-    /// <summary>Kết quả chung cuộc của lượt mô phỏng.</summary>
+    /// <summary>Overall outcome of a simulation run.</summary>
     public enum Outcome { Won, Failed }
 
     public static class DirExtensions
     {
-        /// <summary>Trả về hướng đối diện: opp(N)=S, opp(E)=W.</summary>
+        /// <summary>Returns the opposite direction: Opp(N)=S, Opp(E)=W.</summary>
         public static Dir Opp(this Dir dir)
         {
             switch (dir)
@@ -30,7 +30,7 @@ namespace GheGame.Core
             }
         }
 
-        /// <summary>Trả về vector bước nhảy (dx, dy) trên lưới 2D.</summary>
+        /// <summary>Returns the 2D grid step delta (dx, dy).</summary>
         public static Cell Delta(this Dir dir)
         {
             switch (dir)
@@ -43,7 +43,7 @@ namespace GheGame.Core
             }
         }
 
-        /// <summary>Chuyển ký tự 'N', 'E', 'S', 'W' sang enum Dir.</summary>
+        /// <summary>Parses 'N', 'E', 'S', or 'W' into a Dir enum.</summary>
         public static Dir Parse(string s)
         {
             if (string.IsNullOrEmpty(s) || s.Length != 1)
@@ -62,7 +62,7 @@ namespace GheGame.Core
         }
     }
 
-    /// <summary>Tọa độ nguyên (X, Y) của một ô trên lưới.</summary>
+    /// <summary>Integer grid coordinates (X, Y) of a cell.</summary>
     public readonly struct Cell : IEquatable<Cell>
     {
         public readonly int X;
@@ -90,7 +90,7 @@ namespace GheGame.Core
         public override string ToString() => $"({X}, {Y})";
     }
 
-    /// <summary>Thông tin một ô trên lưới.</summary>
+    /// <summary>Definition of a single grid tile.</summary>
     public sealed class Tile
     {
         public TileKind Kind;
@@ -125,7 +125,7 @@ namespace GheGame.Core
         }
     }
 
-    /// <summary>Ô bến ghép kèm hướng đi bắt buộc vào ghe sỉ (v2).</summary>
+    /// <summary>Dock slot definition with required entry heading toward the Mother Boat (v2).</summary>
     public sealed class DockSlot
     {
         public Cell Pos;
@@ -138,7 +138,7 @@ namespace GheGame.Core
         }
     }
 
-    /// <summary>Cấu hình xuất phát của một ghe nhỏ.</summary>
+    /// <summary>Initial spawn configuration for a small boat.</summary>
     public sealed class BoatDef
     {
         public int N;
@@ -155,7 +155,7 @@ namespace GheGame.Core
         }
     }
 
-    /// <summary>Ngân sách mảnh tối đa người chơi được đặt trong một level.</summary>
+    /// <summary>Maximum tile and anchor budget allocated for a level.</summary>
     public sealed class Budget
     {
         public int Straight;
@@ -170,7 +170,7 @@ namespace GheGame.Core
         }
     }
 
-    /// <summary>Một mảnh kênh (2 cạnh thẳng/cong hoặc 3 cạnh ngã ba Switch/Merge) do người chơi đặt lên ô nước trống.</summary>
+    /// <summary>Player-placed waterway tile (2-way straight/curve or 3-way Switch/Merge) on an Empty cell.</summary>
     public sealed class PlacedPiece
     {
         public Cell Pos;
@@ -189,14 +189,14 @@ namespace GheGame.Core
         }
     }
 
-    /// <summary>Toàn bộ phương án đặt mảnh và neo của người chơi.</summary>
+    /// <summary>Complete player solution containing placed pieces and anchors.</summary>
     public sealed class Placement
     {
         public List<PlacedPiece> Pieces = new List<PlacedPiece>();
         public List<Cell> Anchors = new List<Cell>();
     }
 
-    /// <summary>Định nghĩa cạnh ra của một ô hợp lưu trong dữ liệu level.</summary>
+    /// <summary>Definition of the outgoing trunk side for a fixed merge tile.</summary>
     public sealed class MergeDef
     {
         public Cell Pos;
@@ -209,7 +209,7 @@ namespace GheGame.Core
         }
     }
 
-    /// <summary>Cấu trúc dữ liệu hoàn chỉnh của một level.</summary>
+    /// <summary>Complete runtime data structure representing a level.</summary>
     public sealed class Level
     {
         public string Id;
@@ -233,7 +233,7 @@ namespace GheGame.Core
         }
     }
 
-    /// <summary>Ảnh chụp trạng thái một ghe tại một tick cụ thể (phục vụ View phát lại).</summary>
+    /// <summary>Snapshot of a single boat's state at a given tick (for view playback).</summary>
     public sealed class BoatFrame
     {
         public int N;
@@ -252,7 +252,7 @@ namespace GheGame.Core
         }
     }
 
-    /// <summary>Ảnh chụp toàn bộ trạng thái mô phỏng tại một tick.</summary>
+    /// <summary>Snapshot of the full simulation state at a given tick.</summary>
     public sealed class Frame
     {
         public int Tick;
@@ -267,7 +267,7 @@ namespace GheGame.Core
         }
     }
 
-    /// <summary>Kết quả trọn vẹn sau khi chạy Simulation.Run.</summary>
+    /// <summary>Complete simulation result returned by Simulation.Run.</summary>
     public sealed class RunResult
     {
         public List<Frame> Frames = new List<Frame>();

@@ -5,9 +5,9 @@ using UnityEngine;
 namespace GheGame.Game.Board
 {
   /// <summary>
-  /// Huy hiệu tròn mang số thứ tự (1, 2, 3) nổi phía trên mui ghe và luôn xoay hướng về Camera (Billboard).
-  /// - Khi ghe đứng chờ Mỏ Neo, huy hiệu đổi sang báo số nhịp chờ (~2 -> ~1) rồi trả lại số ghe.
-  /// - Hỗ trợ chế độ nhãn "ĐÍCH" / "GOAL" cho Ghe Sỉ (U1), tự đổi ngôn ngữ theo LocalizationUtils.
+  /// Circular order badge (1, 2, 3) floating above each boat roof and continuously facing the Camera (billboard).
+  /// - Switches to a countdown badge (~2 -> ~1) when paused on an Anchor before restoring the boat number.
+  /// - Also renders the "ĐÍCH" / "GOAL" banner on the Mother Boat, updating automatically with LocalizationUtils.
   /// </summary>
   public sealed class BoatNumberBadge : MonoBehaviour
   {
@@ -38,10 +38,10 @@ namespace GheGame.Game.Board
       }
     }
 
-    /// <summary>Tự động gắn huy hiệu số N lên phía trên chiếc ghe con.</summary>
-    public static void Attach(Transform boatRoot, int boatN)
+    /// <summary>Attaches a numbered badge above a small boat roof.</summary>
+    public static BoatNumberBadge Attach(Transform boatRoot, int boatN)
     {
-      if (boatRoot == null) return;
+      if (boatRoot == null) return null;
       if (_circleSprite == null) _circleSprite = CreateCircleBadgeSprite(64);
 
       var root = new GameObject($"Badge_{boatN}");
@@ -49,7 +49,7 @@ namespace GheGame.Game.Board
       root.transform.localPosition = new Vector3(0.05f, 0.78f, 0f);
       var badge = root.AddComponent<BoatNumberBadge>();
 
-      // 1. Nền tròn theo màu ghe (to rõ hơn cho Mobile - U1)
+      // 1. Color-coded circular backing per boat number
       var bgGo = new GameObject("Bg");
       bgGo.transform.SetParent(root.transform, false);
       bgGo.transform.localScale = Vector3.one * 0.52f;
@@ -58,7 +58,7 @@ namespace GheGame.Game.Board
       sr.color = GetBadgeColor(boatN);
       sr.sortingOrder = 25;
 
-      // 2. Chữ số 3D TextMeshPro sắc nét
+      // 2. Crisp 3D TextMeshPro digit
       var txtGo = new GameObject("Number");
       txtGo.transform.SetParent(root.transform, false);
       txtGo.transform.localPosition = new Vector3(0f, 0f, -0.01f);
@@ -77,9 +77,10 @@ namespace GheGame.Game.Board
       badge._boatN = boatN;
       badge._bgRenderer = sr;
       badge._tmp = tmp;
+      return badge;
     }
 
-    /// <summary>Gắn biển hiệu vàng "ĐÍCH" / "GOAL" nổi phía trên Ghe Sỉ (U1).</summary>
+    /// <summary>Attaches the golden "ĐÍCH" / "GOAL" banner floating above the Mother Boat.</summary>
     public static void AttachMotherGoal(Transform motherRoot)
     {
       if (motherRoot == null) return;
@@ -113,7 +114,7 @@ namespace GheGame.Game.Board
       tmp.fontSize = 2.45f;
       tmp.fontStyle = FontStyles.Bold;
       tmp.alignment = TextAlignmentOptions.Center;
-      tmp.color = new Color(0.176f, 0.129f, 0.094f, 1f); // Nâu đậm #2D2118 nổi trên nền vàng
+      tmp.color = new Color(0.176f, 0.129f, 0.094f, 1f); // Deep brown ink #2D2118 over gold pill
       tmp.sortingOrder = 28;
 
       RectTransform rt = tmp.GetComponent<RectTransform>();
@@ -133,13 +134,13 @@ namespace GheGame.Game.Board
       }
     }
 
-    /// <summary>Khi ghe đang đứng chờ ở Mỏ Neo (waitTicks > 0), đổi huy hiệu báo số nhịp chờ còn lại.</summary>
+    /// <summary>Displays remaining Anchor wait ticks (~N) when paused on an Anchor (waitTicks > 0).</summary>
     public void SetWaitCount(int waitTicks)
     {
       if (_isMotherGoal || _bgRenderer == null || _tmp == null) return;
       if (waitTicks > 0)
       {
-        _bgRenderer.color = new Color(0.20f, 0.29f, 0.37f, 1f); // Xanh xám sắt mỏ neo
+        _bgRenderer.color = new Color(0.20f, 0.29f, 0.37f, 1f); // Anchor iron slate blue
         _tmp.text = $"~{waitTicks}";
       }
       else
@@ -168,9 +169,9 @@ namespace GheGame.Game.Board
     {
       switch (boatN)
       {
-        case 1: return new Color(0.86f, 0.27f, 0.21f, 1f); // Đỏ dưa hấu
-        case 2: return new Color(0.90f, 0.65f, 0.14f, 1f); // Vàng nghệ khóm
-        case 3: return new Color(0.18f, 0.53f, 0.78f, 1f); // Xanh sông nước
+        case 1: return new Color(0.86f, 0.27f, 0.21f, 1f); // Watermelon red
+        case 2: return new Color(0.90f, 0.65f, 0.14f, 1f); // Pineapple yellow
+        case 3: return new Color(0.18f, 0.53f, 0.78f, 1f); // River blue
         default: return new Color(0.86f, 0.27f, 0.21f, 1f);
       }
     }
@@ -183,7 +184,7 @@ namespace GheGame.Game.Board
         filterMode = FilterMode.Bilinear
       };
 
-      Color outlineCol = new Color(0.176f, 0.129f, 0.094f, 1f); // Nâu đậm #2D2118
+      Color outlineCol = new Color(0.176f, 0.129f, 0.094f, 1f); // Dark ink #2D2118
       var pixels = new Color32[size * size];
 
       for (int y = 0; y < size; y++)

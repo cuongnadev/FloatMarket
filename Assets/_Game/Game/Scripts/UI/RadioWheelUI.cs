@@ -11,11 +11,11 @@ using UnityEngine.UI;
 namespace GheGame.Game.UI
 {
   /// <summary>
-  /// Điều khiển Đài Radio nổi AssistiveTouch + Bánh xe 8 ô GTA xây 100% từ Prefab trong Unity:
-  /// - Không tự sinh UI/Texture bằng code khi chạy game.
-  /// - Quản lý 8 ô bằng Fixed Pool từ RadioSlot_Item Prefab (hoặc tái sử dụng 8 ô bày sẵn trong Scene).
-  /// - Chỉ nút dấu (+) ở ô số 8 (Slot 7) mới mở hộp thoại thêm nhạc; ô trống 1..3 chỉ hiện mờ và không bấm được.
-  /// - Mở bánh xe KHÔNG dừng game và KHÔNG chặn thao tác ngoài phạm vi vòng tròn.
+  /// Floating AssistiveTouch Radio Button &amp; 8-Slot GTA-style Wheel built 100% from Unity Prefabs:
+  /// - Zero runtime procedural UI/Texture generation.
+  /// - Fixed 8-slot pool using RadioSlot_Item Prefab (or reusing 8 pre-placed scene slots).
+  /// - Only Slot 7 (+) opens the audio picker; empty custom slots 1..3 stay dimmed and non-interactive.
+  /// - Opening the wheel never pauses the game or blocks input outside the wheel bounds.
   /// </summary>
   public sealed class RadioWheelUI : MonoBehaviour
   {
@@ -24,7 +24,7 @@ namespace GheGame.Game.UI
 
     private static RadioWheelUI _instance;
 
-    [Header("1. Nút nổi AssistiveTouch (dùng nền btn_hud_slot + icon_sound)")]
+    [Header("1. Floating AssistiveTouch Button (btn_hud_slot + icon_sound)")]
     [SerializeField] private Button floatingButton;
     [SerializeField] private RectTransform floatingBtnRect;
     [SerializeField] private RectTransform floatingIconRect;
@@ -34,7 +34,7 @@ namespace GheGame.Game.UI
     [SerializeField] private bool spinIconWhenPlaying = true;
     [SerializeField] private float iconSpinSpeed = 38f;
 
-    [Header("2. Vòng tròn Bánh xe & Fixed Pool 8 Ô")]
+    [Header("2. Radio Wheel & Fixed 8-Slot Pool")]
     [SerializeField] private RectTransform wheelRect;
     [SerializeField] private Image wheelBgImage;
     [SerializeField] private CanvasGroup wheelGroup;
@@ -45,7 +45,7 @@ namespace GheGame.Game.UI
     [SerializeField] private float orbitRadius = 236f;
     [SerializeField] private float longPressDuration = 0.45f;
 
-    [Header("3. Tâm Bánh xe (CenterHub)")]
+    [Header("3. Wheel Center Hub")]
     [SerializeField] private TMP_Text txtWheelHeader;
     [SerializeField] private TMP_Text txtCenterTitle;
     [SerializeField] private Button btnPlayPause;
@@ -58,11 +58,11 @@ namespace GheGame.Game.UI
     [SerializeField] private TMP_Text txtBgmPct;
     [SerializeField] private TMP_Text txtHoldHint;
 
-    [Header("4. Sprite Icon trên các Ô nhạc")]
+    [Header("4. Slot Icons")]
     [SerializeField] private Sprite sprSlotNoteIcon;
     [SerializeField] private Sprite sprSlotPlusIcon;
 
-    [Header("5. Hộp thoại Hành động (Nhấn giữ / Chuột phải vào ô)")]
+    [Header("5. Context Action Modal (Long Press / Right Click Slot)")]
     [SerializeField] private GameObject modalBackdrop;
     [SerializeField] private Button modalBackdropButton;
     [SerializeField] private GameObject contextBox;
@@ -78,7 +78,7 @@ namespace GheGame.Game.UI
     [SerializeField] private Button btnActionCancel;
     [SerializeField] private TMP_Text txtActionCancel;
 
-    [Header("6. Hộp thoại Đổi tên bài nhạc")]
+    [Header("6. Rename Track Modal")]
     [SerializeField] private GameObject renameBox;
     [SerializeField] private TMP_Text txtRenameHeader;
     [SerializeField] private TMP_InputField inputRename;
@@ -88,7 +88,7 @@ namespace GheGame.Game.UI
     [SerializeField] private Button btnRenameCancel;
     [SerializeField] private TMP_Text txtRenameCancel;
 
-    [Header("7. Hộp thoại Xác nhận xóa")]
+    [Header("7. Delete Track Confirmation Modal")]
     [SerializeField] private GameObject confirmBox;
     [SerializeField] private TMP_Text txtConfirmTitle;
     [SerializeField] private TMP_Text txtConfirmBody;
@@ -97,7 +97,7 @@ namespace GheGame.Game.UI
     [SerializeField] private Button btnConfirmCancel;
     [SerializeField] private TMP_Text txtConfirmCancel;
 
-    [Header("8. Hộp thoại Chọn ô thay thế khi đã đủ 3 bài")]
+    [Header("8. Replace Full Custom Slot Modal")]
     [SerializeField] private GameObject replaceBox;
     [SerializeField] private TMP_Text txtReplaceTitle;
     [SerializeField] private TMP_Text txtReplaceDesc;
@@ -106,7 +106,7 @@ namespace GheGame.Game.UI
     [SerializeField] private Button btnReplaceCancel;
     [SerializeField] private TMP_Text txtReplaceCancel;
 
-    [Header("9. Toast dự phòng (dùng ở MainMenu khi không có HUD Toast)")]
+    [Header("9. Fallback Toast (used in MainMenu when HUD Toast is absent)")]
     [SerializeField] private GameObject fallbackToastGo;
     [SerializeField] private TMP_Text fallbackToastText;
 
@@ -115,7 +115,7 @@ namespace GheGame.Game.UI
 
     private Action<string, float> _toastCallback;
     private Canvas _parentCanvas;
-    private Vector2 _defaultWheelPos = new Vector2(-496f, -564f);
+    private Vector2 _defaultWheelPos = new Vector2(-540f, -680f);
     private float _wheelFitScale = 1f;
 
     private bool _wheelOpen;
@@ -126,6 +126,7 @@ namespace GheGame.Game.UI
     private float _wavePhase;
 
     private bool _modalOpen;
+    private GameObject _activeModalBox;
     private int _activeContextSlot = -1;
     private Action<string> _onRenameConfirmed;
     private Action _onRenameCancelled;
@@ -165,7 +166,7 @@ namespace GheGame.Game.UI
         wheelGroup.blocksRaycasts = false;
       }
 
-      // Chỉ bật alphaHitTest khi texture có Read/Write Enabled (AudioAssetSetupEditor tự bật cho radio_wheel_bg.png)
+      // Enable alphaHitTest only when texture has Read/Write enabled (set by AudioAssetSetupEditor for radio_wheel_bg.png)
       if (wheelBgImage != null && wheelBgImage.sprite != null && wheelBgImage.sprite.texture != null && wheelBgImage.sprite.texture.isReadable)
       {
         wheelBgImage.alphaHitTestMinimumThreshold = 0.1f;
@@ -411,13 +412,22 @@ namespace GheGame.Game.UI
           floatingWaveImg.enabled = false;
       }
 
-      if (_wheelOpen && (Screen.width != _lastScreenW || Screen.height != _lastScreenH))
+      if ((_wheelOpen || _modalOpen) && (Screen.width != _lastScreenW || Screen.height != _lastScreenH))
       {
-        ClampWheelIntoSafeArea();
-        if (_wheelAnimRoutine == null && wheelRect != null)
+        if (_wheelOpen)
         {
-          wheelRect.localScale = Vector3.one * _wheelFitScale;
+          ClampWheelIntoSafeArea();
+          if (_wheelAnimRoutine == null && wheelRect != null)
+          {
+            wheelRect.localScale = Vector3.one * _wheelFitScale;
+          }
         }
+        if (_modalOpen && _activeModalBox != null)
+        {
+          FitModalToBackdrop(_activeModalBox);
+        }
+        _lastScreenW = Screen.width;
+        _lastScreenH = Screen.height;
       }
 
       if (_modalOpen)
@@ -434,7 +444,7 @@ namespace GheGame.Game.UI
           return;
         }
 
-        // Nhấn ra ngoài phạm vi hình tròn & ngoài nút Radio -> tự thu gọn mà KHÔNG chặn thao tác bên ngoài
+        // Clicking outside the wheel circle and outside the Radio button collapses the wheel WITHOUT blocking world input
         if (Input.GetMouseButtonDown(0))
         {
           if (!IsPointInsideWheelOrTrigger(Input.mousePosition))
@@ -466,7 +476,7 @@ namespace GheGame.Game.UI
       return false;
     }
 
-    // ==================== MỞ / ĐÓNG BÁNH XE & TƯƠNG TÁC Ô ====================
+    // ==================== OPEN / CLOSE WHEEL & SLOT INTERACTION ====================
 
     public void ToggleWheel()
     {
@@ -550,7 +560,7 @@ namespace GheGame.Game.UI
 
       RadioService.RadioSlotView slot = slots[slotIndex];
 
-      // Ô custom trống (4..6) KHÔNG mở chọn file — chỉ duy nhất nút (+) ở ô số 8 (Slot 7) mới thêm nhạc
+      // Empty custom slots (4..6) must NOT open the file picker — only the (+) button in Slot 7 adds music
       if (slot.IsEmpty) return;
 
       AudioManager.PlayButtonClick();
@@ -609,14 +619,14 @@ namespace GheGame.Game.UI
       if (_pickingFile) return;
       _pickingFile = true;
 
-      // Lưu trạng thái & tạm dừng an toàn trước khi mở File Explorer / SAF của hệ điều hành
+      // Save playback cursor & safely pause before opening OS File Explorer / Android SAF picker
       AudioManager.BeginExternalFilePicker();
 
       NativeAudioFilePicker.PickAudioFile(RadioService.MaxFileSizeBytes, RadioService.CustomStorageDirectory, res =>
       {
         _pickingFile = false;
 
-        // Phục hồi phát nhạc tiếp đúng giây đang dở ngay sau khi đóng hoặc Cancel hộp thoại chọn file
+        // Resume playback from exact position right after closing or cancelling the picker
         AudioManager.EndExternalFilePicker();
 
         if (res == null || res.Cancelled) return;
@@ -657,7 +667,7 @@ namespace GheGame.Game.UI
       });
     }
 
-    // ==================== HỘP THOẠI QUẢN LÝ BÀI HÁT ====================
+    // ==================== TRACK MANAGEMENT MODALS ====================
 
     private void HideAllModalBoxes()
     {
@@ -673,6 +683,7 @@ namespace GheGame.Game.UI
       CloseAllModals();
 
       _modalOpen = true;
+      _activeModalBox = contextBox;
       _activeContextSlot = slotIndex;
       if (modalBackdrop != null)
       {
@@ -705,6 +716,7 @@ namespace GheGame.Game.UI
     {
       CloseAllModals();
       _modalOpen = true;
+      _activeModalBox = renameBox;
       _onRenameConfirmed = onConfirm;
       _onRenameCancelled = onCancel;
 
@@ -735,6 +747,7 @@ namespace GheGame.Game.UI
       RadioService.RadioSlotView slot = RadioService.Slots[slotIndex];
       CloseAllModals();
       _modalOpen = true;
+      _activeModalBox = confirmBox;
       _onDeleteConfirmed = () => RadioService.DeleteCustomTrack(slotIndex);
 
       if (modalBackdrop != null)
@@ -755,6 +768,7 @@ namespace GheGame.Game.UI
     {
       CloseAllModals();
       _modalOpen = true;
+      _activeModalBox = replaceBox;
       _onReplaceSlotPicked = onPickedSlot;
 
       if (modalBackdrop != null)
@@ -791,13 +805,14 @@ namespace GheGame.Game.UI
       _activeContextSlot = -1;
 
       _modalOpen = false;
+      _activeModalBox = null;
       HideAllModalBoxes();
       if (modalBackdrop != null) modalBackdrop.SetActive(false);
 
       cancelPending?.Invoke();
     }
 
-    // ==================== CẬP NHẬT HIỂN THỊ ====================
+    // ==================== VISUAL REFRESH ====================
 
     private void RefreshLocalizedTexts()
     {
@@ -835,7 +850,7 @@ namespace GheGame.Game.UI
         }
         else if (slot.IsEmpty)
         {
-          // Ô custom chưa có nhạc -> làm mờ, KHÔNG có nút + và KHÔNG cho bấm
+          // Empty custom slot -> dimmed, no + icon and non-interactable
           ui.SetInteractable(false);
           ui.ApplyVisual(
             ColorEmptySlot,
@@ -996,17 +1011,26 @@ namespace GheGame.Game.UI
       if (w <= 1f || h <= 1f) return;
 
       float diameter = Mathf.Max(200f, wheelDiameter);
-      float maxFit = Mathf.Min(1f, (h - 260f) / diameter, (w - 160f) / diameter);
-      _wheelFitScale = Mathf.Clamp(maxFit, 0.72f, 1f);
+      bool isPortrait = w <= h;
+      float maxFit = isPortrait
+        ? Mathf.Min(1f, (h - 380f) / diameter, (w - 80f) / diameter)
+        : Mathf.Min(1f, (h - 260f) / diameter, (w - 160f) / diameter);
+      _wheelFitScale = Mathf.Clamp(maxFit, 0.65f, 1f);
 
       float half = diameter * 0.5f * _wheelFitScale;
-      float x = Mathf.Clamp(_defaultWheelPos.x, -(w - half - 16f), -(half + 16f));
-      float y = Mathf.Clamp(_defaultWheelPos.y, -(h - half - 16f), -(half + 16f));
+      float x = isPortrait
+        ? -(w * 0.5f)
+        : Mathf.Clamp(_defaultWheelPos.x, -(w - half - 16f), -(half + 16f));
+      float y = isPortrait
+        ? Mathf.Clamp(_defaultWheelPos.y, -(h - half - 260f), -(half + 150f))
+        : Mathf.Clamp(_defaultWheelPos.y, -(h - half - 16f), -(half + 16f));
       wheelRect.anchoredPosition = new Vector2(x, y);
     }
 
     private void FitModalToBackdrop(GameObject modalBox)
     {
+      _lastScreenW = Screen.width;
+      _lastScreenH = Screen.height;
       if (modalBox == null || modalBackdrop == null) return;
       if (!(modalBackdrop.transform is RectTransform backRt) || !(modalBox.transform is RectTransform boxRt)) return;
 
@@ -1014,8 +1038,8 @@ namespace GheGame.Game.UI
       float h = backRt.rect.height;
       if (w > 1f && h > 1f && boxRt.sizeDelta.x > 1f && boxRt.sizeDelta.y > 1f)
       {
-        float s = Mathf.Min(1f, (w - 36f) / boxRt.sizeDelta.x, (h - 36f) / boxRt.sizeDelta.y);
-        boxRt.localScale = Vector3.one * Mathf.Max(0.65f, s);
+        float s = Mathf.Min(1f, (w - 40f) / boxRt.sizeDelta.x, (h - 80f) / boxRt.sizeDelta.y);
+        boxRt.localScale = Vector3.one * Mathf.Max(0.60f, s);
       }
     }
   }
