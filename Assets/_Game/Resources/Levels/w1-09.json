@@ -1,6 +1,9 @@
 {
   "id": "w1-09",
   "name": "Hợp Lưu Nhường Bến",
+  "mechanics": [
+    "fixed_merge"
+  ],
   "grid": [
     "#-....##",
     "####.###",

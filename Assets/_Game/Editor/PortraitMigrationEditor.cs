@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using GheGame.Game.Board;
 using GheGame.Game.Gameplay;
+using GheGame.Game.Tutorial;
 using GheGame.Game.UI;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -29,6 +30,9 @@ namespace GheGame.Editor
 
     private const string MainMenuPortraitArtPath = "Assets/_Game/Art/Sprites/UI/MainMenu_KeyArt_Portrait.png";
     private const string LevelSelectPortraitArtPath = "Assets/_Game/Art/Sprites/UI/LevelSelect_Map_Portrait.png";
+    private const string SpotlightShaderPath = "Assets/_Game/Art/Shaders/TutorialSpotlight.shader";
+    private const string HandSpritePath = "Assets/_Game/Art/Sprites/UI/Sliced/tutorial_hand.png";
+    private const string CaptureSessionKey = "FloatMarket_PendingScreenshot11";
 
     private static readonly Vector2 PortraitReferenceRes = new Vector2(1080f, 1920f);
     private const int UiLayer = 5;
@@ -417,30 +421,88 @@ namespace GheGame.Editor
 
       ConfigurePortraitCanvasScaler(hudCanvasGo);
 
-      RectTransform safeRt = EnsureSafeAreaChild(hudCanvasGo.transform, conformX: false, conformY: true);
+      RectTransform safeRt = EnsureSafeAreaChild(hudCanvasGo.transform, conformX: true, conformY: true);
 
-      // 1. Larger TopHudBar for comfortable mobile touch targets (110x110 buttons)
+      // Remove legacy 3-tab Guide button and obsolete guide/hand components
+      Transform legacyGuideBtn = FindDescendant(hudCanvasGo.transform, "Btn_Guide");
+      if (legacyGuideBtn != null)
+      {
+        UnityEngine.Object.DestroyImmediate(legacyGuideBtn.gameObject);
+      }
+      RemoveLegacyComponentByName(hudCanvasGo, "GameGuideController");
+      RemoveLegacyComponentByName(hudCanvasGo, "TutorialHandController");
+
+      // Enable Soft Shadows on Directional Light in Gameplay
+      GameObject dirLightGo = FindRootObject(scene, "Directional Light");
+      if (dirLightGo != null && dirLightGo.TryGetComponent(out Light dirLight))
+      {
+        dirLight.shadows = LightShadows.Soft;
+        EditorUtility.SetDirty(dirLight);
+      }
+
+      // 1. Larger TopHudBar for comfortable mobile touch targets (110x110 buttons; Hint takes far top-right)
       RectTransform topBar = EnsureBarChild(safeRt, "TopHudBar", isTop: true, height: 148f, insetY: 14f, sideMargin: 16f);
 
       SetChildRect(safeRt, topBar, "Btn_Home", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(55f, 4f), new Vector2(110f, 110f));
       SetChildRect(safeRt, topBar, "Btn_Reset", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(175f, 4f), new Vector2(110f, 110f));
       SetChildRect(safeRt, topBar, "Btn_Undo", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(295f, 4f), new Vector2(110f, 110f));
       SetChildRect(safeRt, topBar, "Btn_Redo", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(415f, 4f), new Vector2(110f, 110f));
-      SetChildRect(safeRt, topBar, "Panel_LevelBadge", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-404f, 4f), new Vector2(240f, 104f));
-      SetChildRect(safeRt, topBar, "Btn_Hint", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-175f, 10f), new Vector2(110f, 110f));
-      SetChildRect(safeRt, topBar, "Btn_Guide", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-55f, 4f), new Vector2(110f, 110f));
+      SetChildRect(safeRt, topBar, "Panel_LevelBadge", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-320f, 4f), new Vector2(240f, 104f));
+      SetChildRect(safeRt, topBar, "Btn_Hint", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-55f, 10f), new Vector2(110f, 110f));
 
-      // 2. Elevated BottomHudBar clearing bottom home indicator (insetY = 26) + Pan & Reset Camera buttons
-      RectTransform bottomBar = EnsureBarChild(safeRt, "BottomHudBar", isTop: false, height: 286f, insetY: 26f, sideMargin: 16f);
+      // 2. Elevated BottomHudBar with prominent 280x280 Play button clearing SafeArea notches and neighboring bars
+      RectTransform bottomBar = EnsureBarChild(safeRt, "BottomHudBar", isTop: false, height: 304f, insetY: 32f, sideMargin: 16f);
 
-      SetChildRect(safeRt, bottomBar, "Panel_BudgetBar", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(236f, 70f), new Vector2(456f, 128f));
-      SetChildRect(safeRt, bottomBar, "Panel_AnchorBar", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(140f, 206f), new Vector2(264f, 114f));
-      SetChildRect(safeRt, bottomBar, "Panel_TideGauge", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-24f, 208f), new Vector2(316f, 88f));
-      SetChildRect(safeRt, bottomBar, "Btn_PlayStop", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-106f, 92f), new Vector2(168f, 168f));
-      SetChildRect(safeRt, bottomBar, "Btn_FastForward", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-272f, 78f), new Vector2(108f, 102f));
+      SetChildRect(safeRt, bottomBar, "Panel_BudgetBar", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(239f, 79f), new Vector2(454f, 134f));
+      Transform budgetPanelTr = FindDescendant(bottomBar, "Panel_BudgetBar");
+      if (budgetPanelTr is RectTransform budgetPanelRt)
+      {
+        if (budgetPanelRt.TryGetComponent(out Image budgetBgImg))
+        {
+          budgetBgImg.type = Image.Type.Sliced;
+          budgetBgImg.pixelsPerUnitMultiplier = 2.45f;
+          EditorUtility.SetDirty(budgetBgImg);
+        }
+        SetChildRect(budgetPanelRt, budgetPanelRt, "Txt_BudgetCount", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-136f, 0f), new Vector2(116f, 86f));
+        SetChildRect(budgetPanelRt, budgetPanelRt, "Btn_ModePlace", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(16f, 0f), new Vector2(82f, 82f));
+        SetChildRect(budgetPanelRt, budgetPanelRt, "Btn_ModeErase", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(138f, 0f), new Vector2(82f, 82f));
+      }
 
-      Button resetCamBtn = EnsureCameraUtilityButton(bottomBar, "Btn_ResetCamera", new Vector2(-82f, 234f), new Vector2(98f, 98f));
-      Button panCamBtn = EnsureCameraUtilityButton(bottomBar, "Btn_PanCamera", new Vector2(-192f, 234f), new Vector2(98f, 98f));
+      SetChildRect(safeRt, bottomBar, "Panel_AnchorBar", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(609f, 79f), new Vector2(254f, 134f));
+      Transform anchorPanelTr = FindDescendant(bottomBar, "Panel_AnchorBar");
+      if (anchorPanelTr is RectTransform anchorPanelRt)
+      {
+        if (anchorPanelRt.TryGetComponent(out Image anchorBgImg))
+        {
+          anchorBgImg.type = Image.Type.Sliced;
+          anchorBgImg.pixelsPerUnitMultiplier = 2.45f;
+          EditorUtility.SetDirty(anchorBgImg);
+        }
+        SetChildRect(anchorPanelRt, anchorPanelRt, "Txt_AnchorCount", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-48f, 0f), new Vector2(86f, 86f));
+        SetChildRect(anchorPanelRt, anchorPanelRt, "Btn_ModeAnchor", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(46f, 0f), new Vector2(80f, 80f));
+      }
+
+      SetChildRect(safeRt, bottomBar, "Panel_TideGauge", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(239f, 225f), new Vector2(454f, 134f));
+      Transform tidePanelTr = FindDescendant(bottomBar, "Panel_TideGauge");
+      TideProgressBarView tideBarView = null;
+      if (tidePanelTr is RectTransform tidePanelRt)
+      {
+        if (tidePanelRt.TryGetComponent(out Image tideBgImg))
+        {
+          tideBgImg.type = Image.Type.Sliced;
+          tideBgImg.pixelsPerUnitMultiplier = 2.45f;
+          EditorUtility.SetDirty(tideBgImg);
+        }
+        SetChildRect(tidePanelRt, tidePanelRt, "Icon_Tide", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(50f, -48f), new Vector2(38f, 38f));
+        SetChildRect(tidePanelRt, tidePanelRt, "Txt_Tide", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(-23f, -28f), new Vector2(-200f, 40f));
+        tideBarView = tidePanelRt.GetComponent<TideProgressBarView>() ?? tidePanelRt.gameObject.AddComponent<TideProgressBarView>();
+        EditorUtility.SetDirty(tidePanelRt.gameObject);
+      }
+      SetChildRect(safeRt, bottomBar, "Btn_PlayStop", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-156f, 152f), new Vector2(280f, 280f));
+      SetChildRect(safeRt, bottomBar, "Btn_FastForward", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-371f, 225f), new Vector2(118f, 112f));
+
+      Button resetCamBtn = EnsureCameraUtilityButton(bottomBar, "Btn_ResetCamera", new Vector2(-96f, 354f), new Vector2(98f, 98f));
+      Button panCamBtn = EnsureCameraUtilityButton(bottomBar, "Btn_PanCamera", new Vector2(-206f, 354f), new Vector2(98f, 98f));
 
       // 3. Anchor Panel_StatusToast directly below TopHudBar inside SafeArea
       Transform toastTr = FindDescendant(safeRt, "Panel_StatusToast");
@@ -502,7 +564,7 @@ namespace GheGame.Editor
           SetFloatProp(bbSo, "marginHorizontal", 0.42f);
           SetFloatProp(bbSo, "badgeHeadroomWorldY", 1.25f);
           SetFloatProp(bbSo, "fallbackTopHudPx", 168f);
-          SetFloatProp(bbSo, "fallbackBottomHudPx", 312f);
+          SetFloatProp(bbSo, "fallbackBottomHudPx", 336f);
           SetObjectProp(bbSo, "topHudBar", topBar);
           SetObjectProp(bbSo, "bottomHudBar", bottomBar);
           SetObjectProp(bbSo, "cameraController", camCtrl);
@@ -519,12 +581,101 @@ namespace GheGame.Editor
         SetObjectProp(hudSo, "cameraController", camCtrl);
         SetObjectProp(hudSo, "btnResetCamera", resetCamBtn);
         SetObjectProp(hudSo, "btnPanCamera", panCamBtn);
+        if (tideBarView != null) SetObjectProp(hudSo, "tideProgressBar", tideBarView);
         hudSo.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(hudCtrl);
       }
 
+      // Wire data-driven TutorialManager on HUD_Canvas
+      TutorialManager tutMgr = hudCanvasGo.GetComponent<TutorialManager>() ?? hudCanvasGo.AddComponent<TutorialManager>();
+      if (tutMgr != null && boardGo != null)
+      {
+        Shader spotShader = AssetDatabase.LoadAssetAtPath<Shader>(SpotlightShaderPath);
+        Sprite handSpr = AssetDatabase.LoadAssetAtPath<Sprite>(HandSpritePath);
+        var tutSo = new SerializedObject(tutMgr);
+        SetObjectProp(tutSo, "board", boardGo.GetComponent<BoardBuilder3D>());
+        SetObjectProp(tutSo, "pathDrawer", boardGo.GetComponent<PathDrawerInput>());
+        SetObjectProp(tutSo, "runner", boardGo.GetComponent<GameplayRunner>());
+        SetObjectProp(tutSo, "hud", hudCtrl);
+        SetObjectProp(tutSo, "hintController", boardGo.GetComponent<HintGhostController>());
+        SetObjectProp(tutSo, "cameraController", camCtrl);
+        SetObjectProp(tutSo, "hudCanvas", hudCanvasGo.GetComponent<Canvas>());
+        SetObjectProp(tutSo, "spotlightShader", spotShader);
+        SetObjectProp(tutSo, "handSprite", handSpr);
+        tutSo.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(tutMgr);
+      }
+
       EditorSceneManager.MarkSceneDirty(scene);
       EditorSceneManager.SaveScene(scene);
+    }
+
+    [InitializeOnLoadMethod]
+    private static void RegisterScreenshotHook()
+    {
+      EditorApplication.playModeStateChanged -= HandlePlayModeStateChanged;
+      EditorApplication.playModeStateChanged += HandlePlayModeStateChanged;
+    }
+
+    [MenuItem("Float Market/Visual/Capture Level 1-1 Screenshot", priority = 120)]
+    public static void CaptureLevel11ScreenshotMenu()
+    {
+      Directory.CreateDirectory("docs/images");
+      string outPath = Path.GetFullPath("docs/images/shadow_after_1-1.png");
+
+      if (EditorApplication.isPlaying)
+      {
+        ScreenCapture.CaptureScreenshot(outPath);
+        Debug.Log($"[FloatMarket] Captured Play Mode screenshot to: {outPath}");
+        return;
+      }
+
+      if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+        return;
+
+      if (SceneManager.GetActiveScene().path != GameplayScenePath)
+      {
+        EditorSceneManager.OpenScene(GameplayScenePath, OpenSceneMode.Single);
+      }
+
+      GameSession.SelectLevel(0);
+      SessionState.SetBool(CaptureSessionKey, true);
+      EditorApplication.isPlaying = true;
+    }
+
+    private static void HandlePlayModeStateChanged(PlayModeStateChange state)
+    {
+      if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(CaptureSessionKey, false))
+      {
+        SessionState.SetBool(CaptureSessionKey, false);
+        double triggerAt = EditorApplication.timeSinceStartup + 1.25;
+        EditorApplication.CallbackFunction waitAndCapture = null;
+        waitAndCapture = () =>
+        {
+          if (!EditorApplication.isPlaying || EditorApplication.timeSinceStartup < triggerAt)
+            return;
+
+          EditorApplication.update -= waitAndCapture;
+          Directory.CreateDirectory("docs/images");
+          string outPath = Path.GetFullPath("docs/images/shadow_after_1-1.png");
+          ScreenCapture.CaptureScreenshot(outPath);
+          Debug.Log($"[FloatMarket] Captured Level 1-1 visual comparison screenshot: {outPath}");
+        };
+        EditorApplication.update += waitAndCapture;
+      }
+    }
+
+    private static void RemoveLegacyComponentByName(GameObject go, string typeName)
+    {
+      if (go == null) return;
+      Component[] comps = go.GetComponents<Component>();
+      for (int i = comps.Length - 1; i >= 0; i--)
+      {
+        if (comps[i] != null && comps[i].GetType().Name == typeName)
+        {
+          UnityEngine.Object.DestroyImmediate(comps[i]);
+        }
+      }
     }
 
     // ==================== SCENE / UI UTILITIES ====================

@@ -1,6 +1,9 @@
 {
   "id": "w1-07",
   "name": "Nhịp Cầu Đôi",
+  "mechanics": [
+    "tide_bridge"
+  ],
   "grid": [
     "########",
     "-...b--G",

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using GheGame.Core;
 using GheGame.Game.Audio;
 using GheGame.Game.Board;
+using GheGame.Game.Tutorial;
 using GheGame.Game.UI;
 using UnityEngine;
 
@@ -39,6 +40,7 @@ namespace GheGame.Game.Gameplay
     public event Action<RunResult> OnRunFinished;
     public event Action OnLevelLoaded;
     public event Action<int, bool> OnTideChanged;
+    public event Action<int, float, bool> OnTideTimelineUpdated;
     public event Action OnChapterCompleted;
 
     private static readonly WaitForSeconds WaitQuarterSecond = new WaitForSeconds(0.25f);
@@ -49,26 +51,26 @@ namespace GheGame.Game.Gameplay
 
     private void Update()
     {
-      if (CloudTransition.IsTransitioning || GameGuideController.IsOpen || RadioWheelUI.IsModalOpen) return;
+      if (CloudTransition.IsTransitioning || RadioWheelUI.IsModalOpen) return;
       if (Input.GetKeyDown(KeyCode.Space))
       {
-        TogglePlayStop();
+        if (!TutorialManager.BlocksShortcut(KeyCode.Space)) TogglePlayStop();
       }
       else if (Input.GetKeyDown(KeyCode.F) && IsRunning)
       {
-        ToggleFastForward();
+        if (!TutorialManager.BlocksShortcut(KeyCode.F)) ToggleFastForward();
       }
       else if (Input.GetKeyDown(KeyCode.Z) && !IsRunning)
       {
-        UndoLastStroke();
+        if (!TutorialManager.BlocksShortcut(KeyCode.Z)) UndoLastStroke();
       }
       else if (Input.GetKeyDown(KeyCode.Y) && !IsRunning)
       {
-        RedoLastStroke();
+        if (!TutorialManager.BlocksShortcut(KeyCode.Y)) RedoLastStroke();
       }
       else if (Input.GetKeyDown(KeyCode.R) && !IsRunning)
       {
-        ResetBoard();
+        if (!TutorialManager.BlocksShortcut(KeyCode.R)) ResetBoard();
       }
     }
 
@@ -115,6 +117,7 @@ namespace GheGame.Game.Gameplay
       board.SetTideVisual(startHigh, instant: true);
 
       OnTideChanged?.Invoke(0, startHigh);
+      OnTideTimelineUpdated?.Invoke(0, 0f, true);
       OnRunStateChanged?.Invoke(true);
       OnFastForwardChanged?.Invoke(false);
 
@@ -145,6 +148,7 @@ namespace GheGame.Game.Gameplay
         bool startHigh = Simulation.IsHighTide(0, board.CurrentLevel.TidePeriod, board.CurrentLevel.TideHigh);
         board.SetTideVisual(startHigh, instant: true);
         OnTideChanged?.Invoke(0, startHigh);
+        OnTideTimelineUpdated?.Invoke(0, 0f, true);
       }
 
       OnRunStateChanged?.Invoke(false);
@@ -188,6 +192,7 @@ namespace GheGame.Game.Gameplay
 
         ApplyTickStartTide(result.Frames[0], result.Frames[1]);
         InterpolateBoats(result.Frames, 0, 0f);
+        OnTideTimelineUpdated?.Invoke(result.Frames[1].Tick, 0f, false);
 
         while (globalTau < totalTicks)
         {
@@ -223,6 +228,8 @@ namespace GheGame.Game.Gameplay
               ApplyTickStartTide(result.Frames[toIdx], result.Frames[toIdx + 1]);
             }
           }
+
+          OnTideTimelineUpdated?.Invoke(result.Frames[tickIdx + 1].Tick, progress, false);
 
           yield return null;
         }

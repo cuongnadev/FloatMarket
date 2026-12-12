@@ -32,40 +32,44 @@ namespace GheGame.Game.Localization
     public const string HudWinDelivery = "hud.win_delivery";
     public const string HudWinChapterToast = "hud.win_chapter_toast";
 
-    // ---- Tool Mode Quick Tips ----
-    public const string TipModePlace = "tip.mode_place";
-    public const string TipModeErase = "tip.mode_erase";
-    public const string TipModeAnchor = "tip.mode_anchor";
+    // ---- Interactive Tutorial ----
+    public const string TutorialSkip = "tutorial.skip";
+    public const string TutorialSkipShort = "tut_skip_short";
+    public const string TutorialStepCounter = "tut_step_counter";
+    public const string TutorialHeaderLabel = "tut_header_label";
+    public const string TutorialNext = "tut_next";
+    public const string TutorialReplay = "tut_replay";
+    public const string TutorialSkipConfirmTitle = "tut_skip_confirm_title";
+    public const string TutorialSkipConfirmYes = "tut_skip_confirm_yes";
+    public const string TutorialSkipConfirmNo = "tut_skip_confirm_no";
 
-    // ---- 3-Tab Game Guide ----
-    public const string GuideTitle = "guide.title";
-    public const string GuideGotIt = "guide.got_it";
-    public const string GuideTabBasics = "guide.tab_basics";
-    public const string GuideTabTide = "guide.tab_tide";
-    public const string GuideTabAnchor = "guide.tab_anchor";
+    public const string TutBasicDraw = "tut_basic_draw";
+    public const string TutBasicRetract = "tut_basic_retract";
+    public const string TutBasicConnect = "tut_basic_connect";
+    public const string TutBasicPlay = "tut_basic_play";
+    public const string TutMultiAction = "tut_multi_action";
+    public const string TutMergeAction = "tut_merge_action";
+    public const string TutTideShoal1 = "tut_tide_shoal_1";
+    public const string TutTideShoal2 = "tut_tide_shoal_2";
+    public const string TutTideBridge1 = "tut_tide_bridge_1";
+    public const string TutAnchor1 = "tut_anchor_1";
+    public const string TutAnchor2 = "tut_anchor_2";
+    public const string TutAnchor3 = "tut_anchor_3";
+    public const string TutFixedMerge1 = "tut_fixed_merge_1";
+    public const string TutAsymTide1 = "tut_asym_tide_1";
 
-    public const string GuideGoalTitle = "guide.goal_title";
-    public const string GuideGoalDesc = "guide.goal_desc";
-    public const string GuidePlaceTitle = "guide.place_title";
-    public const string GuidePlaceDesc = "guide.place_desc";
-    public const string GuideEraseTitle = "guide.erase_title";
-    public const string GuideEraseDesc = "guide.erase_desc";
-    public const string GuidePlayTitle = "guide.play_title";
-    public const string GuidePlayDesc = "guide.play_desc";
-    public const string GuideHintTitle = "guide.hint_title";
-    public const string GuideHintDesc = "guide.hint_desc";
-
-    public const string GuideTideCycleTitle = "guide.tide_cycle_title";
-    public const string GuideTideCycleDesc = "guide.tide_cycle_desc";
-    public const string GuideShoalTitle = "guide.shoal_title";
-    public const string GuideShoalDesc = "guide.shoal_desc";
-    public const string GuideBridgeTitle = "guide.bridge_title";
-    public const string GuideBridgeDesc = "guide.bridge_desc";
-
-    public const string GuideAnchorTitle = "guide.anchor_title";
-    public const string GuideAnchorDesc = "guide.anchor_desc";
-    public const string GuideAnchorTipTitle = "guide.anchor_tip_title";
-    public const string GuideAnchorTipDesc = "guide.anchor_tip_desc";
+    public const string TutBasic1 = "tut_basic_1";
+    public const string TutBasic2 = "tut_basic_2";
+    public const string TutBasic3 = "tut_basic_3";
+    public const string TutBasic4 = "tut_basic_4";
+    public const string TutBasic5 = "tut_basic_5";
+    public const string TutBasic6 = "tut_basic_6";
+    public const string TutBasic7 = "tut_basic_7";
+    public const string TutBasic8 = "tut_basic_8";
+    public const string TutMulti1 = "tut_multi_1";
+    public const string TutMulti2 = "tut_multi_2";
+    public const string TutMerge1 = "tut_merge_1";
+    public const string TutMerge2 = "tut_merge_2";
 
     // ---- Chapter 1 Victory Screen ----
     public const string VictoryRibbon = "victory.ribbon";

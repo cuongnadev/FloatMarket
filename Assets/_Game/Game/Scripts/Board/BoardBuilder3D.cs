@@ -194,6 +194,8 @@ namespace GheGame.Game.Board
 
       _matShoal = CreateFlatToonMat(toonShader, "#E5C38E", "#C4A06C", 0f);
       _matBankSand = CreateFlatToonMat(toonShader, "#E5C38E", "#C8A46E", 0f);
+      ApplySoftCastShadowProperties(_matShoal);
+      ApplySoftCastShadowProperties(_matBankSand);
 
       _prefabBoat = Resources.Load<GameObject>("Prefabs/Boat");
       _prefabMother = Resources.Load<GameObject>("Prefabs/Mother");
@@ -212,6 +214,89 @@ namespace GheGame.Game.Board
       _sprFixedStraight = Resources.Load<Sprite>("Sprites/Board/track_fixed_straight");
       _sprFixedCurve = Resources.Load<Sprite>("Sprites/Board/track_fixed_curve");
       _sprMergeT = Resources.Load<Sprite>("Sprites/Board/track_merge_t");
+    }
+
+    private static void ApplySoftCastShadowProperties(Material mat)
+    {
+      if (mat == null) return;
+      if (mat.HasProperty("_CastShadowStrength")) mat.SetFloat("_CastShadowStrength", 0.78f);
+      if (mat.HasProperty("_CastShadowSoftness")) mat.SetFloat("_CastShadowSoftness", 0.46f);
+    }
+
+    /// <summary>Finds the first grid cell matching a given TileKind in the active level.</summary>
+    public bool TryGetFirstTileOfKind(TileKind kind, out Cell cell)
+    {
+      if (CurrentLevel != null && CurrentLevel.Grid != null)
+      {
+        for (int y = 0; y < CurrentLevel.Height; y++)
+        {
+          for (int x = 0; x < CurrentLevel.Width; x++)
+          {
+            Tile t = CurrentLevel.Grid[x, y];
+            if (t != null && t.Kind == kind)
+            {
+              cell = new Cell(x, y);
+              return true;
+            }
+          }
+        }
+      }
+      cell = default;
+      return false;
+    }
+
+    /// <summary>Computes the world-space center and approximate radius enclosing dock slots and the Mother Boat.</summary>
+    public bool TryGetDockBounds(out Vector3 worldCenter, out float worldRadius)
+    {
+      if (CurrentLevel == null)
+      {
+        worldCenter = Vector3.zero;
+        worldRadius = 1f;
+        return false;
+      }
+
+      Bounds bounds = default;
+      bool hasAny = false;
+
+      if (CurrentLevel.Mother.HasValue)
+      {
+        bounds = new Bounds(GridCoords.CellToWorld(CurrentLevel.Mother.Value, 0.25f), Vector3.zero);
+        hasAny = true;
+      }
+      else if (MotherTransform != null)
+      {
+        bounds = new Bounds(MotherTransform.position + Vector3.up * 0.25f, Vector3.zero);
+        hasAny = true;
+      }
+
+      if (CurrentLevel.Slots != null)
+      {
+        for (int i = 0; i < CurrentLevel.Slots.Count; i++)
+        {
+          Vector3 slotPos = GridCoords.CellToWorld(CurrentLevel.Slots[i].Pos, 0f);
+          if (!hasAny)
+          {
+            bounds = new Bounds(slotPos, Vector3.zero);
+            hasAny = true;
+          }
+          else
+          {
+            bounds.Encapsulate(slotPos);
+          }
+        }
+      }
+
+      if (!hasAny)
+      {
+        worldCenter = Vector3.zero;
+        worldRadius = 1f;
+        return false;
+      }
+
+      bounds.Expand(new Vector3(1.1f, 0.8f, 1.1f));
+      worldCenter = bounds.center;
+      worldRadius = Mathf.Max(0.95f, Mathf.Max(bounds.extents.x, bounds.extents.z));
+      return true;
     }
 
     private static Material CreateFlatToonMat(Shader shader, string baseHex, string shadowHex, float outlineWidth)

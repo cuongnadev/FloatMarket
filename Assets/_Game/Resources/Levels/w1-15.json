@@ -1,6 +1,9 @@
 {
   "id": "w1-15",
   "name": "Thủy Triều Lệch Nhịp",
+  "mechanics": [
+    "asymmetric_tide"
+  ],
   "grid": [
     "#########",
     "-s...s--G",

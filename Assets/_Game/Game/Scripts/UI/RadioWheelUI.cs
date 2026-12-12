@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using GheGame.Game.Audio;
 using GheGame.Game.Localization;
+using GheGame.Game.Tutorial;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,6 +22,7 @@ namespace GheGame.Game.UI
   {
     public static bool IsWheelOpen => _instance != null && _instance._wheelOpen;
     public static bool IsModalOpen => _instance != null && _instance._modalOpen;
+    public RectTransform FloatingButtonRect => floatingBtnRect;
 
     private static RadioWheelUI _instance;
 
@@ -480,6 +482,11 @@ namespace GheGame.Game.UI
 
     public void ToggleWheel()
     {
+      if (InputGate.IsActionLocked(TutorialAction.SystemNav))
+      {
+        InputGate.NotifyLockedTap("radio_wheel");
+        return;
+      }
       if (_modalOpen) return;
       AudioManager.PlayButtonClick();
       SetWheelOpen(!_wheelOpen);

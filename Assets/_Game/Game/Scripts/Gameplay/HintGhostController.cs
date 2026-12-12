@@ -3,13 +3,12 @@ using System.Collections.Generic;
 using GheGame.Core;
 using GheGame.Game.Audio;
 using GheGame.Game.Board;
-using GheGame.Game.Localization;
 using UnityEngine;
 
 namespace GheGame.Game.Gameplay
 {
   /// <summary>
-  /// Visual Hint Path Booster v2 (with Localization support):
+  /// Visual Hint Path Booster v2:
   /// - Renders glowing golden dotted waypoints with soft aura and animated flow arrows for 3-way merges.
   /// - Automatically clears each ghost tile with a golden ripple as soon as the player places the matching channel/Anchor.
   /// - First 3 levels (1-1..1-3) offer free hints; later levels consume 1 charge and award +1 upon unlocking a new level.
@@ -38,6 +37,8 @@ namespace GheGame.Game.Gameplay
     [SerializeField] private int piecesPerReveal = 2;
 
     public event Action OnHintStateChanged;
+
+    public bool HasActiveGhosts => _activePieceGhosts.Count > 0 || _activeAnchorGhosts.Count > 0;
 
     private Transform _ghostRoot;
     private readonly Dictionary<Cell, GhostPieceEntry> _activePieceGhosts = new Dictionary<Cell, GhostPieceEntry>();
@@ -142,17 +143,28 @@ namespace GheGame.Game.Gameplay
     public bool TryRevealNextHint(out string statusMessage)
     {
       statusMessage = string.Empty;
+      return RevealHintInternal(piecesPerReveal, consumeBooster: true, allowAudio: true);
+    }
+
+    /// <summary>Reveals up to maxPieces missing solution pieces (or an Anchor ghost) free for idle tutorial gentle hints.</summary>
+    public bool RevealGentleTutorialHint(int maxPieces = 1)
+    {
+      if (HasActiveGhosts)
+      {
+        _boostFlashTimer = 0.65f;
+        return true;
+      }
+      return RevealHintInternal(Mathf.Max(1, maxPieces), consumeBooster: false, allowAudio: false);
+    }
+
+    private bool RevealHintInternal(int maxRevealCount, bool consumeBooster, bool allowAudio)
+    {
       if (board == null || board.CurrentLevel == null || pathDrawer == null) return false;
       if (runner != null && runner.IsRunning) return false;
 
-      string baseHint = LocalizationUtils.GetLevelHint(board.CurrentLevel.Id);
       Placement sol = board.CurrentLevel.Solution;
       bool hasSolution = sol != null && ((sol.Pieces != null && sol.Pieces.Count > 0) || (sol.Anchors != null && sol.Anchors.Count > 0));
-      if (!hasSolution)
-      {
-        statusMessage = baseHint;
-        return false;
-      }
+      if (!hasSolution) return false;
 
       SyncGhostsWithPlayerBoard();
 
@@ -185,24 +197,23 @@ namespace GheGame.Game.Gameplay
       if (nextPieces.Count == 0 && nextAnchors.Count == 0)
       {
         _boostFlashTimer = 0.65f;
-        AudioManager.PlayButtonClick();
-        statusMessage = (_activePieceGhosts.Count == 0 && _activeAnchorGhosts.Count == 0)
-          ? LocalizationUtils.Get(LocKey.HintAlreadyDone)
-          : baseHint;
+        if (allowAudio) AudioManager.PlayButtonClick();
         return true;
       }
 
-      if (!GameSession.TryConsumeHintBooster())
+      if (consumeBooster && !GameSession.TryConsumeHintBooster())
       {
-        AudioManager.PlayBudgetEmpty();
-        HapticFeedback.ErrorBuzz();
-        statusMessage = LocalizationUtils.Format(LocKey.HintOutOfBoosters, baseHint);
+        if (allowAudio)
+        {
+          AudioManager.PlayBudgetEmpty();
+          HapticFeedback.ErrorBuzz();
+        }
         OnHintStateChanged?.Invoke();
         return false;
       }
 
       int revealedCount = 0;
-      int limit = Mathf.Max(1, piecesPerReveal);
+      int limit = Mathf.Max(1, maxRevealCount);
 
       for (int i = 0; i < nextPieces.Count && revealedCount < limit; i++)
       {
@@ -217,16 +228,14 @@ namespace GheGame.Game.Gameplay
       }
 
       _boostFlashTimer = 0.55f;
-      AudioManager.PlayDockSuccess();
-      HapticFeedback.LightTap();
-
-      bool hasMoreHidden = (nextPieces.Count + nextAnchors.Count) > revealedCount;
-      statusMessage = hasMoreHidden
-        ? LocalizationUtils.Format(LocKey.HintTapMore, baseHint)
-        : baseHint;
+      if (allowAudio)
+      {
+        AudioManager.PlayDockSuccess();
+        HapticFeedback.LightTap();
+      }
 
       OnHintStateChanged?.Invoke();
-      return true;
+      return revealedCount > 0;
     }
 
     public void ClearAllGhosts()

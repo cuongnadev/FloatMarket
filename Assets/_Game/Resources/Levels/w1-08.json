@@ -1,6 +1,9 @@
 {
   "id": "w1-08",
   "name": "Thả Neo Đợi Nước",
+  "mechanics": [
+    "anchor"
+  ],
   "grid": [
     "########",
     "#.####.#",

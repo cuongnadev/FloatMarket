@@ -123,6 +123,7 @@ namespace GheGame.Game.Board
       badge._bgRenderer = sr;
       badge._tmp = tmp;
       badge.RefreshGoalText();
+      LocalizationUtils.OnLanguageChanged -= badge.RefreshGoalText;
       LocalizationUtils.OnLanguageChanged += badge.RefreshGoalText;
     }
 

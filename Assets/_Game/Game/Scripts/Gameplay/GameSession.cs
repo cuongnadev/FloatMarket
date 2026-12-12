@@ -129,7 +129,7 @@ namespace GheGame.Game.Gameplay
       _currentIndex = 0;
       UnlockedCount = 1;
       HintBoosters = DefaultHintBoosters;
-      GheGame.Game.UI.GameGuideController.ResetSeenFlags();
+      GheGame.Game.Tutorial.TutorialProgressStore.ResetAll();
       PlayerPrefs.Save();
     }
 

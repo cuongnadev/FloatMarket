@@ -1,5 +1,6 @@
 using System;
 using GheGame.Game.Gameplay;
+using GheGame.Game.Tutorial;
 using GheGame.Game.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -221,7 +222,7 @@ namespace GheGame.Game.Board
       if (!_hasBaseFit || _cam == null) return;
       if (GameplayVFX.IsShakingCamera) return;
 
-      bool blockedByUiModal = CloudTransition.IsTransitioning || GameGuideController.IsOpen || RadioWheelUI.IsModalOpen;
+      bool blockedByUiModal = CloudTransition.IsTransitioning || TutorialManager.BlocksCameraInput || RadioWheelUI.IsModalOpen;
       bool isRunning = runner != null && runner.IsRunning;
       bool isDeparting = isRunning && runner.IsDeparting;
 

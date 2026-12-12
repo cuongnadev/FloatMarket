@@ -1,6 +1,9 @@
 {
   "id": "w1-01",
   "name": "Chuyến Hàng Đầu Tiên",
+  "mechanics": [
+    "tutorial_basic"
+  ],
   "grid": [
     "##....#",
     "-....-G",

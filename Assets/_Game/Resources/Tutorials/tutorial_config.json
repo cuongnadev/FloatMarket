@@ -1,0 +1,395 @@
+{
+  "version": 3,
+  "chains": [
+    {
+      "id": "basic",
+      "trigger": {
+        "tag": "tutorial_basic"
+      },
+      "priority": 1,
+      "steps": [
+        {
+          "id": "basic_1_draw",
+          "type": "practice",
+          "target": {
+            "kind": "corridor",
+            "path": [
+              "boat_1",
+              "water_3_1"
+            ],
+            "shape": "rect"
+          },
+          "demo": {
+            "path": [
+              "boat_1",
+              "water_3_1"
+            ],
+            "loop": true
+          },
+          "text_key": "tut_basic_draw",
+          "next_button": false,
+          "allowed": [
+            "boat_1"
+          ],
+          "complete": {
+            "event": "channel_drawn",
+            "from": "boat_1",
+            "min_tiles": 3
+          },
+          "hint_after_seconds": 20
+        },
+        {
+          "id": "basic_2_retract",
+          "type": "practice",
+          "target": {
+            "kind": "corridor",
+            "path": [
+              "last_segment",
+              "boat_1"
+            ],
+            "shape": "rect"
+          },
+          "demo": {
+            "path": [
+              "last_segment",
+              "boat_1"
+            ],
+            "loop": true,
+            "reverse": true
+          },
+          "text_key": "tut_basic_retract",
+          "next_button": false,
+          "allowed": [
+            "last_segment"
+          ],
+          "complete": {
+            "event": "segment_retracted",
+            "segment": "last"
+          },
+          "hint_after_seconds": 20
+        },
+        {
+          "id": "basic_3_connect",
+          "type": "practice",
+          "target": {
+            "kind": "corridor",
+            "path": [
+              "boat_1",
+              "water_3_1",
+              "goal"
+            ],
+            "shape": "rect"
+          },
+          "demo": {
+            "path": [
+              "last_segment",
+              "goal"
+            ],
+            "loop": true
+          },
+          "text_key": "tut_basic_connect",
+          "next_button": false,
+          "allowed": [
+            "boat_1",
+            "goal"
+          ],
+          "complete": {
+            "event": "channel_connected",
+            "from": "boat_1",
+            "to": "goal"
+          },
+          "hint_after_seconds": 20
+        },
+        {
+          "id": "basic_4_play",
+          "type": "play",
+          "target": {
+            "kind": "play_button",
+            "shape": "rect",
+            "pulse": true
+          },
+          "demo": null,
+          "text_key": "tut_basic_play",
+          "next_button": false,
+          "allowed": [
+            "play_button"
+          ],
+          "complete": {
+            "event": "play_pressed"
+          },
+          "hint_after_seconds": 20
+        }
+      ]
+    },
+    {
+      "id": "merge",
+      "trigger": {
+        "tag": "merge"
+      },
+      "priority": 2,
+      "steps": [
+        {
+          "id": "merge_1_practice",
+          "type": "practice",
+          "target": {
+            "kind": "lane_pair",
+            "ids": [
+              "boat_1",
+              "boat_2"
+            ],
+            "shape": "rect"
+          },
+          "demo": {
+            "path": [
+              "boat_2",
+              "boat_1"
+            ],
+            "loop": true
+          },
+          "text_key": "tut_merge_action",
+          "next_button": false,
+          "allowed": [
+            "boat_1",
+            "boat_2"
+          ],
+          "complete": {
+            "event": "lanes_merged",
+            "a": "boat_2",
+            "b": "boat_1"
+          },
+          "hint_after_seconds": 20
+        }
+      ]
+    },
+    {
+      "id": "multi_boat",
+      "trigger": {
+        "tag": "multi_boat"
+      },
+      "priority": 3,
+      "steps": [
+        {
+          "id": "multi_1_practice",
+          "type": "practice",
+          "target": {
+            "kind": "board_active",
+            "shape": "rect"
+          },
+          "demo": {
+            "path": [
+              "boat_1",
+              "boat_2",
+              "boat_3",
+              "goal"
+            ],
+            "loop": true,
+            "order_labels": true
+          },
+          "text_key": "tut_multi_action",
+          "next_button": false,
+          "allowed": [
+            "boat_1",
+            "boat_2",
+            "boat_3",
+            "goal"
+          ],
+          "complete": {
+            "event": "goal_connected_in_order",
+            "order": [
+              "boat_1",
+              "boat_2",
+              "boat_3"
+            ]
+          },
+          "hint_after_seconds": 20
+        }
+      ]
+    },
+    {
+      "id": "tide_shoal",
+      "trigger": {
+        "tag": "tide_shoal"
+      },
+      "priority": 4,
+      "steps": [
+        {
+          "id": "tide_shoal_1_gauge",
+          "type": "info",
+          "target": {
+            "kind": "ui",
+            "id": "panel_tide",
+            "shape": "rect",
+            "pulse": true
+          },
+          "demo": null,
+          "text_key": "tut_tide_shoal_1",
+          "next_button": true,
+          "allowed": []
+        },
+        {
+          "id": "tide_shoal_2_obstacle",
+          "type": "info",
+          "target": {
+            "kind": "tile_kind",
+            "id": "Shoal",
+            "shape": "rect",
+            "pulse": true
+          },
+          "demo": null,
+          "text_key": "tut_tide_shoal_2",
+          "next_button": true,
+          "allowed": []
+        }
+      ]
+    },
+    {
+      "id": "tide_bridge",
+      "trigger": {
+        "tag": "tide_bridge"
+      },
+      "priority": 5,
+      "steps": [
+        {
+          "id": "tide_bridge_1_obstacle",
+          "type": "info",
+          "target": {
+            "kind": "tile_kind",
+            "id": "Bridge",
+            "shape": "rect",
+            "pulse": true
+          },
+          "demo": null,
+          "text_key": "tut_tide_bridge_1",
+          "next_button": true,
+          "allowed": []
+        }
+      ]
+    },
+    {
+      "id": "anchor",
+      "trigger": {
+        "tag": "anchor"
+      },
+      "priority": 6,
+      "steps": [
+        {
+          "id": "anchor_1_draw_lane",
+          "type": "practice",
+          "target": {
+            "kind": "corridor",
+            "path": [
+              "boat_1",
+              "water_2_2",
+              "tile_kind:Shoal"
+            ],
+            "shape": "rect"
+          },
+          "demo": {
+            "path": [
+              "boat_1",
+              "water_2_2"
+            ],
+            "loop": true
+          },
+          "text_key": "tut_anchor_1",
+          "next_button": false,
+          "allowed": [
+            "boat_1"
+          ],
+          "complete": {
+            "event": "anchor_slot_ready"
+          },
+          "hint_after_seconds": 20
+        },
+        {
+          "id": "anchor_2_select_mode",
+          "type": "practice",
+          "target": {
+            "kind": "ui",
+            "id": "btn_mode_anchor",
+            "shape": "rect",
+            "pulse": true
+          },
+          "demo": null,
+          "text_key": "tut_anchor_2",
+          "next_button": false,
+          "allowed": [
+            "btn_mode_anchor"
+          ],
+          "complete": {
+            "event": "mode_selected",
+            "mode": "Anchor"
+          },
+          "hint_after_seconds": 20
+        },
+        {
+          "id": "anchor_3_drop",
+          "type": "practice",
+          "target": {
+            "kind": "anchor_cell",
+            "shape": "circle",
+            "pulse": true
+          },
+          "demo": null,
+          "text_key": "tut_anchor_3",
+          "next_button": false,
+          "allowed": [
+            "anchor_cell",
+            "btn_mode_anchor",
+            "btn_mode_place"
+          ],
+          "complete": {
+            "event": "anchor_placed"
+          },
+          "hint_after_seconds": 20
+        }
+      ]
+    },
+    {
+      "id": "fixed_merge",
+      "trigger": {
+        "tag": "fixed_merge"
+      },
+      "priority": 7,
+      "steps": [
+        {
+          "id": "fixed_merge_1_info",
+          "type": "info",
+          "target": {
+            "kind": "tile_kind",
+            "id": "Merge",
+            "shape": "rect",
+            "pulse": true
+          },
+          "demo": null,
+          "text_key": "tut_fixed_merge_1",
+          "next_button": true,
+          "allowed": []
+        }
+      ]
+    },
+    {
+      "id": "asymmetric_tide",
+      "trigger": {
+        "tag": "asymmetric_tide"
+      },
+      "priority": 8,
+      "steps": [
+        {
+          "id": "asym_tide_1_info",
+          "type": "info",
+          "target": {
+            "kind": "ui",
+            "id": "panel_tide",
+            "shape": "rect",
+            "pulse": true
+          },
+          "demo": null,
+          "text_key": "tut_asym_tide_1",
+          "next_button": true,
+          "allowed": []
+        }
+      ]
+    }
+  ]
+}

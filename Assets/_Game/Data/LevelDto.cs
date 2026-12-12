@@ -20,6 +20,7 @@ namespace GheGame.Data
     public BudgetDto budget;
     public int maxTicks;
     public SolutionDto solution;
+    public List<string> mechanics = new List<string>();
   }
 
   [Serializable]

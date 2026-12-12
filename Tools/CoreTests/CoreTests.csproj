@@ -8,6 +8,11 @@
   <ItemGroup>
     <Compile Include="../../Assets/_Game/Core/**/*.cs" />
     <Compile Include="../../Assets/_Game/Tests/EditMode/**/*.cs" />
+    <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialConfigModels.cs" />
+    <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialMechanicDetector.cs" />
+    <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialProgressStore.cs" />
+    <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialAnalyticsLogger.cs" />
+    <Compile Include="../../Assets/_Game/Game/Scripts/UI/TideTimelineMath.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="NUnit" Version="3.14.0" />

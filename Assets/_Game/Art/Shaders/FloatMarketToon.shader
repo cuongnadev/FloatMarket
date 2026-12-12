@@ -11,6 +11,8 @@ Shader "FloatMarket/ToonOutline"
         [Header(Toon Shading)]
         _ShadowThreshold ("Shadow Threshold", Range(0, 1)) = 0.45
         _ShadowSmoothness ("Shadow Smoothness", Range(0.001, 0.2)) = 0.02
+        _CastShadowStrength ("Cast Shadow Opacity", Range(0, 1)) = 0.78
+        _CastShadowSoftness ("Cast Shadow Feather", Range(0.05, 0.5)) = 0.46
 
         [Header(Outline)]
         _OutlineColor ("Outline Color (#2D2118)", Color) = (0.176, 0.129, 0.094, 1)
@@ -39,7 +41,7 @@ Shader "FloatMarket/ToonOutline"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
-            #pragma multi_compile _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -54,6 +56,8 @@ Shader "FloatMarket/ToonOutline"
                 float _UseTexture;
                 float _ShadowThreshold;
                 float _ShadowSmoothness;
+                float _CastShadowStrength;
+                float _CastShadowSoftness;
                 float4 _OutlineColor;
                 float _OutlineWidth;
             CBUFFER_END
@@ -92,16 +96,24 @@ Shader "FloatMarket/ToonOutline"
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
 
-                // Half-Lambert (0..1) prevents shadowed areas from turning pitch black
+                // Half-Lambert (0..1) prevents self-shadowed cel regions from turning pitch black
                 float NdotL = dot(N, normalize(mainLight.direction)) * 0.5 + 0.5;
-                float litFactor = NdotL * mainLight.shadowAttenuation;
 
-                // Crisp cartoon toon terminator between lit and shadowed regions
-                float shade = smoothstep(
+                // Crisp cartoon toon terminator between lit and self-shadowed geometry
+                float diffuseShade = smoothstep(
                     _ShadowThreshold - _ShadowSmoothness,
                     _ShadowThreshold + _ShadowSmoothness,
-                    litFactor
+                    NdotL
                 );
+
+                // Separate feathered PCF cast-shadow reception to prevent jagged tree shadows on sandbanks
+                float softShadow = smoothstep(
+                    0.5 - _CastShadowSoftness,
+                    0.5 + _CastShadowSoftness,
+                    mainLight.shadowAttenuation
+                );
+                float castAtten = lerp(1.0 - _CastShadowStrength, 1.0, softShadow);
+                float shade = diffuseShade * castAtten;
 
                 float3 texCol = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).rgb;
                 // When _UseTexture = 0 use _BaseColor; when = 1 tint texture with _BaseColor
@@ -141,6 +153,8 @@ Shader "FloatMarket/ToonOutline"
                 float _UseTexture;
                 float _ShadowThreshold;
                 float _ShadowSmoothness;
+                float _CastShadowStrength;
+                float _CastShadowSoftness;
                 float4 _OutlineColor;
                 float _OutlineWidth;
             CBUFFER_END
@@ -203,6 +217,8 @@ Shader "FloatMarket/ToonOutline"
                 float _UseTexture;
                 float _ShadowThreshold;
                 float _ShadowSmoothness;
+                float _CastShadowStrength;
+                float _CastShadowSoftness;
                 float4 _OutlineColor;
                 float _OutlineWidth;
             CBUFFER_END

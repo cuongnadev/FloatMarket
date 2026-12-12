@@ -120,6 +120,18 @@ namespace GheGame.Data
         level.Solution = sol;
       }
 
+      if (dto.mechanics != null)
+      {
+        for (int i = 0; i < dto.mechanics.Count; i++)
+        {
+          string tag = dto.mechanics[i];
+          if (!string.IsNullOrWhiteSpace(tag))
+          {
+            level.Mechanics.Add(tag.Trim());
+          }
+        }
+      }
+
       return level;
     }
 

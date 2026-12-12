@@ -9,6 +9,12 @@ namespace GheGame.Game
   public static class GameLog
   {
     [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]
+    public static void Info(string message)
+    {
+      UnityEngine.Debug.Log(message);
+    }
+
+    [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]
     public static void Warn(string message)
     {
       UnityEngine.Debug.LogWarning(message);

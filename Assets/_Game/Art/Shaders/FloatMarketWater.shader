@@ -40,7 +40,7 @@ Shader "FloatMarket/ToonWater"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
-            #pragma multi_compile _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -157,10 +157,11 @@ Shader "FloatMarket/ToonWater"
                 float glint = smoothstep(0.72, 0.88, ripple1 * fade2) * 0.35;
                 waterCol = lerp(waterCol, _SparkleColor.rgb, glint);
 
-                // 6. Real-time shadows cast by Boats, Bridges, and Palm Trees
+                // 6. Real-time soft shadows cast by Boats, Bridges, and Palm Trees
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
-                float shadowFactor = lerp(0.58, 1.0, mainLight.shadowAttenuation);
+                float softShadow = smoothstep(0.04, 0.96, mainLight.shadowAttenuation);
+                float shadowFactor = lerp(0.66, 1.0, softShadow);
                 waterCol *= lerp(_ShadowTint.rgb, float3(1.0, 1.0, 1.0), shadowFactor);
 
                 return half4(waterCol, 1.0);

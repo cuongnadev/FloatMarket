@@ -1,6 +1,9 @@
 {
   "id": "w1-05",
   "name": "Ngã Ba Sông Hậu",
+  "mechanics": [
+    "multi_boat"
+  ],
   "grid": [
     "-......##",
     "..#.....#",

@@ -195,7 +195,7 @@ namespace GheGame.Game.UI
       ApplyLayerSweepPositions(-sweepDist, 0f);
       AudioManager.PlayCloudWhoosh();
 
-      yield return new WaitForSecondsRealtime(0.06f);
+      yield return HoldCloudsRoutine(0.06f);
 
       // Phase 1: Sweep clouds upward smoothly to cover the screen (0.78s)
       yield return SweepRoutine(-sweepDist, 0f, duration: 0.78f, easeOut: true);

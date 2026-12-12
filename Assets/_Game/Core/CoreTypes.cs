@@ -223,6 +223,7 @@ namespace GheGame.Core
         public Budget Budget = new Budget();
         public int MaxTicks = CoreConstants.DefaultMaxTicks;
         public Placement Solution;
+        public List<string> Mechanics = new List<string>();
 
         public int Width => Grid != null ? Grid.GetLength(0) : 0;
         public int Height => Grid != null ? Grid.GetLength(1) : 0;

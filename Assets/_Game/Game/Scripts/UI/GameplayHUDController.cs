@@ -6,6 +6,7 @@ using GheGame.Game.Audio;
 using GheGame.Game.Board;
 using GheGame.Game.Gameplay;
 using GheGame.Game.Localization;
+using GheGame.Game.Tutorial;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,8 +15,8 @@ namespace GheGame.Game.UI
 {
   /// <summary>
   /// Manages all 4 HUD corners in Railbound style (event-driven, zero per-frame Update polling),
-  /// including wooden slot button backing, active tool halo, Undo/Redo, Hint Booster,
-  /// 3-Tab Guide toggle, Tide countdown badge, and Chapter 1 Victory Screen with Localization support.
+  /// including wooden slot button backing, active tool halo, Undo/Redo, visual Hint Booster,
+  /// Play button tutorial pulse hook, Tide countdown badge, and Chapter 1 Victory Screen.
   /// </summary>
   public class GameplayHUDController : MonoBehaviour
   {
@@ -38,11 +39,11 @@ namespace GheGame.Game.UI
     [SerializeField] private TMP_Text txtLevelId;
     [SerializeField] private Button btnHint;
     [SerializeField] private TMP_Text txtHintBadge;
-    [SerializeField] private Button btnGuide;
 
     [Header("Tide Gauge (Auto-shown on Bridge/Shoal levels)")]
     [SerializeField] private GameObject panelTideGauge;
     [SerializeField] private TMP_Text txtTide;
+    [SerializeField] private TideProgressBarView tideProgressBar;
 
     [Header("Bottom-Left Group (Budget & Place/Erase Modes)")]
     [SerializeField] private GameObject panelBudgetBar;
@@ -91,7 +92,16 @@ namespace GheGame.Game.UI
     [SerializeField] private Button btnVictoryMenu;
     [SerializeField] private TMP_Text txtVictoryMenuLabel;
 
-    public event Action OnGuideRequested;
+    public event Action OnHintButtonUsed;
+
+    public RectTransform TopHudBarRect => btnHome != null ? btnHome.transform.parent as RectTransform : null;
+    public RectTransform BottomHudBarRect => btnPlayStop != null ? btnPlayStop.transform.parent as RectTransform : null;
+    public RectTransform BtnUndoRect => btnUndo != null ? btnUndo.GetComponent<RectTransform>() : null;
+    public RectTransform BtnRedoRect => btnRedo != null ? btnRedo.GetComponent<RectTransform>() : null;
+    public RectTransform BtnResetRect => btnReset != null ? btnReset.GetComponent<RectTransform>() : null;
+    public RectTransform BtnHintRect => btnHint != null ? btnHint.GetComponent<RectTransform>() : null;
+    public RectTransform BtnPlayStopRect => btnPlayStop != null ? btnPlayStop.GetComponent<RectTransform>() : null;
+    public RectTransform RadioWheelButtonRect => radioWheel != null ? radioWheel.FloatingButtonRect : null;
 
     private static readonly Color ColorTextNormal = new Color(0.176f, 0.129f, 0.094f, 1f); // #2D2118
     private static readonly Color ColorTextEmpty = new Color(0.851f, 0.220f, 0.161f, 1f); // #D93829
@@ -125,6 +135,15 @@ namespace GheGame.Game.UI
     private Vector2 _anchorBasePos;
 
     private Coroutine _tidePopRoutine;
+    private int _lastTideTick;
+    private Coroutine _playPulseRoutine;
+    private GameObject _playPulseHalo;
+    private Image _playPulseHaloImg;
+    private bool _playPulseActive;
+    private Coroutine _hintPulseRoutine;
+    private GameObject _hintPulseHalo;
+    private Image _hintPulseHaloImg;
+    private bool _hintPulseActive;
     private bool? _lastTideHigh;
     private bool _isToastAnimating;
     private int _lastVictoryScreenW;
@@ -135,18 +154,24 @@ namespace GheGame.Game.UI
     private void Awake()
     {
       if (btnHome != null) btnHome.onClick.AddListener(OnHomeClicked);
-      if (btnReset != null) btnReset.onClick.AddListener(() => runner?.ResetBoard());
-      if (btnUndo != null) btnUndo.onClick.AddListener(() => runner?.UndoLastStroke());
-      if (btnRedo != null) btnRedo.onClick.AddListener(() => runner?.RedoLastStroke());
+      if (btnReset != null) btnReset.onClick.AddListener(() => { if (!CheckLocked(TutorialAction.UndoReset, "btn_reset")) runner?.ResetBoard(); });
+      if (btnUndo != null) btnUndo.onClick.AddListener(() => { if (!CheckLocked(TutorialAction.UndoReset, "btn_undo")) runner?.UndoLastStroke(); });
+      if (btnRedo != null) btnRedo.onClick.AddListener(() => { if (!CheckLocked(TutorialAction.UndoReset, "btn_redo")) runner?.RedoLastStroke(); });
       if (btnHint != null) btnHint.onClick.AddListener(OnHintClicked);
-      if (btnGuide != null) btnGuide.onClick.AddListener(OnGuideClicked);
 
       if (btnModePlace != null) btnModePlace.onClick.AddListener(() => OnModeButtonClicked(EditToolMode.Place));
       if (btnModeErase != null) btnModeErase.onClick.AddListener(() => OnModeButtonClicked(EditToolMode.Erase));
       if (btnModeAnchor != null) btnModeAnchor.onClick.AddListener(() => OnModeButtonClicked(EditToolMode.Anchor));
 
-      if (btnPlayStop != null) btnPlayStop.onClick.AddListener(() => runner?.TogglePlayStop());
-      if (btnFastForward != null) btnFastForward.onClick.AddListener(() => runner?.ToggleFastForward());
+      if (btnPlayStop != null) btnPlayStop.onClick.AddListener(() =>
+      {
+        if ((runner == null || !runner.IsRunning) && CheckLocked(TutorialAction.Play, "btn_play")) return;
+        runner?.TogglePlayStop();
+      });
+      if (btnFastForward != null) btnFastForward.onClick.AddListener(() =>
+      {
+        if (!CheckLocked(TutorialAction.SystemNav, "btn_fast_forward")) runner?.ToggleFastForward();
+      });
 
       if (btnVictoryReplay != null) btnVictoryReplay.onClick.AddListener(OnVictoryReplayClicked);
       if (btnVictoryMenu != null) btnVictoryMenu.onClick.AddListener(OnHomeClicked);
@@ -161,7 +186,6 @@ namespace GheGame.Game.UI
       EnsurePunch(btnUndo);
       EnsurePunch(btnRedo);
       EnsurePunch(btnHint);
-      EnsurePunch(btnGuide);
       EnsurePunch(btnModePlace);
       EnsurePunch(btnModeErase);
       EnsurePunch(btnModeAnchor);
@@ -178,7 +202,6 @@ namespace GheGame.Game.UI
       DecorateHudButton(btnUndo, iconScale: 0.56f, iconOffsetY: 5f);
       DecorateHudButton(btnRedo, iconScale: 0.56f, iconOffsetY: 5f);
       DecorateHudButton(btnHint, iconScale: 0.58f, iconOffsetY: 6f);
-      DecorateHudButton(btnGuide, iconScale: 0.60f, iconOffsetY: 5f);
       DecorateHudButton(btnFastForward, iconScale: 0.60f, iconOffsetY: 5f);
       DecorateResetCameraButton();
       DecoratePanCameraButton();
@@ -198,10 +221,22 @@ namespace GheGame.Game.UI
       EnsureDropShadow(panelBudgetBar, -6f);
       EnsureDropShadow(panelAnchorBar, -6f);
       EnsureDropShadow(panelTideGauge, -5f);
+      if (tideProgressBar == null && panelTideGauge != null)
+      {
+        tideProgressBar = TideProgressBarView.EnsureAttached(panelTideGauge, txtTide);
+      }
+      else if (tideProgressBar != null)
+      {
+        tideProgressBar.InitializeUi(txtTide);
+      }
       if (txtLevelId != null && txtLevelId.transform.parent != null)
         EnsureDropShadow(txtLevelId.transform.parent.gameObject, -5f);
       if (btnPlayStop != null)
-        EnsureDropShadow(btnPlayStop.gameObject, -7f);
+        EnsureDropShadow(btnPlayStop.gameObject, -10f);
+
+      // Defensively remove any legacy Guide button left in an un-migrated scene
+      Transform legacyGuide = transform.Find("SafeArea/TopHudBar/Btn_Guide");
+      if (legacyGuide != null) legacyGuide.gameObject.SetActive(false);
 
       if (panelStatusToast != null)
       {
@@ -251,6 +286,7 @@ namespace GheGame.Game.UI
         runner.OnRunFinished += HandleRunFinished;
         runner.OnLevelLoaded += RefreshAll;
         runner.OnTideChanged += RefreshTide;
+        runner.OnTideTimelineUpdated += RefreshTideTimeline;
         runner.OnChapterCompleted += ShowChapterVictoryPopup;
       }
       if (hintController != null) hintController.OnHintStateChanged += RefreshHintBadge;
@@ -279,6 +315,7 @@ namespace GheGame.Game.UI
         runner.OnRunFinished -= HandleRunFinished;
         runner.OnLevelLoaded -= RefreshAll;
         runner.OnTideChanged -= RefreshTide;
+        runner.OnTideTimelineUpdated -= RefreshTideTimeline;
         runner.OnChapterCompleted -= ShowChapterVictoryPopup;
       }
       if (hintController != null) hintController.OnHintStateChanged -= RefreshHintBadge;
@@ -325,11 +362,15 @@ namespace GheGame.Game.UI
       _lastTideHigh = null;
       if (showTide && board.CurrentLevel != null)
       {
+        tideProgressBar?.Configure(board.CurrentLevel.TidePeriod, board.CurrentLevel.TideHigh);
         bool startHigh = Simulation.IsHighTide(0, board.CurrentLevel.TidePeriod, board.CurrentLevel.TideHigh);
         RefreshTide(0, startHigh);
+        RefreshTideTimeline(0, 0f, true);
       }
 
       if (panelVictory != null) panelVictory.SetActive(false);
+      SetPlayButtonPulse(false);
+      SetHintButtonHighlight(false);
       AudioManager.SetMusicDucked(false);
       HideStatus();
     }
@@ -337,6 +378,10 @@ namespace GheGame.Game.UI
     private void RefreshLocalizedLabels()
     {
       RefreshHintBadge();
+      if (panelTideGauge != null && panelTideGauge.activeSelf && _lastTideHigh.HasValue)
+      {
+        RefreshTide(_lastTideTick, _lastTideHigh.Value);
+      }
       if (panelVictory != null && panelVictory.activeSelf)
       {
         ApplyVictoryLocalization();
@@ -415,6 +460,7 @@ namespace GheGame.Game.UI
 
     private void RefreshTide(int tick, bool isHighTide)
     {
+      _lastTideTick = tick;
       if (txtTide == null || board == null || board.CurrentLevel == null) return;
       if (panelTideGauge != null && !panelTideGauge.activeSelf) return;
 
@@ -432,6 +478,12 @@ namespace GheGame.Game.UI
         _tidePopRoutine = StartCoroutine(PopTideGaugeRoutine());
       }
       _lastTideHigh = isHighTide;
+    }
+
+    private void RefreshTideTimeline(int activeTick, float subTickProgress, bool isIdle)
+    {
+      if (tideProgressBar == null || panelTideGauge == null || !panelTideGauge.activeSelf) return;
+      tideProgressBar.SetTimeline(activeTick, subTickProgress, isIdle);
     }
 
     private IEnumerator PopTideGaugeRoutine()
@@ -522,54 +574,179 @@ namespace GheGame.Game.UI
 
     private void OnHintClicked()
     {
+      if (CheckLocked(TutorialAction.Hint, "btn_hint")) return;
       if (runner != null && runner.IsRunning) return;
 
       if (hintController != null)
       {
-        hintController.TryRevealNextHint(out string msg);
-        if (!string.IsNullOrEmpty(msg))
-          ShowStatus(msg, 3.6f);
+        hintController.TryRevealNextHint(out _);
         RefreshHintBadge();
-        return;
+        OnHintButtonUsed?.Invoke();
       }
-
-      string currentId = board != null && board.CurrentLevel != null ? board.CurrentLevel.Id : "w1-01";
-      ShowStatus(LocalizationUtils.GetLevelHint(currentId));
     }
 
-    private void OnGuideClicked()
+    private static bool CheckLocked(TutorialAction action, string targetName)
     {
-      if (CloudTransition.IsTransitioning) return;
+      if (!InputGate.IsActionLocked(action)) return false;
+      InputGate.NotifyLockedTap(targetName);
+      return true;
+    }
 
-      if (OnGuideRequested != null)
+    /// <summary>Pulses the Play button only while actively spotlighted by tutorial.</summary>
+    public void SetPlayButtonPulse(bool active)
+    {
+      _playPulseActive = active && btnPlayStop != null;
+      if (!_playPulseActive)
       {
-        OnGuideRequested.Invoke();
+        StopButtonPulse(ref _playPulseRoutine, _playPulseHalo, btnPlayStop);
         return;
       }
 
-      // Fallback message before attaching the 3-Tab Guide popup (U3)
-      string currentId = board != null && board.CurrentLevel != null ? board.CurrentLevel.Id : "w1-01";
-      ShowStatus(LocalizationUtils.GetLevelHint(currentId), 3.6f);
+      EnsureHalo(btnPlayStop, ref _playPulseHalo, ref _playPulseHaloImg, "Btn_PlayStop_TutorialHalo", 36f);
+      if (_playPulseHalo != null) _playPulseHalo.SetActive(true);
+      if (_playPulseRoutine == null && gameObject.activeInHierarchy)
+      {
+        _playPulseRoutine = StartCoroutine(ButtonPulseRoutine(isPlayButton: true));
+      }
+    }
+
+    /// <summary>Highlights and pulses the Hint bulb button when unlocked at the 40s stuck threshold.</summary>
+    public void SetHintButtonHighlight(bool active)
+    {
+      _hintPulseActive = active && btnHint != null;
+      if (!_hintPulseActive)
+      {
+        StopButtonPulse(ref _hintPulseRoutine, _hintPulseHalo, btnHint);
+        return;
+      }
+
+      EnsureHalo(btnHint, ref _hintPulseHalo, ref _hintPulseHaloImg, "Btn_Hint_TutorialHalo", 28f);
+      if (_hintPulseHalo != null) _hintPulseHalo.SetActive(true);
+      if (_hintPulseRoutine == null && gameObject.activeInHierarchy)
+      {
+        _hintPulseRoutine = StartCoroutine(ButtonPulseRoutine(isPlayButton: false));
+      }
+    }
+
+    public bool TryGetTutorialTargetRect(string uiId, out RectTransform rect)
+    {
+      rect = null;
+      if (string.IsNullOrEmpty(uiId)) return false;
+
+      switch (uiId)
+      {
+        case "btn_play":
+        case "play_button": rect = BtnPlayStopRect; return rect != null;
+        case "btn_undo": rect = BtnUndoRect; return rect != null;
+        case "btn_redo": rect = BtnRedoRect; return rect != null;
+        case "btn_reset": rect = BtnResetRect; return rect != null;
+        case "btn_mode_anchor": rect = btnModeAnchor != null ? btnModeAnchor.GetComponent<RectTransform>() : null; return rect != null;
+        case "btn_mode_place": rect = btnModePlace != null ? btnModePlace.GetComponent<RectTransform>() : null; return rect != null;
+        case "btn_mode_erase": rect = btnModeErase != null ? btnModeErase.GetComponent<RectTransform>() : null; return rect != null;
+        case "panel_tide": rect = panelTideGauge != null ? panelTideGauge.GetComponent<RectTransform>() : null; return rect != null;
+        case "panel_budget": rect = panelBudgetBar != null ? panelBudgetBar.GetComponent<RectTransform>() : null; return rect != null;
+        case "panel_anchor": rect = panelAnchorBar != null ? panelAnchorBar.GetComponent<RectTransform>() : null; return rect != null;
+        case "btn_hint": rect = BtnHintRect; return rect != null;
+        case "btn_fast_forward": rect = btnFastForward != null ? btnFastForward.GetComponent<RectTransform>() : null; return rect != null;
+        default: return false;
+      }
+    }
+
+    private void StopButtonPulse(ref Coroutine routine, GameObject halo, Button targetBtn)
+    {
+      if (routine != null)
+      {
+        StopCoroutine(routine);
+        routine = null;
+      }
+      if (halo != null) halo.SetActive(false);
+      if (targetBtn != null)
+      {
+        if (targetBtn.TryGetComponent(out UIButtonPunch punch))
+          punch.SetBaseScale(1f);
+        else
+          targetBtn.transform.localScale = Vector3.one;
+      }
+    }
+
+    private void EnsureHalo(Button targetBtn, ref GameObject haloObj, ref Image haloImg, string haloName, float extraPad)
+    {
+      if (haloObj != null || targetBtn == null || targetBtn.transform.parent == null) return;
+      if (_modeHaloSprite == null) _modeHaloSprite = CreateSoftRoundedSprite(64);
+
+      RectTransform btnRt = targetBtn.GetComponent<RectTransform>();
+      if (btnRt == null) return;
+
+      haloObj = new GameObject(haloName);
+      haloObj.layer = 5;
+      haloObj.transform.SetParent(targetBtn.transform.parent, false);
+      haloObj.transform.SetSiblingIndex(targetBtn.transform.GetSiblingIndex());
+
+      haloImg = haloObj.AddComponent<Image>();
+      haloImg.sprite = _modeHaloSprite;
+      haloImg.color = new Color(1.00f, 0.88f, 0.30f, 0.88f);
+      haloImg.raycastTarget = false;
+
+      RectTransform haloRt = haloImg.rectTransform;
+      haloRt.anchorMin = btnRt.anchorMin;
+      haloRt.anchorMax = btnRt.anchorMax;
+      haloRt.pivot = btnRt.pivot;
+      haloRt.anchoredPosition = btnRt.anchoredPosition;
+      haloRt.sizeDelta = btnRt.sizeDelta + new Vector2(extraPad, extraPad);
+      haloObj.SetActive(false);
+    }
+
+    private IEnumerator ButtonPulseRoutine(bool isPlayButton)
+    {
+      float phase = 0f;
+      Button targetBtn = isPlayButton ? btnPlayStop : btnHint;
+      GameObject haloObj = isPlayButton ? _playPulseHalo : _hintPulseHalo;
+      Image haloImg = isPlayButton ? _playPulseHaloImg : _hintPulseHaloImg;
+      UIButtonPunch punch = targetBtn != null ? targetBtn.GetComponent<UIButtonPunch>() : null;
+
+      while ((isPlayButton ? _playPulseActive : _hintPulseActive) && targetBtn != null)
+      {
+        phase += Time.unscaledDeltaTime * 4.4f;
+        float wave = 0.5f + 0.5f * Mathf.Sin(phase);
+        float scale = Mathf.Lerp(1.00f, 1.085f, wave);
+        if (punch != null) punch.SetBaseScale(scale);
+        else targetBtn.transform.localScale = Vector3.one * scale;
+
+        if (haloImg != null)
+        {
+          float haloScale = Mathf.Lerp(1.00f, 1.15f, wave);
+          haloImg.transform.localScale = Vector3.one * haloScale;
+          haloImg.color = new Color(1.00f, 0.88f, 0.30f, Mathf.Lerp(0.45f, 0.94f, wave));
+        }
+
+        yield return null;
+      }
+
+      if (punch != null) punch.SetBaseScale(1f);
+      else if (targetBtn != null) targetBtn.transform.localScale = Vector3.one;
+      if (haloObj != null) haloObj.SetActive(false);
+      if (isPlayButton) _playPulseRoutine = null;
+      else _hintPulseRoutine = null;
     }
 
     private void OnModeButtonClicked(EditToolMode mode)
     {
+      string modeId = mode == EditToolMode.Anchor
+        ? "btn_mode_anchor"
+        : (mode == EditToolMode.Erase ? "btn_mode_erase" : "btn_mode_place");
+      if (InputGate.IsActive && !InputGate.Current.IsUiTargetAllowed(modeId))
+      {
+        InputGate.NotifyLockedTap(modeId);
+        return;
+      }
       cameraController?.SetPanMode(false);
       if (pathDrawer == null) return;
       pathDrawer.SetMode(mode);
-
-      if (board == null || board.CurrentLevel == null) return;
-      string id = board.CurrentLevel.Id;
-      if (id != "w1-01" && id != "w1-02" && id != "w1-03" && id != "w1-08") return;
-
-      string tipKey = mode == EditToolMode.Erase
-        ? LocKey.TipModeErase
-        : (mode == EditToolMode.Anchor ? LocKey.TipModeAnchor : LocKey.TipModePlace);
-      ShowStatus(LocalizationUtils.Get(tipKey), 2.8f);
     }
 
     private void OnHomeClicked()
     {
+      if (CheckLocked(TutorialAction.SystemNav, "btn_home")) return;
       if (CloudTransition.IsTransitioning) return;
       CloudTransition.TransitionToScene(mainMenuSceneName);
     }
@@ -641,7 +818,12 @@ namespace GheGame.Game.UI
             AudioManager.PlayDockSuccess();
             HapticFeedback.LightTap();
             StartCoroutine(PopStarRoutine(victoryStars[i].transform));
-            yield return new WaitForSecondsRealtime(0.15f);
+            float waitStar = 0.15f;
+            while (waitStar > 0f)
+            {
+              waitStar -= Time.unscaledDeltaTime;
+              yield return null;
+            }
           }
         }
       }
@@ -1012,6 +1194,7 @@ namespace GheGame.Game.UI
 
     private void OnResetCameraClicked()
     {
+      if (CheckLocked(TutorialAction.SystemNav, "btn_reset_camera")) return;
       AudioManager.PlayButtonClick();
       HapticFeedback.LightTap();
       cameraController?.ResetToOverview();
@@ -1019,6 +1202,7 @@ namespace GheGame.Game.UI
 
     private void OnPanCameraClicked()
     {
+      if (CheckLocked(TutorialAction.SystemNav, "btn_pan_camera")) return;
       if (cameraController == null) return;
       AudioManager.PlayButtonClick();
       HapticFeedback.LightTap();

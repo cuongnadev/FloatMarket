@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using GheGame.Core;
 using GheGame.Game.Audio;
 using GheGame.Game.Board;
-using GheGame.Game.UI;
+using GheGame.Game.Tutorial;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -26,13 +26,31 @@ namespace GheGame.Game.Gameplay
     public EditToolMode CurrentMode => _engine.CurrentMode;
 
     public event Action OnBoardEdited;
+    public event Action<PathEditDiff> OnBoardEditedDetailed;
+    public event Action OnStrokeEnded;
     public event Action<EditToolMode> OnModeChanged;
     public event Action OnBudgetDepleted;
+
+    public bool LastEditWasClearAll { get; private set; }
+    public bool LastEditWasUndoRedo { get; private set; }
+    public bool HasLastDrawnPiece => _hasLastDrawnPiece;
+    public Cell LastDrawnPieceCell => _lastDrawnPieceCell;
+    public bool IsDragging => _isDragging;
+    public bool HasCurrentDragCell => _isDragging && _hasLastCell;
+    public Cell CurrentDragCell => _hasLastCell ? _lastCell : _lastDrawnPieceCell;
+    public IReadOnlyDictionary<Cell, PlacedPiece> PlacedPieces => _engine.PlacedPieces;
 
     private readonly PathBoardEngine _engine = new PathBoardEngine();
     private readonly Dictionary<Cell, GameObject> _views = new Dictionary<Cell, GameObject>();
     private readonly Dictionary<Cell, GameObject> _anchorViews = new Dictionary<Cell, GameObject>();
     private readonly List<Cell> _stepBuffer = new List<Cell>(16);
+    private readonly Queue<Cell> _connectQueue = new Queue<Cell>(16);
+    private readonly HashSet<Cell> _connectVisited = new HashSet<Cell>();
+
+    private bool _hasLastDrawnPiece;
+    private Cell _lastDrawnPieceCell;
+    private bool _isClearingAll;
+    private bool _isUndoRedo;
 
     private readonly Plane _waterPlane = new Plane(Vector3.up, new Vector3(0f, -0.044f, 0f));
 
@@ -133,7 +151,7 @@ namespace GheGame.Game.Gameplay
 
     private void Update()
     {
-      if (!InputEnabled || CloudTransition.IsTransitioning || GameGuideController.IsOpen || RadioWheelUI.IsModalOpen || board == null || board.CurrentLevel == null)
+      if (!InputEnabled || UI.CloudTransition.IsTransitioning || TutorialManager.BlocksBoardInput || UI.RadioWheelUI.IsModalOpen || board == null || board.CurrentLevel == null)
       {
         HideCursor();
         CancelActiveStroke();
@@ -168,9 +186,16 @@ namespace GheGame.Game.Gameplay
           return;
         }
 
+        if (InputGate.IsActive && !InputGate.Current.IsBoardCellStartAllowed(cell, board.CurrentLevel, this))
+        {
+          InputGate.NotifyLockedTap("board_locked_cell");
+          return;
+        }
+
         if (!rightDown && CurrentMode == EditToolMode.Anchor)
         {
           ApplyEditDiff(_engine.ToggleAnchorAt(cell));
+          OnStrokeEnded?.Invoke();
           return;
         }
 
@@ -285,6 +310,7 @@ namespace GheGame.Game.Gameplay
         _strokePlaceCombo = 0;
         _strokeRetractCombo = 0;
         HideHeadMarker();
+        OnStrokeEnded?.Invoke();
       }
     }
 
@@ -385,7 +411,11 @@ namespace GheGame.Game.Gameplay
 
       if (diff.Modified)
       {
+        UpdateLastDrawnPieceTracking(diff);
+        LastEditWasClearAll = _isClearingAll;
+        LastEditWasUndoRedo = _isUndoRedo;
         OnBoardEdited?.Invoke();
+        OnBoardEditedDetailed?.Invoke(diff);
       }
     }
 
@@ -653,7 +683,16 @@ namespace GheGame.Game.Gameplay
     public void ClearAllPieces(bool recordUndo = true)
     {
       SyncBoardIfNeeded();
-      ApplyEditDiff(_engine.ClearAll(recordUndo));
+      _isClearingAll = true;
+      try
+      {
+        ApplyEditDiff(_engine.ClearAll(recordUndo));
+      }
+      finally
+      {
+        _isClearingAll = false;
+      }
+      OnStrokeEnded?.Invoke();
     }
 
     public void Undo()
@@ -662,9 +701,18 @@ namespace GheGame.Game.Gameplay
       if (board == null) return;
       PathEditDiff diff = _engine.Undo();
       if (!diff.Modified) return;
-      ApplyEditDiff(diff);
+      _isUndoRedo = true;
+      try
+      {
+        ApplyEditDiff(diff);
+      }
+      finally
+      {
+        _isUndoRedo = false;
+      }
       AudioManager.PlayButtonClick();
       HapticFeedback.LightTap();
+      OnStrokeEnded?.Invoke();
     }
 
     public void Redo()
@@ -673,15 +721,28 @@ namespace GheGame.Game.Gameplay
       if (board == null) return;
       PathEditDiff diff = _engine.Redo();
       if (!diff.Modified) return;
-      ApplyEditDiff(diff);
+      _isUndoRedo = true;
+      try
+      {
+        ApplyEditDiff(diff);
+      }
+      finally
+      {
+        _isUndoRedo = false;
+      }
       AudioManager.PlayButtonClick();
       HapticFeedback.LightTap();
+      OnStrokeEnded?.Invoke();
     }
 
     public void ResetForNewLevel()
     {
       ClearViewObjectsOnly();
       _engine.ResetForLevel(board != null ? board.CurrentLevel : null);
+      _hasLastDrawnPiece = false;
+      _lastDrawnPieceCell = default;
+      LastEditWasClearAll = false;
+      LastEditWasUndoRedo = false;
       HideCursor();
       HideHeadMarker();
       _isDragging = false;
@@ -704,6 +765,262 @@ namespace GheGame.Game.Gameplay
 
     /// <summary>Checks whether the player placed an Anchor at the specified cell.</summary>
     public bool HasAnchorAt(Cell cell) => _engine.HasAnchorAt(cell);
+
+    /// <summary>Checks whether a channel cell can currently accept an Anchor.</summary>
+    public bool CanPlaceAnchorAt(Cell cell)
+    {
+      SyncBoardIfNeeded();
+      return _engine.CanPlaceAnchorAt(cell);
+    }
+
+    /// <summary>Finds a player-placed 3-way Merge cell on the board, if any exists.</summary>
+    public bool TryGetAnyPlayerMergeCell(out Cell cell)
+    {
+      foreach (var kv in _engine.PlacedPieces)
+      {
+        if (kv.Value != null && kv.Value.Sides != null && kv.Value.Sides.Length >= 3)
+        {
+          cell = kv.Key;
+          return true;
+        }
+      }
+      cell = default;
+      return false;
+    }
+
+    /// <summary>Checks if at least one straight tile is ready to accept an Anchor.</summary>
+    public bool HasAnyValidAnchorCell() => TryGetFirstValidAnchorCell(out _);
+
+    /// <summary>Finds a valid Anchor placement cell, preferring the level reference solution cell if placed.</summary>
+    public bool TryGetFirstValidAnchorCell(out Cell cell)
+    {
+      Level level = board != null ? board.CurrentLevel : null;
+      if (level != null)
+      {
+        if (level.Solution != null && level.Solution.Anchors != null)
+        {
+          for (int i = 0; i < level.Solution.Anchors.Count; i++)
+          {
+            Cell solCell = level.Solution.Anchors[i];
+            if (_engine.CanPlaceAnchorAt(solCell))
+            {
+              cell = solCell;
+              return true;
+            }
+          }
+        }
+
+        foreach (var kv in _engine.PlacedPieces)
+        {
+          if (_engine.CanPlaceAnchorAt(kv.Key))
+          {
+            cell = kv.Key;
+            return true;
+          }
+        }
+
+        for (int y = 0; y < level.Height; y++)
+        {
+          for (int x = 0; x < level.Width; x++)
+          {
+            Cell c = new Cell(x, y);
+            if (_engine.CanPlaceAnchorAt(c))
+            {
+              cell = c;
+              return true;
+            }
+          }
+        }
+      }
+
+      cell = default;
+      return false;
+    }
+
+    /// <summary>Suggests the target cell for guiding Anchor preparation or placement during tutorials.</summary>
+    public bool TryGetFirstSolutionAnchorTarget(out Cell cell)
+    {
+      if (TryGetFirstValidAnchorCell(out cell))
+      {
+        return true;
+      }
+
+      Level level = board != null ? board.CurrentLevel : null;
+      if (level != null && level.Solution != null && level.Solution.Anchors != null && level.Solution.Anchors.Count > 0)
+      {
+        cell = level.Solution.Anchors[0];
+        return true;
+      }
+
+      if (level != null && level.Boats != null && level.Boats.Count > 0)
+      {
+        BoatDef b = level.Boats[0];
+        Cell ahead = b.Start + b.Heading.Delta();
+        cell = level.InBounds(ahead) ? ahead : b.Start;
+        return true;
+      }
+
+      cell = default;
+      return false;
+    }
+
+    /// <summary>Checks whether a player-placed channel piece exists at the given cell.</summary>
+    public bool TryGetPlacedPiece(Cell cell, out PlacedPiece piece)
+    {
+      SyncBoardIfNeeded();
+      return _engine.TryGetPlacedPiece(cell, out piece);
+    }
+
+    /// <summary>Returns effective connected sides of a player-placed or fixed grid tile.</summary>
+    public Dir[] GetEffectiveCellSides(Level level, Cell cell) => GetCellSides(level, cell);
+
+    /// <summary>Exposes direction array containment check without extra allocations.</summary>
+    public static bool HasSide(Dir[] sides, Dir target) => HasSideDir(sides, target);
+
+    /// <summary>Counts how many player-placed waterway pieces connect back to the specified boat start cell.</summary>
+    public int CountPlacedPiecesConnectedToBoat(int boatN)
+    {
+      TraverseBoatComponent(boatN, targetCell: null, includeOpenTipNeighbors: false, out int count);
+      return count;
+    }
+
+    /// <summary>Returns true if targetCell is in boatN's connected channel component or adjacent to its open channel tip.</summary>
+    public bool IsCellInBoatComponent(Cell targetCell, int boatN)
+    {
+      return TraverseBoatComponent(boatN, targetCell, includeOpenTipNeighbors: true, out _);
+    }
+
+    /// <summary>Returns true if a player-placed 3-way merge piece is reachable from both boatA and boatB.</summary>
+    public bool AreBoatLanesMerged(int boatA, int boatB)
+    {
+      foreach (var kv in _engine.PlacedPieces)
+      {
+        if (kv.Value != null && kv.Value.Sides != null && kv.Value.Sides.Length >= 3)
+        {
+          bool reachA = TraverseBoatComponent(boatA, kv.Key, includeOpenTipNeighbors: false, out _);
+          bool reachB = reachA && TraverseBoatComponent(boatB, kv.Key, includeOpenTipNeighbors: false, out _);
+          if (reachB)
+          {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    private bool TraverseBoatComponent(int boatN, Cell? targetCell, bool includeOpenTipNeighbors, out int placedCount)
+    {
+      placedCount = 0;
+      Level level = board != null ? board.CurrentLevel : null;
+      BoatDef boat = FindBoatDef(level, boatN);
+      if (level == null || boat == null) return false;
+
+      _connectQueue.Clear();
+      _connectVisited.Clear();
+      _connectQueue.Enqueue(boat.Start);
+      _connectVisited.Add(boat.Start);
+
+      while (_connectQueue.Count > 0)
+      {
+        Cell cur = _connectQueue.Dequeue();
+        if (_engine.TryGetPlacedPiece(cur, out _))
+        {
+          placedCount++;
+        }
+        if (targetCell.HasValue && cur == targetCell.Value)
+        {
+          return true;
+        }
+
+        Dir[] sides = GetCellSides(level, cur);
+        if (sides == null) continue;
+
+        for (int i = 0; i < sides.Length; i++)
+        {
+          Dir d = sides[i];
+          Cell nb = cur + d.Delta();
+          if (!level.InBounds(nb)) continue;
+
+          if (includeOpenTipNeighbors && targetCell.HasValue && nb == targetCell.Value && _engine.IsWalkableDrawCell(nb))
+          {
+            return true;
+          }
+
+          if (_connectVisited.Contains(nb)) continue;
+
+          Dir[] nbSides = GetCellSides(level, nb);
+          if (nbSides != null && HasSideDir(nbSides, d.Opp()))
+          {
+            _connectVisited.Add(nb);
+            _connectQueue.Enqueue(nb);
+          }
+        }
+      }
+
+      return false;
+    }
+
+    private static BoatDef FindBoatDef(Level level, int boatN)
+    {
+      if (level == null || level.Boats == null) return null;
+      for (int i = 0; i < level.Boats.Count; i++)
+      {
+        if (level.Boats[i].N == boatN) return level.Boats[i];
+      }
+      return null;
+    }
+
+    /// <summary>Returns true if at least one player-placed waterway tile connects back to the specified boat start cell.</summary>
+    public bool IsPieceConnectedToBoat(int boatN) => CountPlacedPiecesConnectedToBoat(boatN) > 0;
+
+    private Dir[] GetCellSides(Level level, Cell cell)
+    {
+      if (_engine.TryGetPlacedPiece(cell, out PlacedPiece placed))
+      {
+        return placed.Sides;
+      }
+
+      Tile t = level.Grid[cell.X, cell.Y];
+      if (t != null && t.Kind != TileKind.Empty && t.Kind != TileKind.Bank && t.Kind != TileKind.Mother)
+      {
+        return t.Sides;
+      }
+      return null;
+    }
+
+    private static bool HasSideDir(Dir[] sides, Dir target)
+    {
+      for (int i = 0; i < sides.Length; i++)
+      {
+        if (sides[i] == target) return true;
+      }
+      return false;
+    }
+
+    private void UpdateLastDrawnPieceTracking(PathEditDiff diff)
+    {
+      if (diff.AddedOrUpdatedPieces != null && diff.AddedOrUpdatedPieces.Count > 0)
+      {
+        _lastDrawnPieceCell = diff.AddedOrUpdatedPieces[diff.AddedOrUpdatedPieces.Count - 1];
+        _hasLastDrawnPiece = true;
+        return;
+      }
+
+      if (_hasLastDrawnPiece && _engine.TryGetPlacedPiece(_lastDrawnPieceCell, out _))
+      {
+        return;
+      }
+
+      foreach (var kv in _engine.PlacedPieces)
+      {
+        _lastDrawnPieceCell = kv.Key;
+        _hasLastDrawnPiece = true;
+        return;
+      }
+
+      _hasLastDrawnPiece = false;
+      _lastDrawnPieceCell = default;
+    }
 
     private void ClearViewObjectsOnly()
     {

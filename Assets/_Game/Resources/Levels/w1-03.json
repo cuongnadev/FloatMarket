@@ -1,6 +1,9 @@
 {
   "id": "w1-03",
   "name": "Ghe Trước Ghe Sau",
+  "mechanics": [
+    "merge"
+  ],
   "grid": [
     "###...##",
     "-....--G",

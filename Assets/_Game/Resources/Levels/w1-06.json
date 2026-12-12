@@ -1,6 +1,9 @@
 {
   "id": "w1-06",
   "name": "Canh Nước Lớn",
+  "mechanics": [
+    "tide_shoal"
+  ],
   "grid": [
     "########",
     "-..s..-G",
