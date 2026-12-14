@@ -1,0 +1,384 @@
+{
+  "schemaVersion": 1,
+  "tabs": [
+    "river_theme",
+    "boat_skin",
+    "boat_prop",
+    "vfx_and_perk"
+  ],
+  "items": [
+    {
+      "id": "river_default",
+      "tab": "river_theme",
+      "category": "river_theme",
+      "nameKey": "shop.item.river_default.name",
+      "descKey": "shop.item.river_default.desc",
+      "priceCoins": 0,
+      "isDefault": true,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#1B5A67",
+      "previewAccentHex": "#C8F2F5",
+      "river": {
+        "highDeepHex": "#1B5B67",
+        "highShallowHex": "#26727F",
+        "lowDeepHex": "#37857D",
+        "lowShallowHex": "#50A393",
+        "sandBedHex": "#C8B17C",
+        "rippleHex": "#C7F4F5",
+        "sparkleHex": "#FAFCEB",
+        "shadowTintHex": "#9BB5BD",
+        "shoalBaseHex": "#E5C38E",
+        "shoalShadowHex": "#C4A06C",
+        "bankSandBaseHex": "#E5C38E",
+        "bankSandShadowHex": "#C8A46E",
+        "lightColorHex": "#FFFDF7",
+        "cameraBgHex": "#2A6B74"
+      }
+    },
+    {
+      "id": "river_sunset",
+      "tab": "river_theme",
+      "category": "river_theme",
+      "nameKey": "shop.item.river_sunset.name",
+      "descKey": "shop.item.river_sunset.desc",
+      "priceCoins": 450,
+      "isDefault": false,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#5E3F7A",
+      "previewAccentHex": "#FFCA8A",
+      "river": {
+        "highDeepHex": "#423266",
+        "highShallowHex": "#6B497D",
+        "lowDeepHex": "#7A4865",
+        "lowShallowHex": "#A3646C",
+        "sandBedHex": "#E3AB7E",
+        "rippleHex": "#FFD296",
+        "sparkleHex": "#FFECB8",
+        "shadowTintHex": "#6E557D",
+        "shoalBaseHex": "#E8B084",
+        "shoalShadowHex": "#B87A5A",
+        "bankSandBaseHex": "#ECB68A",
+        "bankSandShadowHex": "#BC8060",
+        "lightColorHex": "#FFD8B5",
+        "cameraBgHex": "#423266"
+      }
+    },
+    {
+      "id": "river_alluvial",
+      "tab": "river_theme",
+      "category": "river_theme",
+      "nameKey": "shop.item.river_alluvial.name",
+      "descKey": "shop.item.river_alluvial.desc",
+      "priceCoins": 600,
+      "isDefault": false,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#6E4C2D",
+      "previewAccentHex": "#2C7368",
+      "river": {
+        "highDeepHex": "#28695F",
+        "highShallowHex": "#42856E",
+        "lowDeepHex": "#735030",
+        "lowShallowHex": "#91683D",
+        "sandBedHex": "#D4A468",
+        "rippleHex": "#FAE5AE",
+        "sparkleHex": "#FFF7D4",
+        "shadowTintHex": "#7D6A56",
+        "shoalBaseHex": "#D9AE73",
+        "shoalShadowHex": "#A87C4C",
+        "bankSandBaseHex": "#DFB67D",
+        "bankSandShadowHex": "#B08452",
+        "lightColorHex": "#FFF3D9",
+        "cameraBgHex": "#326B61"
+      }
+    },
+    {
+      "id": "river_lantern_night",
+      "tab": "river_theme",
+      "category": "river_theme",
+      "nameKey": "shop.item.river_lantern_night.name",
+      "descKey": "shop.item.river_lantern_night.desc",
+      "priceCoins": 850,
+      "isDefault": false,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#0E233A",
+      "previewAccentHex": "#FFE082",
+      "river": {
+        "highDeepHex": "#0D2036",
+        "highShallowHex": "#163858",
+        "lowDeepHex": "#183C59",
+        "lowShallowHex": "#245775",
+        "sandBedHex": "#A69E8E",
+        "rippleHex": "#FFE082",
+        "sparkleHex": "#FFF4B5",
+        "shadowTintHex": "#425673",
+        "shoalBaseHex": "#C2B9A0",
+        "shoalShadowHex": "#8C8472",
+        "bankSandBaseHex": "#BDB7A3",
+        "bankSandShadowHex": "#858379",
+        "lightColorHex": "#DDE9FF",
+        "cameraBgHex": "#0E233A"
+      }
+    },
+    {
+      "id": "boat_default",
+      "tab": "boat_skin",
+      "category": "boat_skin",
+      "nameKey": "shop.item.boat_default.name",
+      "descKey": "shop.item.boat_default.desc",
+      "priceCoins": 0,
+      "isDefault": true,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#D93829",
+      "previewAccentHex": "#F2B830",
+      "boat": {
+        "texturePrefix": "Textures/BoatSkins/boat_default",
+        "boat1BaseHex": "#D93829",
+        "boat1ShadowHex": "#8F6A5E",
+        "boat2BaseHex": "#F2B830",
+        "boat2ShadowHex": "#9E7D54",
+        "boat3BaseHex": "#256DB8",
+        "boat3ShadowHex": "#5D7894",
+        "motherBaseHex": "#FFFFFF",
+        "motherShadowHex": "#997A6E"
+      }
+    },
+    {
+      "id": "boat_pastel",
+      "tab": "boat_skin",
+      "category": "boat_skin",
+      "nameKey": "shop.item.boat_pastel.name",
+      "descKey": "shop.item.boat_pastel.desc",
+      "priceCoins": 400,
+      "isDefault": false,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#F27B76",
+      "previewAccentHex": "#52C4B4",
+      "boat": {
+        "texturePrefix": "Textures/BoatSkins/boat_pastel",
+        "boat1BaseHex": "#F27B76",
+        "boat1ShadowHex": "#B57878",
+        "boat2BaseHex": "#F7D96D",
+        "boat2ShadowHex": "#BA9B6A",
+        "boat3BaseHex": "#52C4B4",
+        "boat3ShadowHex": "#5F968F",
+        "motherBaseHex": "#FFFFFF",
+        "motherShadowHex": "#AD8F82"
+      }
+    },
+    {
+      "id": "boat_lacquer",
+      "tab": "boat_skin",
+      "category": "boat_skin",
+      "nameKey": "shop.item.boat_lacquer.name",
+      "descKey": "shop.item.boat_lacquer.desc",
+      "priceCoins": 600,
+      "isDefault": false,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#AD1A22",
+      "previewAccentHex": "#FFD440",
+      "boat": {
+        "texturePrefix": "Textures/BoatSkins/boat_lacquer",
+        "boat1BaseHex": "#AD1A22",
+        "boat1ShadowHex": "#784949",
+        "boat2BaseHex": "#E8AA20",
+        "boat2ShadowHex": "#9E723C",
+        "boat3BaseHex": "#1E4B94",
+        "boat3ShadowHex": "#476085",
+        "motherBaseHex": "#FFFFFF",
+        "motherShadowHex": "#8A624B"
+      }
+    },
+    {
+      "id": "boat_lantern",
+      "tab": "boat_skin",
+      "category": "boat_skin",
+      "nameKey": "shop.item.boat_lantern.name",
+      "descKey": "shop.item.boat_lantern.desc",
+      "priceCoins": 750,
+      "isDefault": false,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#FF6329",
+      "previewAccentHex": "#24AEDB",
+      "boat": {
+        "texturePrefix": "Textures/BoatSkins/boat_lantern",
+        "boat1BaseHex": "#FF6329",
+        "boat1ShadowHex": "#A8543F",
+        "boat2BaseHex": "#FFE338",
+        "boat2ShadowHex": "#B8993E",
+        "boat3BaseHex": "#24AEDB",
+        "boat3ShadowHex": "#4E829E",
+        "motherBaseHex": "#FFFFFF",
+        "motherShadowHex": "#855248"
+      }
+    },
+    {
+      "id": "prop_fruit_default",
+      "tab": "boat_prop",
+      "category": "boat_prop",
+      "nameKey": "shop.item.prop_fruit_default.name",
+      "descKey": "shop.item.prop_fruit_default.desc",
+      "priceCoins": 0,
+      "isDefault": true,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#48A84C",
+      "previewAccentHex": "#F5B82E",
+      "prop": {
+        "propKey": "fruit_default",
+        "attachTarget": "small_boats"
+      }
+    },
+    {
+      "id": "prop_lotus",
+      "tab": "boat_prop",
+      "category": "boat_prop",
+      "nameKey": "shop.item.prop_lotus.name",
+      "descKey": "shop.item.prop_lotus.desc",
+      "priceCoins": 500,
+      "isDefault": false,
+      "exclusiveTag": "daily_day7",
+      "previewSwatchHex": "#F279A6",
+      "previewAccentHex": "#5CB85C",
+      "prop": {
+        "propKey": "Pole_Lotus",
+        "attachTarget": "both"
+      }
+    },
+    {
+      "id": "prop_lantern",
+      "tab": "boat_prop",
+      "category": "boat_prop",
+      "nameKey": "shop.item.prop_lantern.name",
+      "descKey": "shop.item.prop_lantern.desc",
+      "priceCoins": 650,
+      "isDefault": false,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#E03A2B",
+      "previewAccentHex": "#FFD147",
+      "prop": {
+        "propKey": "Pole_Lantern",
+        "attachTarget": "both"
+      }
+    },
+    {
+      "id": "prop_apricot",
+      "tab": "boat_prop",
+      "category": "boat_prop",
+      "nameKey": "shop.item.prop_apricot.name",
+      "descKey": "shop.item.prop_apricot.desc",
+      "priceCoins": 700,
+      "isDefault": false,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#FFD438",
+      "previewAccentHex": "#7A4B2A",
+      "prop": {
+        "propKey": "Pole_Apricot",
+        "attachTarget": "both"
+      }
+    },
+    {
+      "id": "prop_dragon_prow",
+      "tab": "boat_prop",
+      "category": "boat_prop",
+      "nameKey": "shop.item.prop_dragon_prow.name",
+      "descKey": "shop.item.prop_dragon_prow.desc",
+      "priceCoins": 950,
+      "isDefault": false,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#F5BC38",
+      "previewAccentHex": "#D93829",
+      "prop": {
+        "propKey": "Prop_DragonProw",
+        "attachTarget": "mother_and_trim"
+      }
+    },
+    {
+      "id": "vfx_default",
+      "tab": "vfx_and_perk",
+      "category": "wake_vfx",
+      "nameKey": "shop.item.vfx_default.name",
+      "descKey": "shop.item.vfx_default.desc",
+      "priceCoins": 0,
+      "isDefault": true,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#F2FCFF",
+      "previewAccentHex": "#FFEB6B",
+      "vfx": {
+        "rippleHex": "#F2FCFF",
+        "particleHex": "#FFEB6B",
+        "particleShape": "star",
+        "rippleAlpha": 0.55
+      }
+    },
+    {
+      "id": "vfx_jade",
+      "tab": "vfx_and_perk",
+      "category": "wake_vfx",
+      "nameKey": "shop.item.vfx_jade.name",
+      "descKey": "shop.item.vfx_jade.desc",
+      "priceCoins": 250,
+      "isDefault": false,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#5BF0CE",
+      "previewAccentHex": "#9CFFE8",
+      "vfx": {
+        "rippleHex": "#5BF0CE",
+        "particleHex": "#9CFFE8",
+        "particleShape": "star",
+        "rippleAlpha": 0.72
+      }
+    },
+    {
+      "id": "vfx_apricot_petal",
+      "tab": "vfx_and_perk",
+      "category": "wake_vfx",
+      "nameKey": "shop.item.vfx_apricot_petal.name",
+      "descKey": "shop.item.vfx_apricot_petal.desc",
+      "priceCoins": 350,
+      "isDefault": false,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#FFE89E",
+      "previewAccentHex": "#FFD22E",
+      "vfx": {
+        "rippleHex": "#FFE89E",
+        "particleHex": "#FFD22E",
+        "particleShape": "petal",
+        "rippleAlpha": 0.70
+      }
+    },
+    {
+      "id": "vfx_firefly",
+      "tab": "vfx_and_perk",
+      "category": "wake_vfx",
+      "nameKey": "shop.item.vfx_firefly.name",
+      "descKey": "shop.item.vfx_firefly.desc",
+      "priceCoins": 450,
+      "isDefault": false,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#C8FF8A",
+      "previewAccentHex": "#E4FF75",
+      "vfx": {
+        "rippleHex": "#C8FF8A",
+        "particleHex": "#E4FF75",
+        "particleShape": "firefly",
+        "rippleAlpha": 0.75
+      }
+    },
+    {
+      "id": "perk_streak_freeze",
+      "tab": "vfx_and_perk",
+      "category": "consumable",
+      "nameKey": "shop.item.perk_streak_freeze.name",
+      "descKey": "shop.item.perk_streak_freeze.desc",
+      "priceCoins": 100,
+      "isDefault": false,
+      "exclusiveTag": "",
+      "previewSwatchHex": "#42A5F5",
+      "previewAccentHex": "#FFF59D",
+      "consumable": {
+        "consumableKind": "streak_freeze",
+        "maxStack": 3,
+        "grantAmount": 1
+      }
+    }
+  ]
+}

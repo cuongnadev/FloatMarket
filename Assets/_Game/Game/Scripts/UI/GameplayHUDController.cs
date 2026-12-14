@@ -70,6 +70,15 @@ namespace GheGame.Game.UI
     [SerializeField] private float defaultToastDuration = 2.5f;
     [SerializeField] private float maxToastTextWidth = 740f;
 
+    [Header("Level Win Coin Reward Banner")]
+    [SerializeField] private GameObject panelWinCoinBanner;
+    [SerializeField] private CanvasGroup winCoinBannerGroup;
+    [SerializeField] private TMP_Text txtWinCoinAmount;
+    [SerializeField] private TMP_Text txtWinCoinSub;
+    [SerializeField] private RectTransform winWalletPillRt;
+    [SerializeField] private TMP_Text txtWinWalletTotal;
+    [SerializeField] private CoinFlyVFX coinFlyVfx;
+
     [Header("Portrait Camera Controls (Phase 7)")]
     [SerializeField] private PortraitCameraController cameraController;
     [SerializeField] private Button btnResetCamera;
@@ -146,6 +155,8 @@ namespace GheGame.Game.UI
     private bool _hintPulseActive;
     private bool? _lastTideHigh;
     private bool _isToastAnimating;
+    private Coroutine _winCoinRoutine;
+    private Camera _cachedMainCam;
     private int _lastVictoryScreenW;
     private int _lastVictoryScreenH;
     private static Sprite _resetCameraIconSprite;
@@ -153,6 +164,7 @@ namespace GheGame.Game.UI
 
     private void Awake()
     {
+      _cachedMainCam = Camera.main;
       if (btnHome != null) btnHome.onClick.AddListener(OnHomeClicked);
       if (btnReset != null) btnReset.onClick.AddListener(() => { if (!CheckLocked(TutorialAction.UndoReset, "btn_reset")) runner?.ResetBoard(); });
       if (btnUndo != null) btnUndo.onClick.AddListener(() => { if (!CheckLocked(TutorialAction.UndoReset, "btn_undo")) runner?.UndoLastStroke(); });
@@ -561,15 +573,150 @@ namespace GheGame.Game.UI
       if (result == null) return;
       if (result.Outcome == Outcome.Won)
       {
-        if (!GameSession.HasNextLevel)
-          ShowStatus(LocalizationUtils.Get(LocKey.HudWinChapterToast), 4f);
+        Economy.LevelCoinRewardResult coins = runner != null ? runner.LastWinCoinReward : default;
+        if (coins.TotalCoins > 0 && panelWinCoinBanner != null)
+        {
+          ShowWinCoinBannerAndBurst(coins);
+          if (!GameSession.HasNextLevel)
+          {
+            ShowStatus(LocalizationUtils.Get(LocKey.HudWinChapterToast), 4f);
+          }
+        }
+        else if (!GameSession.HasNextLevel)
+        {
+          string chapterMsg = LocalizationUtils.Get(LocKey.HudWinChapterToast);
+          if (coins.TotalCoins > 0)
+            chapterMsg += $"\n+{coins.TotalCoins} {LocalizationUtils.Get(LocKey.CoinUnit)}";
+          ShowStatus(chapterMsg, 4f);
+        }
+        else if (coins.NoHintBonusCoins > 0)
+        {
+          int baseEarned = coins.FirstClearCoins + coins.ReplayCoins;
+          ShowStatus(LocalizationUtils.Format(LocKey.HudWinCoinsMastery, baseEarned, coins.NoHintBonusCoins));
+        }
+        else if (coins.TotalCoins > 0)
+        {
+          ShowStatus(LocalizationUtils.Format(LocKey.HudWinCoins, coins.TotalCoins));
+        }
         else
-          ShowStatus(LocalizationUtils.Get(LocKey.HudWinDelivery));
+        {
+          ShowStatus(LocalizationUtils.Get(LocKey.HudWinCoinCapReached));
+        }
       }
       else
       {
         ShowStatus(LocalizationUtils.GetFailReason(result.Reason));
       }
+    }
+
+    private void ShowWinCoinBannerAndBurst(Economy.LevelCoinRewardResult coins)
+    {
+      if (txtWinCoinAmount != null)
+      {
+        txtWinCoinAmount.text = $"+{coins.TotalCoins} {LocalizationUtils.Get(LocKey.CoinUnit)}";
+      }
+
+      if (txtWinCoinSub != null)
+      {
+        if (coins.NoHintBonusCoins > 0)
+        {
+          txtWinCoinSub.text = LocalizationUtils.Format(LocKey.HudWinCoinMasteryTag, coins.NoHintBonusCoins);
+        }
+        else if (coins.ReplayCoins > 0)
+        {
+          txtWinCoinSub.text = LocalizationUtils.Get(LocKey.HudWinCoinReplayTag);
+        }
+        else
+        {
+          txtWinCoinSub.text = LocalizationUtils.Get(LocKey.HudWinCoinClearTag);
+        }
+      }
+
+      int endBal = EconomyServiceBridge.Economy != null ? EconomyServiceBridge.Economy.Coins : coins.TotalCoins;
+      int startBal = runner != null ? runner.BalanceBeforeLastWin : Mathf.Max(0, endBal - coins.TotalCoins);
+
+      if (txtWinWalletTotal != null) txtWinWalletTotal.text = startBal.ToString("N0");
+
+      if (panelWinCoinBanner != null)
+      {
+        panelWinCoinBanner.SetActive(false);
+      }
+
+      if (_winCoinRoutine != null)
+      {
+        StopCoroutine(_winCoinRoutine);
+        _winCoinRoutine = null;
+      }
+
+      if (gameObject.activeInHierarchy)
+      {
+        _winCoinRoutine = StartCoroutine(AnimateWinCoinBannerRoutine(coins.TotalCoins, startBal, endBal));
+      }
+      else if (txtWinWalletTotal != null)
+      {
+        txtWinWalletTotal.text = endBal.ToString("N0");
+      }
+    }
+
+    private IEnumerator AnimateWinCoinBannerRoutine(int coinsTotal, int startBal, int endBal)
+    {
+      // Let final dock SFX settle, Victory fanfare establish, and convoy depart cleanly before popping Coin reward
+      const float staggerDelay = 0.48f;
+      float delayElapsed = 0f;
+      while (delayElapsed < staggerDelay)
+      {
+        delayElapsed += Time.unscaledDeltaTime;
+        yield return null;
+      }
+
+      Transform boxTr = panelWinCoinBanner != null ? panelWinCoinBanner.transform : null;
+      if (panelWinCoinBanner != null) panelWinCoinBanner.SetActive(true);
+      if (winCoinBannerGroup != null) winCoinBannerGroup.alpha = 0f;
+      if (boxTr != null) boxTr.localScale = Vector3.one * 0.82f;
+
+      if (_cachedMainCam == null) _cachedMainCam = Camera.main;
+      Vector3 rawScreen = (_cachedMainCam != null && board != null && board.MotherTransform != null)
+        ? _cachedMainCam.WorldToScreenPoint(board.MotherTransform.position)
+        : new Vector3(Screen.width * 0.5f, Screen.height * 0.52f, 0f);
+      Vector3 originScreenPos = new Vector3(
+        Mathf.Clamp(rawScreen.x, Screen.width * 0.15f, Screen.width * 0.85f),
+        Mathf.Clamp(rawScreen.y, Screen.height * 0.25f, Screen.height * 0.68f),
+        0f);
+
+      if (coinFlyVfx != null && winWalletPillRt != null)
+      {
+        coinFlyVfx.PlayCoinBurst(
+          originScreenPos,
+          winWalletPillRt,
+          coinsTotal,
+          startBal,
+          endBal,
+          txtWinWalletTotal,
+          onComplete: null,
+          audioVolumeScale: 0.88f,
+          playFinalRewardChime: true,
+          paceScale: 1.05f);
+      }
+      else if (txtWinWalletTotal != null)
+      {
+        txtWinWalletTotal.text = endBal.ToString("N0");
+      }
+
+      const float dur = 0.22f;
+      float e = 0f;
+      while (e < dur)
+      {
+        e += Time.unscaledDeltaTime;
+        float t = Mathf.Clamp01(e / dur);
+        float back = 1f + 2.2f * Mathf.Pow(t - 1f, 3f) + 1.2f * Mathf.Pow(t - 1f, 2f);
+        if (winCoinBannerGroup != null) winCoinBannerGroup.alpha = 1f - Mathf.Pow(1f - t, 3f);
+        if (boxTr != null) boxTr.localScale = Vector3.one * Mathf.LerpUnclamped(0.82f, 1f, back);
+        yield return null;
+      }
+
+      if (winCoinBannerGroup != null) winCoinBannerGroup.alpha = 1f;
+      if (boxTr != null) boxTr.localScale = Vector3.one;
+      _winCoinRoutine = null;
     }
 
     private void OnHintClicked()
@@ -579,7 +726,10 @@ namespace GheGame.Game.UI
 
       if (hintController != null)
       {
-        hintController.TryRevealNextHint(out _);
+        if (hintController.TryRevealNextHint(out _))
+        {
+          runner?.NotifyHintUsedInAttempt();
+        }
         RefreshHintBadge();
         OnHintButtonUsed?.Invoke();
       }
@@ -926,7 +1076,12 @@ namespace GheGame.Game.UI
         yield break;
       }
 
-      yield return new WaitForSecondsRealtime(holdDuration);
+      float holdElapsed = 0f;
+      while (holdElapsed < holdDuration)
+      {
+        holdElapsed += Time.unscaledDeltaTime;
+        yield return null;
+      }
 
       float outTime = 0.20f;
       elapsed = 0f;
@@ -961,6 +1116,14 @@ namespace GheGame.Game.UI
       if (_toastRect != null) _toastRect.anchoredPosition = _toastBasePos;
       if (_toastGroup != null) _toastGroup.alpha = 1f;
       if (panelStatusToast != null) panelStatusToast.SetActive(false);
+
+      if (_winCoinRoutine != null)
+      {
+        StopCoroutine(_winCoinRoutine);
+        _winCoinRoutine = null;
+      }
+      if (panelWinCoinBanner != null) panelWinCoinBanner.SetActive(false);
+      coinFlyVfx?.StopAndReset();
     }
 
     private void PlayBudgetDepletedFeedback()

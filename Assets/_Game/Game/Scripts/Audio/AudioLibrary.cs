@@ -33,5 +33,6 @@ namespace GheGame.Game.Audio
     public AudioClip sfxCloudWhoosh;
     public AudioClip sfxTideHigh;
     public AudioClip sfxTideLow;
+    public AudioClip sfxCoin;
   }
 }

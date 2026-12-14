@@ -33,6 +33,13 @@ namespace GheGame.Game.Gameplay
 
     private static Sprite _rippleSprite;
     private static Sprite _starSprite;
+    private static Sprite _petalSprite;
+    private static Sprite _fireflySprite;
+
+    private static Color _activeRippleColor = new Color(0.95f, 0.99f, 1f, 1f);
+    private static Color _activeParticleColor = new Color(1f, 0.92f, 0.42f, 1f);
+    private static string _activeParticleShape = "star";
+    private static float _activeRippleAlphaScale = 1f;
 
     private readonly Dictionary<Transform, Coroutine> _scaleRoutines = new Dictionary<Transform, Coroutine>();
     private readonly Dictionary<Transform, Vector3> _originalScales = new Dictionary<Transform, Vector3>();
@@ -59,6 +66,34 @@ namespace GheGame.Game.Gameplay
     {
       if (_rippleSprite == null) _rippleSprite = CreateRingSprite(128);
       if (_starSprite == null) _starSprite = CreateStarSprite(64);
+      if (_petalSprite == null) _petalSprite = CreatePetalSprite(64);
+      if (_fireflySprite == null) _fireflySprite = CreateFireflySprite(64);
+    }
+
+    /// <summary>Configures active wake ripple color and dock celebration burst style from Shop loadout.</summary>
+    public static void ApplyWakeVfxSpec(Economy.WakeVfxSpec spec)
+    {
+      if (spec == null)
+      {
+        _activeRippleColor = new Color(0.95f, 0.99f, 1f, 1f);
+        _activeParticleColor = new Color(1f, 0.92f, 0.42f, 1f);
+        _activeParticleShape = "star";
+        _activeRippleAlphaScale = 1f;
+        return;
+      }
+
+      if (ColorUtility.TryParseHtmlString(spec.rippleHex, out Color rip))
+        _activeRippleColor = rip;
+      else
+        _activeRippleColor = new Color(0.95f, 0.99f, 1f, 1f);
+
+      if (ColorUtility.TryParseHtmlString(spec.particleHex, out Color part))
+        _activeParticleColor = part;
+      else
+        _activeParticleColor = new Color(1f, 0.92f, 0.42f, 1f);
+
+      _activeParticleShape = string.IsNullOrEmpty(spec.particleShape) ? "star" : spec.particleShape;
+      _activeRippleAlphaScale = Mathf.Clamp(spec.rippleAlpha > 0f ? spec.rippleAlpha / 0.55f : 1f, 0.8f, 1.35f);
     }
 
     private Camera GetMainCamera()
@@ -95,11 +130,22 @@ namespace GheGame.Game.Gameplay
       Color? tint = null,
       int sortingOrder = 2)
     {
+      Color resolvedTint;
+      if (tint.HasValue)
+      {
+        resolvedTint = tint.Value;
+      }
+      else
+      {
+        resolvedTint = _activeRippleColor;
+        resolvedTint.a = Mathf.Clamp01(alpha * _activeRippleAlphaScale);
+      }
+
       Instance.StartCoroutine(Instance.RippleRoutine(
         worldPos,
         maxScale,
         duration,
-        tint ?? new Color(0.95f, 0.99f, 1f, alpha),
+        resolvedTint,
         sortingOrder));
     }
 
@@ -115,6 +161,13 @@ namespace GheGame.Game.Gameplay
       {
         Instance.StartPunchScale(mother, peakMult: 1.12f, duration: 0.22f);
       }
+    }
+
+    /// <summary>Emits a subtle pooled ambient wake/sparkle particle burst for Shop Wake VFX live previewing.</summary>
+    public static void SpawnAmbientBurst(Vector3 worldPos, int count = 2)
+    {
+      if (count <= 0) return;
+      Instance.SpawnStarBurst(worldPos, count);
     }
 
     public static void PlayFailImpact(Transform failBoat, Vector3 failCellWorldPos, Sprite alertIcon = null)
@@ -431,7 +484,7 @@ namespace GheGame.Game.Gameplay
         sr = go.AddComponent<SpriteRenderer>();
       }
 
-      sr.sprite = _starSprite;
+      sr.sprite = GetActiveParticleSprite();
       sr.sortingOrder = 20;
       sr.color = baseCol;
       sr.transform.position = origin;
@@ -450,7 +503,8 @@ namespace GheGame.Game.Gameplay
 
     private IEnumerator StarParticleRoutine(Vector3 origin, Vector3 velocity, float duration)
     {
-      Color baseCol = new Color(1f, 0.92f, 0.42f, 1f);
+      Color baseCol = _activeParticleColor;
+      baseCol.a = 1f;
       SpriteRenderer sr = RentStar(origin, baseCol);
       Transform tr = sr.transform;
 
@@ -637,6 +691,71 @@ namespace GheGame.Game.Gameplay
           float nx = Mathf.Abs((x / (float)(size - 1)) * 2f - 1f);
           float d = Mathf.Pow(nx, 0.55f) + Mathf.Pow(ny, 0.55f);
           float alpha = Mathf.Clamp01((0.92f - d) / 0.14f);
+          pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+        }
+      }
+
+      tex.SetPixels32(pixels);
+      tex.Apply();
+      return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+    }
+
+    private Sprite GetActiveParticleSprite()
+    {
+      if (string.Equals(_activeParticleShape, "petal", System.StringComparison.Ordinal))
+        return _petalSprite != null ? _petalSprite : _starSprite;
+      if (string.Equals(_activeParticleShape, "firefly", System.StringComparison.Ordinal))
+        return _fireflySprite != null ? _fireflySprite : _starSprite;
+      return _starSprite;
+    }
+
+    private static Sprite CreatePetalSprite(int size)
+    {
+      var tex = new Texture2D(size, size, TextureFormat.RGBA32, mipChain: false)
+      {
+        wrapMode = TextureWrapMode.Clamp,
+        filterMode = FilterMode.Bilinear
+      };
+
+      var pixels = new Color32[size * size];
+      for (int y = 0; y < size; y++)
+      {
+        float ny = (y / (float)(size - 1)) * 2f - 1f;
+        for (int x = 0; x < size; x++)
+        {
+          float nx = (x / (float)(size - 1)) * 2f - 1f;
+          float r = Mathf.Sqrt(nx * nx + ny * ny);
+          float ang = Mathf.Atan2(ny, nx);
+          float lobe = 0.52f + 0.34f * Mathf.Cos(5f * ang);
+          float alpha = Mathf.Clamp01((lobe - r) / 0.12f);
+          pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+        }
+      }
+
+      tex.SetPixels32(pixels);
+      tex.Apply();
+      return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+    }
+
+    private static Sprite CreateFireflySprite(int size)
+    {
+      var tex = new Texture2D(size, size, TextureFormat.RGBA32, mipChain: false)
+      {
+        wrapMode = TextureWrapMode.Clamp,
+        filterMode = FilterMode.Bilinear
+      };
+
+      var pixels = new Color32[size * size];
+      for (int y = 0; y < size; y++)
+      {
+        float ny = (y / (float)(size - 1)) * 2f - 1f;
+        for (int x = 0; x < size; x++)
+        {
+          float nx = (x / (float)(size - 1)) * 2f - 1f;
+          float r = Mathf.Sqrt(nx * nx + ny * ny);
+          float core = Mathf.Clamp01((0.36f - r) / 0.18f);
+          float halo = Mathf.Clamp01((0.94f - r) / 0.58f) * 0.55f;
+          float alpha = Mathf.Clamp01(Mathf.Max(core, halo));
           pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
         }
       }

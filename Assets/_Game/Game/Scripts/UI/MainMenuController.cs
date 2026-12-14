@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using GheGame.Game.Audio;
+using GheGame.Game.Economy;
 using GheGame.Game.Gameplay;
 using GheGame.Game.Localization;
 using TMPro;
@@ -58,6 +59,23 @@ namespace GheGame.Game.UI
 
     [Header("Configuration")]
     [SerializeField] private string gameplaySceneName = "Gameplay";
+    [SerializeField] private string shopSceneName = "Shop";
+
+    [Header("Shop & Daily Rewards Entry (v0.2.0)")]
+    [SerializeField] private Button btnCoinPill;
+    [SerializeField] private RectTransform coinPillRect;
+    [SerializeField] private TMP_Text txtCoinBalance;
+    [SerializeField] private Button btnStreakBadge;
+    [SerializeField] private TMP_Text txtStreakBadge;
+    [SerializeField] private Image imgStreakIcon;
+    [SerializeField] private Button btnShop;
+    [SerializeField] private TMP_Text txtShopLabel;
+    [SerializeField] private GameObject dotShopAlert;
+    [SerializeField] private Button btnDaily;
+    [SerializeField] private TMP_Text txtDailyLabel;
+    [SerializeField] private GameObject dotDailyAlert;
+    [SerializeField] private DailyRewardPopupUI dailyPopup;
+    [SerializeField] private CoinFlyVFX coinFlyVfx;
 
     [Header("Floating Radio Wheel (Optional Canvas Prefab)")]
     [SerializeField] private RadioWheelUI radioWheel;
@@ -79,6 +97,7 @@ namespace GheGame.Game.UI
     private float _settingsFitScale = 1f;
     private int _lastSettingsScreenW;
     private int _lastSettingsScreenH;
+    private bool _coinAnimInFlight;
 
     private void Awake()
     {
@@ -91,6 +110,10 @@ namespace GheGame.Game.UI
       EnsurePunch(btnLanguage);
       EnsurePunch(btnResetProgress);
       EnsurePunch(btnCloseSettings);
+      EnsurePunch(btnCoinPill);
+      EnsurePunch(btnStreakBadge);
+      EnsurePunch(btnShop);
+      EnsurePunch(btnDaily);
 
       if (btnPlay != null) btnPlay.onClick.AddListener(OnPlayClicked);
       if (btnLevels != null) btnLevels.onClick.AddListener(OpenLevelSelect);
@@ -99,10 +122,18 @@ namespace GheGame.Game.UI
       if (btnCloseSettings != null) btnCloseSettings.onClick.AddListener(CloseSettings);
       if (btnLanguage != null) btnLanguage.onClick.AddListener(LocalizationUtils.ToggleLanguage);
       if (btnResetProgress != null) btnResetProgress.onClick.AddListener(OnResetProgressClicked);
+      if (btnCoinPill != null) btnCoinPill.onClick.AddListener(OnShopClicked);
+      if (btnStreakBadge != null) btnStreakBadge.onClick.AddListener(OpenDailyRewards);
+      if (btnShop != null) btnShop.onClick.AddListener(OnShopClicked);
+      if (btnDaily != null) btnDaily.onClick.AddListener(OpenDailyRewards);
 
       if (sliderBgm != null) sliderBgm.onValueChanged.AddListener(OnBgmSliderChanged);
       if (sliderSfx != null) sliderSfx.onValueChanged.AddListener(OnSfxSliderChanged);
 
+      if (dailyPopup == null) dailyPopup = GetComponentInChildren<DailyRewardPopupUI>(true);
+      dailyPopup?.SetOnStateMutated(RefreshEconomyAndDailyBadges);
+
+      DecorateEconomyEntryVisuals();
       BuildLevelButtonsAutomatically();
     }
 
@@ -110,12 +141,14 @@ namespace GheGame.Game.UI
     {
       LocalizationUtils.OnLanguageChanged += ApplyLocalization;
       AudioManager.OnBgmVolumeChanged += HandleExternalBgmVolumeChanged;
+      EconomyServiceBridge.Economy.OnBalanceChanged += HandleCoinBalanceChanged;
     }
 
     private void OnDisable()
     {
       LocalizationUtils.OnLanguageChanged -= ApplyLocalization;
       AudioManager.OnBgmVolumeChanged -= HandleExternalBgmVolumeChanged;
+      EconomyServiceBridge.Economy.OnBalanceChanged -= HandleCoinBalanceChanged;
     }
 
     private void HandleExternalBgmVolumeChanged(float val)
@@ -129,6 +162,9 @@ namespace GheGame.Game.UI
       if (panelLevelSelect != null) panelLevelSelect.SetActive(false);
       if (panelSettings != null) panelSettings.SetActive(false);
       ApplyLocalization();
+      EconomyServiceBridge.Daily.TouchClockHighWaterMark();
+      RefreshEconomyAndDailyBadges();
+      StartCoroutine(CheckDailyAutoPopupNextFrame());
     }
 
     private void Update()
@@ -137,6 +173,12 @@ namespace GheGame.Game.UI
       {
         float offsetY = Mathf.Sin(Time.unscaledTime * 2.2f) * 8f;
         logoTransform.anchoredPosition = _logoBasePos + new Vector2(0f, offsetY);
+      }
+
+      if (dotDailyAlert != null && dotDailyAlert.activeSelf)
+      {
+        float pulse = 1f + Mathf.Sin(Time.unscaledTime * 4.6f) * 0.14f;
+        dotDailyAlert.transform.localScale = Vector3.one * pulse;
       }
 
       if (panelSettings != null && panelSettings.activeSelf &&
@@ -244,6 +286,8 @@ namespace GheGame.Game.UI
     {
       LocalizationUtils.Apply(txtPlayLabel, LocKey.MenuPlay);
       LocalizationUtils.Apply(txtLevelsLabel, LocKey.MenuLevels);
+      LocalizationUtils.Apply(txtShopLabel, LocKey.MenuShop);
+      LocalizationUtils.Apply(txtDailyLabel, LocKey.MenuDaily);
       LocalizationUtils.Apply(txtLevelsTitle, LocKey.LevelsTitle);
       LocalizationUtils.Apply(txtCloseLevelsLabel, LocKey.CommonCloseUpper);
 
@@ -260,6 +304,7 @@ namespace GheGame.Game.UI
       }
 
       RefreshLevelButtons();
+      RefreshEconomyAndDailyBadges();
     }
 
     private void OnPlayClicked()
@@ -267,6 +312,125 @@ namespace GheGame.Game.UI
       if (CloudTransition.IsTransitioning) return;
       GameSession.SelectContinueLevel();
       CloudTransition.TransitionToScene(gameplaySceneName);
+    }
+
+    private void OnShopClicked()
+    {
+      if (CloudTransition.IsTransitioning) return;
+      AudioManager.PlayButtonClick();
+      CloudTransition.TransitionToScene(shopSceneName);
+    }
+
+    private void OpenDailyRewards()
+    {
+      if (CloudTransition.IsTransitioning) return;
+      AudioManager.PlayButtonClick();
+      if (dailyPopup == null) dailyPopup = GetComponentInChildren<DailyRewardPopupUI>(true);
+      if (dailyPopup != null)
+      {
+        dailyPopup.SetOnStateMutated(RefreshEconomyAndDailyBadges);
+        dailyPopup.SetOnCoinsClaimed(HandleDailyCoinsClaimed);
+        dailyPopup.Open();
+      }
+    }
+
+    private IEnumerator CheckDailyAutoPopupNextFrame()
+    {
+      yield return null;
+      if (CloudTransition.IsTransitioning) yield break;
+      if (panelLevelSelect != null && panelLevelSelect.activeSelf) yield break;
+      if (panelSettings != null && panelSettings.activeSelf) yield break;
+
+      bool clearedFirst = GameSession.IsLevelCompleted("w1-01");
+      if (EconomyServiceBridge.Daily.CanShowAutoPopup(clearedFirst))
+      {
+        EconomyServiceBridge.Daily.MarkAutoPopupShownToday();
+        if (dailyPopup == null) dailyPopup = GetComponentInChildren<DailyRewardPopupUI>(true);
+        if (dailyPopup != null)
+        {
+          dailyPopup.SetOnStateMutated(RefreshEconomyAndDailyBadges);
+          dailyPopup.SetOnCoinsClaimed(HandleDailyCoinsClaimed);
+          dailyPopup.Open();
+        }
+      }
+    }
+
+    private void HandleCoinBalanceChanged(int _)
+    {
+      RefreshEconomyAndDailyBadges();
+    }
+
+    private void HandleDailyCoinsClaimed(int coinsAdded, Vector3 originUiPos, int startBalance, int endBalance)
+    {
+      if (coinsAdded <= 0 || coinFlyVfx == null || coinPillRect == null) return;
+
+      Canvas rootCanvas = coinFlyVfx.GetComponentInParent<Canvas>();
+      Camera uiCam = rootCanvas != null && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+        ? rootCanvas.worldCamera
+        : null;
+      Vector2 screenPos = RectTransformUtility.WorldToScreenPoint(uiCam, originUiPos);
+
+      _coinAnimInFlight = true;
+      if (txtCoinBalance != null) txtCoinBalance.text = startBalance.ToString("N0");
+
+      coinFlyVfx.PlayCoinBurst(
+        screenPos,
+        coinPillRect,
+        coinsAdded,
+        startBalance,
+        endBalance,
+        txtCoinBalance,
+        () =>
+        {
+          _coinAnimInFlight = false;
+          RefreshEconomyAndDailyBadges();
+        },
+        audioVolumeScale: 0.72f,
+        playFinalRewardChime: false);
+    }
+
+    private void DecorateEconomyEntryVisuals()
+    {
+      ApplyRoundBadgeSprite(dotShopAlert);
+      ApplyRoundBadgeSprite(dotDailyAlert);
+    }
+
+    private static void ApplyRoundBadgeSprite(GameObject badgeObj)
+    {
+      if (badgeObj != null && badgeObj.TryGetComponent(out Image img))
+      {
+        img.sprite = ProceduralUiSprites.SoftDisc;
+        img.type = Image.Type.Simple;
+      }
+    }
+
+    private void RefreshEconomyAndDailyBadges()
+    {
+      int coins = EconomyServiceBridge.Economy.Coins;
+      if (!_coinAnimInFlight && txtCoinBalance != null) txtCoinBalance.text = coins.ToString("N0");
+
+      if (dotShopAlert != null)
+      {
+        dotShopAlert.SetActive(EconomyServiceBridge.Shop.CanAffordAnyUnownedCosmetic());
+      }
+
+      DailyStateSnapshot snap = EconomyServiceBridge.Daily.GetState();
+      if (dotDailyAlert != null)
+      {
+        dotDailyAlert.SetActive(snap.HasActionableBadge);
+      }
+
+      if (txtStreakBadge != null)
+      {
+        txtStreakBadge.text = LocalizationUtils.Format(LocKey.MenuStreakBadge, snap.CurrentStreak);
+      }
+
+      if (imgStreakIcon != null)
+      {
+        imgStreakIcon.color = snap.CurrentStreak > 0
+          ? Color.white
+          : new Color(0.72f, 0.67f, 0.61f, 0.78f);
+      }
     }
 
     private void OnSelectLevelClicked(int index)
@@ -345,7 +509,15 @@ namespace GheGame.Game.UI
 
     private IEnumerator PopSingleButtonRoutine(Transform target, float delay)
     {
-      if (delay > 0f) yield return new WaitForSecondsRealtime(delay);
+      if (delay > 0f)
+      {
+        float wait = 0f;
+        while (wait < delay)
+        {
+          wait += Time.unscaledDeltaTime;
+          yield return null;
+        }
+      }
 
       float duration = 0.22f;
       float elapsed = 0f;
@@ -520,6 +692,8 @@ namespace GheGame.Game.UI
       _confirmingReset = false;
       GameSession.ResetProgress();
       RefreshLevelButtons();
+      RefreshEconomyAndDailyBadges();
+      if (dailyPopup != null && dailyPopup.IsOpen) dailyPopup.Refresh();
       LocalizationUtils.Apply(txtResetProgress, LocKey.SettingsResetDone);
     }
 

@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "streakRecoverCostCoins": 80,
+  "duplicateFreezeFallbackCoins": 50,
+  "maxStreakFreezes": 3,
+  "clockRollbackToleranceSeconds": 3600,
+  "days": [
+    {
+      "dayIndex": 0,
+      "coins": 60,
+      "streakFreezes": 0,
+      "rewardItemId": "",
+      "repeatCoins": 60,
+      "repeatStreakFreezes": 0
+    },
+    {
+      "dayIndex": 1,
+      "coins": 80,
+      "streakFreezes": 0,
+      "rewardItemId": "",
+      "repeatCoins": 80,
+      "repeatStreakFreezes": 0
+    },
+    {
+      "dayIndex": 2,
+      "coins": 100,
+      "streakFreezes": 0,
+      "rewardItemId": "",
+      "repeatCoins": 100,
+      "repeatStreakFreezes": 0
+    },
+    {
+      "dayIndex": 3,
+      "coins": 120,
+      "streakFreezes": 0,
+      "rewardItemId": "",
+      "repeatCoins": 120,
+      "repeatStreakFreezes": 0
+    },
+    {
+      "dayIndex": 4,
+      "coins": 120,
+      "streakFreezes": 1,
+      "rewardItemId": "",
+      "repeatCoins": 120,
+      "repeatStreakFreezes": 1
+    },
+    {
+      "dayIndex": 5,
+      "coins": 160,
+      "streakFreezes": 0,
+      "rewardItemId": "",
+      "repeatCoins": 160,
+      "repeatStreakFreezes": 0
+    },
+    {
+      "dayIndex": 6,
+      "coins": 250,
+      "streakFreezes": 0,
+      "rewardItemId": "prop_lotus",
+      "repeatCoins": 400,
+      "repeatStreakFreezes": 1
+    }
+  ],
+  "cumulativeMilestones": [
+    {
+      "id": "milestone_14",
+      "requiredTotalLogins": 14,
+      "coins": 150
+    },
+    {
+      "id": "milestone_30",
+      "requiredTotalLogins": 30,
+      "coins": 300
+    }
+  ]
+}

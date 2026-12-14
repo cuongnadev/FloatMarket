@@ -9,6 +9,7 @@ namespace GheGame.Game.Localization
     // ---- Main Menu & Level Select ----
     public const string MenuPlay = "menu.play";
     public const string MenuLevels = "menu.levels";
+    public const string MenuStreakBadge = "menu.streak_badge";
     public const string LevelsTitle = "levels.title";
     public const string LevelsLocked = "levels.locked";
     public const string CommonClose = "common.close";
@@ -155,5 +156,79 @@ namespace GheGame.Game.Localization
     public const string RadioMsgReplaced = "radio.msg_replaced";
     public const string RadioMsgDeleted = "radio.msg_deleted";
     public const string RadioMsgRenamed = "radio.msg_renamed";
+
+    // ---- Floating Market Coins, Shop & Daily Rewards (v0.2.0) ----
+    public const string MenuShop = "menu.shop";
+    public const string MenuDaily = "menu.daily";
+    public const string CoinUnit = "common.coin_unit";
+    public const string FreezeUnit = "common.freeze_unit";
+    public const string HudWinCoins = "hud.win_coins";
+    public const string HudWinCoinsMastery = "hud.win_coins_mastery";
+    public const string HudWinCoinClearTag = "hud.win_coin_clear_tag";
+    public const string HudWinCoinMasteryTag = "hud.win_coin_mastery_tag";
+    public const string HudWinCoinReplayTag = "hud.win_coin_replay_tag";
+    public const string HudWinCoinCapReached = "hud.win_coin_cap_reached";
+
+    public const string ShopTitle = "shop.title";
+    public const string ShopTabRiver = "shop.tab.river";
+    public const string ShopTabBoat = "shop.tab.boat";
+    public const string ShopTabProp = "shop.tab.prop";
+    public const string ShopTabVfx = "shop.tab.vfx";
+    public const string ShopBtnEquipped = "shop.btn.equipped";
+    public const string ShopBtnEquip = "shop.btn.equip";
+    public const string ShopBtnBuy = "shop.btn.buy";
+    public const string ShopBtnLockedPrice = "shop.btn.locked_price";
+    public const string ShopBtnStackFull = "shop.btn.stack_full";
+    public const string ShopOwnedCount = "shop.owned_count";
+    public const string ShopPreviewing = "shop.previewing";
+    public const string ShopTideHighBtn = "shop.tide_high";
+    public const string ShopTideLowBtn = "shop.tide_low";
+    public const string ShopExclusiveDay7 = "shop.tag.day7";
+    public const string ShopToastBought = "shop.toast.bought";
+    public const string ShopToastEquipped = "shop.toast.equipped";
+    public const string ShopToastNeedCoins = "shop.toast.need_coins";
+    public const string ShopToastFreezeBought = "shop.toast.freeze_bought";
+    public const string ShopToastFreezeFull = "shop.toast.freeze_full";
+
+    public const string DailyTitle = "daily.title";
+    public const string DailySubtitle = "daily.subtitle";
+    public const string DailyWeekBadge = "daily.week_badge";
+    public const string DailyDateRange = "daily.date_range";
+    public const string DailyWeekdayMon = "daily.weekday.mon";
+    public const string DailyWeekdayTue = "daily.weekday.tue";
+    public const string DailyWeekdayWed = "daily.weekday.wed";
+    public const string DailyWeekdayThu = "daily.weekday.thu";
+    public const string DailyWeekdayFri = "daily.weekday.fri";
+    public const string DailyWeekdaySat = "daily.weekday.sat";
+    public const string DailyWeekdaySun = "daily.weekday.sun";
+    public const string DailyDayLabel = "daily.day_label";
+    public const string DailyClaimedTag = "daily.tag.claimed";
+    public const string DailyTodayTag = "daily.tag.today";
+    public const string DailyMissedTag = "daily.tag.missed";
+    public const string DailyPassedTag = "daily.tag.passed";
+    public const string DailyProtectedTag = "daily.tag.protected";
+    public const string DailySundayBadge = "daily.sunday_badge";
+    public const string DailyClaimBtn = "daily.btn.claim";
+    public const string DailyClaimWeekdayBtn = "daily.btn.claim_weekday";
+    public const string DailyClaimedCountdown = "daily.btn.countdown";
+    public const string DailyFreezeSavedBanner = "daily.banner.freeze_saved";
+    public const string DailyMissedTitle = "daily.banner.missed";
+    public const string DailyRecoverBtn = "daily.btn.recover";
+    public const string DailyRestartBtn = "daily.btn.restart";
+    public const string DailyClockTampered = "daily.banner.tampered";
+    public const string DailyTotalLogins = "daily.total_logins";
+    public const string DailyMilestoneNext = "daily.milestone.next";
+    public const string DailyMilestoneDone = "daily.milestone.done";
+    public const string DailyToastClaimed = "daily.toast.claimed";
+    public const string DailyToastClaimedItem = "daily.toast.claimed_item";
+    public const string DailyToastMilestone = "daily.toast.milestone";
+    public const string DailyRewardCoinsShort = "daily.reward.coins_short";
+    public const string DailyRewardFreezeShort = "daily.reward.freeze_short";
+    public const string DailyRewardLotusWeek1 = "daily.reward.lotus_week1";
+    public const string DailyRewardWeek2Chest = "daily.reward.week2_chest";
+    public const string DailyFreezeInfoTip = "daily.freeze_info_tip";
+    public const string DailySundayInfoTip = "daily.sunday_info_tip";
+    public const string DailyFreezeBadge = "daily.freeze_badge";
+    public const string DailyToastCatchUp = "daily.toast.catch_up";
   }
 }

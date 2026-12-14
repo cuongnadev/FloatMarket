@@ -1,7 +1,7 @@
 # Game Design Document (GDD) — Float Market (Portrait Update)
 
-> **Phiên bản tài liệu:** `v0.2.0-dev` *(Đồng bộ trực tiếp từ mã nguồn hiện tại — hậu `v0.1.0 Phase 1`, `ProjectSettings`, `Tools/CoreTests` và `CREDITS.md`)*  
-> **Release gốc:** `Float Market v0.1.0 — Phase 1` · **Contributor:** `cuongnadev` (Cường Dev)
+> **Phiên bản tài liệu:** `v0.2.0` *(Đồng bộ trực tiếp từ mã nguồn hiện tại — đã triển khai Portrait, Tutorial tương tác theo bước, Thanh tiến trình Thủy triều, Sạp Hàng `Shop.unity` & Quà Ngày "Chợ Sớm Mỗi Ngày")*  
+> **Release gốc:** `Float Market v0.1.0 — Phase 1` · `v0.1.1` Portrait · `v0.1.2` Interactive Tutorial & Tide Gauge · **Contributor:** `cuongnadev` (Cường Dev)
 
 ---
 
@@ -10,7 +10,7 @@
 | Hạng mục | Thông tin xác nhận trong dự án |
 | :--- | :--- |
 | **Tên game** | **Float Market** *(Chợ Nổi Miền Tây)* |
-| **Phiên bản / Giai đoạn** | Sau `v0.1.0` — Hoàn thiện **Chuyển đổi Portrait**, **Pinch Zoom/Pan Camera**, **LinkedIn Zip Path Editing** & **Mở rộng 18 màn Chương 1** |
+| **Phiên bản / Giai đoạn** | **`v0.2.0`** — Hoàn thiện **Hệ thống Kinh tế Soft Currency (`Xu Chợ Nổi`)**, **Sạp Hàng `Shop.unity` (Live 3D Stage + 4 Tab + 4 Model 3D mới)** và **Daily Rewards ("Chợ Sớm Mỗi Ngày")**, tiếp nối Interactive Tutorial & Tide Gauge (`v0.1.2`) |
 | **Thể loại** | 3D *tick-based deterministic grid puzzle* (giải đố chiến thuật nối luồng sông nước theo nhịp rời rạc) |
 | **Bố cục & Độ phân giải** | **Portrait (`1080×1920`, Expand CanvasScaler)** trên cả **Android** (`com.floatmarket.game`, API Level 22–34+) và **PC Standalone** (`540×960` cửa sổ cho phép resize để test nhiều tỉ lệ dọc như `9:16`, `20:9`, tablet `3:5`) *(iOS đang cấu hình trong `ProjectSettings`, [TODO: kiểm thử build trên máy iOS thật])* |
 | **Đối tượng người chơi** | Người chơi yêu thích game giải đố thư giãn & tư duy sâu (*casual & puzzle fans*, tương tự *Railbound*, *Cosmic Express*, *Golf Peaks*, *Monument Valley*) |
@@ -38,10 +38,13 @@
 
 ### 3.1 Luồng Scene & Core Loop 5 giai đoạn
 
-Dự án vận hành trên **3 Scene** theo `EditorBuildSettings`: `Boot.unity` → `MainMenu.unity` ↔ `Gameplay.unity` (nền mây 3 tầng `CloudTransition` quét dọc từ dưới lên phủ kín 100% màn hình và `AudioManager` tồn tại xuyên Scene qua `DontDestroyOnLoad`).
+Dự án vận hành trên **4 Scene** theo `EditorBuildSettings`: `Boot.unity` → `MainMenu.unity` ↔ `Shop.unity` / `Gameplay.unity` (nền mây 3 tầng `CloudTransition` quét dọc từ dưới lên phủ kín 100% màn hình và `AudioManager` tồn tại xuyên Scene qua `DontDestroyOnLoad`).
+
+- **`MainMenu.unity`:** Bố trí `Panel_CoinCounter` ở góc trên-trái, cụm `Btn_Play` / `Btn_Levels` / `Btn_Shop` (chấm badge khi đủ Xu mua món mới) / `Btn_Daily` (chấm đỏ khi có quà chưa nhận), cùng popup `DailyRewardPopupUI` tự mở tối đa 1 lần/ngày sau khi qua màn `w1-01`.
+- **`Shop.unity`:** Sân khấu Xem trước 3D trực tiếp (`ShopPreviewStage3D` dùng chung `CosmeticThemeApplier` với gameplay + nút đổi pha Nước Lớn / Nước Ròng) kết hợp 4 Tab danh mục (*Dòng Sông*, *Bộ Ghe*, *Cây Bẹo 3D*, *Hiệu Ứng*) và 18 mặt hàng JSON-driven (Zero Pay-to-Win — **không bán Hint**).
 
 Trong `Gameplay.unity`, mỗi màn chơi vận hành theo **vòng lặp 5 giai đoạn**:
-1. **Khởi tạo màn (`BoardBuilder3D.BuildLevel`):** Nạp JSON từ `Resources/Levels/`, dựng mặt sông, địa hình hướng dọc Portrait, khung bến `DockSlotMarker`, ghe con, Ghe Sỉ (`G`), tính khung Camera trực giao qua Cramer `2×2` nằm lọt trong vùng viewport an toàn giữa `TopHudBar` và `BottomHudBar` (đồng bộ cho `PortraitCameraController`), đặt pha triều `tick = 0`, và tự mở Sổ tay hướng dẫn (`GameGuideController`) một lần duy nhất ở `w1-01`, `w1-06`, `w1-08`.
+1. **Khởi tạo màn (`BoardBuilder3D.BuildLevel`):** Nạp JSON từ `Resources/Levels/`, áp dụng bộ cosmetic đang trang bị (`CosmeticThemeApplier` + `GameplayVFX.ApplyWakeVfxSpec`), dựng mặt sông, địa hình hướng dọc Portrait, khung bến `DockSlotMarker`, ghe con, Ghe Sỉ (`G`), tính khung Camera trực giao qua Cramer `2×2` nằm lọt trong vùng viewport an toàn giữa `TopHudBar` và `BottomHudBar` (đồng bộ cho `PortraitCameraController`), đặt pha triều `tick = 0` lên `TideProgressBarView`, và kích hoạt chuỗi Interactive Tutorial phù hợp theo tag cơ chế (`TutorialMechanicDetector` + `TutorialManager`).
 2. **Pha Vẽ luồng & Điều khiển Góc nhìn (`PathDrawerInput` + `PathBoardEngine` + `PortraitCameraController`):** Người chơi chạm/kéo nối luồng trên ô nước trống (`.`), kéo ngược để rút gọn nhiều ô liên tiếp, bẻ cua tự cắt đuôi thừa (1 ghe) hoặc tạo Ngã 3 (nhiều ghe), thả Mỏ Neo lên luồng thẳng; đồng thời hỗ trợ Pinch-Zoom 2 ngón / cuộn chuột và kéo xem bàn chơi khi đã Zoom mà không cần đổi công cụ (từ vùng cát ngoài nước, nút Kéo Cam, kéo 2 ngón, chuột giữa hoặc `WASD`).
 3. **Mô phỏng lõi tất định (`Simulation.Run`):** Khi bấm La bàn **Chạy** (hoặc `Space`), tầng `GheGame.Core` đóng gói `Placement` và chạy trọn vẹn toàn bộ ván chơi trong `< 1 ms`, trả về `RunResult` gồm danh sách `Frame`.
 4. **Phát lại hoạt ảnh 3D (`GameplayRunner` + `PortraitCameraController`):** Nội suy mượt ghe trên trục `globalTau` qua nửa ô và cung tròn `R = 0.5` theo tiếp tuyến (hỗ trợ tua nhanh `2x`), nghiêng mạn vào cua (`curveBankAngle = 8.5°`), đổi màu/độ cao mặt sông và Bãi Nông theo triều, phát SFX triều trên kênh riêng `_tideSfxSource` (chỉ ở màn có `HasTideObstacles`), đồng thời camera tự thu phóng & bám cụm ghe chạy.
@@ -71,10 +74,11 @@ Tại mỗi bước `tick` ($t \to t + 1$) trong `Simulation.Run`, toàn bộ c�
   - **Ghe Sỉ (`Mother` / ký hiệu `G`):** Đích cuối sông mang biển **"ĐÍCH" / "GOAL"**.
   - **Bến ghép (`DockSlot`):** `1–3` ô thẳng hàng trước `G` (`DockSlotMarker` đổi xanh ngọc khi ghép đúng).
   - **Ngân sách (`Budget`):** Gồm tổng mảnh luồng được phép đặt (`straight + curve`, gộp ngân sách giúp nâng cấp linh hoạt sang Ngã 3) và số **Mỏ Neo (`anchor`)** riêng.
-- **Hệ thống hỗ trợ chơi:**
-  - **Booster Gợi ý (`HintGhostController`):** Mở tối đa `2` mảnh/neo tiếp theo từ `solution`; **`FREE` ở 3 màn đầu (`w1-01..w1-03`)**, từ màn 4 dùng kho lượt (`5` lượt khởi đầu, `+1` mỗi màn mới mở khóa).
-  - **Sổ tay Luật chơi 3 Tab (`GameGuideController`):** Tự động mở 1 lần tại `w1-01`, `w1-06`, `w1-08`; bấm `Btn_Guide` sẽ tự chọn đúng Tab theo cơ chế màn đang chơi (`Anchor > 0` → Tab 3; có chướng ngại thủy triều → Tab 2; còn lại → Tab 1).
-  - **Bàn tay Hướng dẫn (`TutorialHandController`):** Hiện chỉ dẫn động khi rảnh tay `0.85s` ở `w1-01`, `w1-02`, `w1-03`, `w1-08`.
+- **Hệ thống hỗ trợ chơi & Kinh tế (`Xu Chợ Nổi`):**
+  - **Booster Gợi ý (`HintGhostController`):** Mở tối đa `2` mảnh/neo tiếp theo từ `solution`; **`FREE` ở 3 màn đầu (`w1-01..w1-03`)**, từ màn 4 dùng kho lượt (`5` lượt khởi đầu, `+1` mỗi màn mới mở khóa; hoàn toàn tách biệt với Shop/Daily để bảo toàn tính thuần trí tuệ).
+  - **Interactive Step-by-Step Tutorial (`TutorialManager` + `TutorialOverlay` + `DemoPlayer` + `InputGate` + `StepEvaluator`):** Gỡ bỏ hoàn toàn popup chữ & nút Sách cũ; kích hoạt chuỗi hướng dẫn theo tag cơ chế lần đầu gặp (`tutorial_basic`, `multi_boat`, `merge`, `tide`, `anchor`, `fixed_merge`, `asym_tide`), spotlight cắt Shader (`TutorialSpotlight.shader`), nhịp *Xem mẫu (INFO + Tiếp)* rồi *Làm thử (PRACTICE)*, Skip từng chuỗi có xác nhận & lưu tiến độ qua `TutorialProgressStore`.
+  - **Thanh Tiến trình Thủy Triều (`TideProgressBarView` + `TideTimelineMath`):** Thanh chia phân đoạn `TideHigh` (xanh ngọc) / Low Tide (cam cát) chạy mượt đồng bộ từng frame `globalTau` trên mọi màn có `HasTideObstacles`.
+  - **Kinh tế `Xu Chợ Nổi` (`EconomyService` + `ShopService` + `DailyRewardService`):** Thắng màn lần đầu nhận `+40 / +60 / +80 Xu` theo cụm level, thưởng **Khéo Tay Không Hint (`+15 Xu`)** 1 lần/màn từ `1-4..1-18`, chơi lại nhận `+5 Xu` (giới hạn `5` lần/ngày), kết hợp lịch **Quà Ngày 7 ngày** (`60..250 Xu + Cây Bẹo Hoa Sen` ở Tuần 1, `400 Xu + 1 Bùa` ở Tuần 2+, mốc tích lũy `14`/`30` ngày, tự bảo vệ chuỗi bằng **Bùa Giữ Chuỗi** tối đa `3/3`, và chống tua đồng hồ `ClockTampered`). Tài liệu chi tiết xem tại [`docs/SHOP_DAILY_PLAN.md`](SHOP_DAILY_PLAN.md).
 
 ### 3.4 Tiến trình 18 màn Chương 1 (Kiểm chứng 100% qua `LevelSuiteValidationTests`)
 
@@ -116,14 +120,15 @@ Tất cả **18 màn** trong `Assets/_Game/Resources/Levels/w1-01.json` → `w1-
 
 - **3D Low-Poly + Toon Outline (`Assets/_Game/Art/Shaders/FloatMarketToon.shader`):**
   - 3 Pass: `ForwardLit` (`UniversalForward`, cel-shading 2 mảng `_ShadowThreshold = 0.45`, `_ShadowSmoothness = 0.02`, nhận cascade shadow), `Outline` (Inverted Hull màu mực `#2D2118`, `_OutlineWidth = 0.012`), và `ShadowCaster`.
-  - Kết hợp tô màu phẳng `_BaseColor` với texture từ Tripo (`_UseTexture`) cho 7 model trong `Assets/_Game/Art/Models/`: `Anchor`, `Bank_Palm`, `Boat_Small`, `Bridge`, `Mother_Boat`, `Pole_Pineapple`, `Pole_Watermelon`. `[TODO: bổ sung model 3D Pole_Cabbage cho Ghe 3 — hiện Ghe 3 tạm dùng Pole_Watermelon]`
+  - Kết hợp tô màu phẳng `_BaseColor` với texture từ Tripo (`_UseTexture`) cho 7 model gốc (`Anchor`, `Bank_Palm`, `Boat_Small`, `Bridge`, `Mother_Boat`, `Pole_Pineapple`, `Pole_Watermelon`), **4 model 3D Low-Poly gắn atlas `Tex_ShopProps.png` (`Pole_Lotus`, `Pole_Lantern`, `Pole_Apricot`, `Prop_DragonProw`)** sinh từ `Tools/generate_shop_props.py`, cùng **16 texture UV riêng cho 4 Bộ màu Ghe** sinh từ `Tools/generate_boat_skin_textures.py` *(cho phép thay thế trực tiếp bằng `.prefab` từ Tripo/Blender mà không sửa code)*.
+  - `CosmeticThemeApplier` áp đồng bộ **Chủ đề Dòng Sông** (`4` preset shader `ToonWater`), **Bộ màu Ghe** (`4` bộ cache runtime Material với texture `BoatSkins/` giữ tương phản huy hiệu số `1/2/3`), **Cây Bẹo / Mũi Ghe Rồng 3D**, và **Hiệu ứng Sóng & Cập bến** (`GameplayVFX`: Bọt Trắng, Sóng Ngọc Bích, Cánh Hoa Mai, Đom Đóm) cho cả `BoardBuilder3D` lẫn `ShopPreviewStage3D`.
 - **Shader Mặt sông & Luồng nước:**
   - `FloatMarketWater.shader` (`"FloatMarket/ToonWater"`): Vẽ dòng chảy `positionWS.xz` trôi **lên phía Bắc (`+Z`, khớp Portrait view)** với 2 tầng nhiễu FBM, chuyển màu mượt Nước Lớn ↔ Nước Ròng theo `_TideLerp` trên nền tốc độ pha `_FlowSpeed` cố định (không trượt/giật pha khi đổi triều).
   - `FloatMarketWaterLane.shader` (`"FloatMarket/WaterLane"`): Áp lên sprite luồng nước bán trong suốt giúp ánh sáng lấp lánh chạy dọc luồng mà giữ nguyên độ sắc nét của phao đỏ & cọc tre.
-- **Camera Portrait, Chuyển cảnh & UI (`Portrait`):
+- **Camera Portrait, Chuyển cảnh & UI (`Portrait`):**
   - **Camera Portrait (`BoardBuilder3D.SetupCamera` + `PortraitCameraController`):** `cameraPitch = 46°`, `cameraYaw = 12°`, tự quét vùng ô chơi được (bỏ bờ `#` thừa) cộng khoảng an toàn `badgeHeadroomWorldY` cho nhãn `ĐÍCH / GOAL` & huy hiệu ghe, giải **Cramer 2×2** để căn tâm đúng vùng viewport giữa Top HUD và Bottom HUD. Hỗ trợ Pinch-Zoom, Scroll Zoom, Pan đa chế độ, Auto-Focus bám ghe lúc chạy, và không giật ngược camera khi chuyển sang màn mây chiến thắng.
   - **Chuyển cảnh mây (`CloudTransition`):** 3 tầng Parallax (`Clouds_Far`, `Clouds_Mid` có tường sương nền 100%, `Clouds_Front`) với hàng chục cụm mây xếp kín toàn màn hình dọc `1080×1920`, `InputBlocker` chặn thao tác trong lúc chuyển cảnh.
-  - **UI Portrait & SafeArea:** `CanvasScaler` `1080×1920` (`Expand`), `SafeAreaFitter` ưu tiên trục Y cho tai thỏ/gesture bar, `Grid_Levels` lưới `3×6` cho 18 màn trong MainMenu, `Panel_Settings` tự fit độ phân giải. `[TODO: thiết lập spriteBorder 9-slice & SpriteAtlas cho 36 PNG trong Assets/_Game/Art/Sprites/UI/Sliced/; bổ sung ảnh chụp Portrait cho README]`
+  - **UI Portrait, Prefab & SafeArea:** `CanvasScaler` `1080×1920` (`Expand`), `SafeAreaFitter` ưu tiên trục Y cho tai thỏ/gesture bar, `Grid_Levels` lưới `3×6` cho 18 màn trong `MainMenu`, 9-slice `spriteBorder` cho các nút pill (`btn_*`) & khung tre `panel_popup_bamboo`, cùng kiến trúc UI dựng sẵn bằng Prefab + Object Pool (`ShopItemCard.prefab`, `Panel_DailyRewards.prefab`). `[TODO: đóng gói SpriteAtlas cho Art/Sprites/UI/Sliced/; bổ sung ảnh chụp Portrait cho README]`
 
 ### 5.2 Hệ thống Âm thanh & Đài Radio nổi
 
@@ -140,19 +145,20 @@ Tất cả **18 màn** trong `Assets/_Game/Resources/Levels/w1-01.json` → `w1-
 | **Engine & Render** | Unity **`2022.3.62f2`**, Universal Render Pipeline (**`URP 14.0.12`**), `TextMeshPro 3.0.7`, `uGUI 1.0.0`, C# `9.0`, Color Space `Linear` |
 | **Định hướng & Build** | Portrait toàn phần: PC cửa sổ kéo giãn `540×960` (`resizableWindow: 1`), Android (`IL2CPP`, `ARMv7 + ARM64`, Min SDK API `22`), Legacy Input Manager (`activeInputHandler: 0`) |
 | **Phân tầng Assembly (`.asmdef`)** | 5 Assembly: **`GheGame.Core`** (`noEngineReferences: true`), **`GheGame.Data`**, **`GheGame.Game`**, **`GheGame.Editor`** (`Editor` only), **`GheGame.Tests.EditMode`** (`nunit.framework.dll`) |
-| **Kiểm thử tự động** | **`Tools/CoreTests/CoreTests.csproj`** (`net10.0`, NUnit `3.14.0`): **`37` tests** (`3` AsciiGridParser + `8` PathBoardEngine + `24` Simulation/Validator + `2` LevelSuiteValidation kiểm định 18 màn & Swipe) + script kiểm tra biên dịch Roslyn cho cả 4 assembly Unity |
+| **Kiểm thử tự động** | **`Tools/CoreTests/CoreTests.csproj`** (`net10.0`, NUnit `3.14.0`): **`85` tests** (`3` AsciiGridParser + `8` PathBoardEngine + `24` Simulation/Validator + `2` LevelSuiteValidation + `18` Tutorial/TideTimeline + `30` Economy/Shop/DailyRewards) + script kiểm tra biên dịch Roslyn cho cả 4 assembly Unity |
 | **Android Java Plugin** | [`Assets/Plugins/Android/FloatMarketAudioPickerFragment.java`](../Assets/Plugins/Android/FloatMarketAudioPickerFragment.java) — Android Storage Access Framework (`ACTION_OPEN_DOCUMENT`) sao chép file `.mp3`/`.ogg`/`.wav` ≤ `15 MB` trên luồng nền |
-| **Công cụ Python trong `Tools/` *(suy đoán từ mã nguồn)*** | • [`Tools/generate_river_sprites.py`](../Tools/generate_river_sprites.py): *(suy đoán)* sinh procedural sprite mặt nước, luồng và một số icon UI bằng `Pillow`.<br>• [`Tools/optimize_models.py`](../Tools/optimize_models.py): *(suy đoán)* chuyển `.glb` sang `.obj`, giảm đa giác và nén texture bằng `trimesh`/`pymeshlab`/`Pillow`. |
-| **Editor Automation** | `AudioAssetSetupEditor.cs`, `RadioPrefabBuilderEditor.cs`, và `PortraitMigrationEditor.cs` (chuẩn hóa ProjectSettings, Scene Boot/MainMenu/Gameplay sang Portrait, hỗ trợ build PC & APK 1-click) |
+| **Công cụ Python trong `Tools/` *(suy đoán từ mã nguồn)*** | • [`Tools/generate_river_sprites.py`](../Tools/generate_river_sprites.py): *(suy đoán)* sinh procedural sprite mặt nước, luồng và một số icon UI bằng `Pillow`.<br>• [`Tools/optimize_models.py`](../Tools/optimize_models.py): *(suy đoán)* chuyển `.glb` sang `.obj`, giảm đa giác và nén texture.<br>• `Tools/generate_shop_props.py`, `generate_boat_skin_textures.py`, `generate_shop_daily_icons.py`, `generate_shop_daily_ui_assets.py`: sinh texture atlas `Tex_ShopProps.png`, 4 `.obj` Shop Props có UV, 16 texture Bộ màu Ghe, 23 icon UI/Shop và Prefab/Scene UI cho Shop & Daily Rewards. |
+| **Editor Automation** | `AudioAssetSetupEditor.cs`, `RadioPrefabBuilderEditor.cs`, `PortraitMigrationEditor.cs`, và `ShopSceneBuilderEditor.cs` (bake prefab `.obj` từ `Art/Models/` vào `Resources/Prefabs/Props/`, kiểm tra wiring `ShopItemCard.prefab` / `Panel_DailyRewards.prefab` / `Shop.unity` / `MainMenu.unity`, và đăng ký `EditorBuildSettings`) |
 
 ---
 
 ## 7. Phạm vi, Tối ưu & Đề xuất Mở rộng (Phase 2+)
 
 ### 7.1 Đã hoàn thành tới thời điểm hiện tại
-- `GheGame.Core` + `PathBoardEngine` kiểu LinkedIn Zip + `37/37` test vượt qua `dotnet test`.
+- `GheGame.Core` + `PathBoardEngine` kiểu LinkedIn Zip + **`85/85` test vượt qua `dotnet test`**.
 - **18 màn Chương 1 (`w1-01..w1-18`)** cân bằng độ khó tăng tiến, mỗi Neo/chướng ngại đều bắt buộc.
-- Bố cục **Portrait** hoàn chỉnh, `PortraitCameraController` (Pinch-Zoom + Pan + Auto-Focus), `CloudTransition` 3 tầng mây toàn màn hình, chuyển cảnh thắng liền mạch không giật ngược, mặt nước chảy hướng Bắc (`+Z`), và các tối ưu runtime bước đầu (`_boatBadges` dictionary cache thay cho `GetComponentInChildren`, tỉa biên rừng dừa Portrait giảm số prefab thừa & công việc `AmbientBoardMotion.Update`).
+- **Interactive Tutorial System** (`TutorialManager`, `TutorialOverlay`, `DemoPlayer`, `InputGate`, `StepEvaluator`) + **Tide Progress Bar** phân đoạn theo nhịp + **Shop `Shop.unity`** (Scene-authored UI + `ShopItemCard.prefab` Object Pool, Live 3D Stage, 4 Tab, 4 Model 3D có texture, 18 icon riêng, Try-Before-You-Buy) + **Daily Rewards `Panel_DailyRewards.prefab`** ("Chợ Sớm Mỗi Ngày", lịch thực tế Thứ 2 → Chủ Nhật tự lặp hằng tuần, Streak Freeze, khôi phục chuỗi `80 Xu`, mốc `14`/`30` ngày, anti-tamper đồng hồ) + `GameSession.ResetProgress()` reset toàn bộ cả Coins/Shop/Daily.
+- Bố cục **Portrait** hoàn chỉnh (`MainMenu`, `Shop`, `Gameplay`), `PortraitCameraController` (Pinch-Zoom + Pan + Auto-Focus), `CloudTransition` 3 tầng mây toàn màn hình, chuyển cảnh thắng liền mạch không giật ngược, mặt nước chảy hướng Bắc (`+Z`).
 
 ### 7.2 Tối ưu kỹ thuật đề xuất (Phase 2)
 1. **Nén texture Tripo & dựng `SpriteAtlas`:** Gom 36 sprite UI (`Art/Sprites/UI/Sliced/`) vào `SpriteAtlas`, bổ sung `spriteBorder` 9-slice, hạ max texture size/crunch phù hợp cho 3D models để giảm dung lượng APK (~`80.44 MB` ở v0.1.0) và RAM Mobile.

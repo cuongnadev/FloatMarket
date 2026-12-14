@@ -37,6 +37,7 @@ MonoBehaviour:
   sfxDock: {fileID: 8300000, guid: 5ecdbaece8886db4f806e334c8cf1a4a, type: 3}
   sfxVictory: {fileID: 8300000, guid: a25e68dd87cf2e94f894e687906cb997, type: 3}
   sfxFail: {fileID: 8300000, guid: a952b374de230cf42b72e6fb1d8a964a, type: 3}
-  sfxCloudWhoosh: {fileID: 8300000, guid: a68bdb999d13b83418e7259c51ce43d1, type: 3}
+  sfxCloudWhoosh: {fileID: 8300000, guid: 03ae22f772f0ae74d8dd6e79405825fa, type: 3}
   sfxTideHigh: {fileID: 8300000, guid: f6abc428b4d72534dad6492f44848d9f, type: 3}
   sfxTideLow: {fileID: 8300000, guid: 4ee9eafd22350fa4fb2439123c64e729, type: 3}
+  sfxCoin: {fileID: 8300000, guid: 455cdd16b256dc449be48a8374088132, type: 3}

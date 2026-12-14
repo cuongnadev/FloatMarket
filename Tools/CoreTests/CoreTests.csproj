@@ -12,6 +12,7 @@
     <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialMechanicDetector.cs" />
     <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialProgressStore.cs" />
     <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialAnalyticsLogger.cs" />
+    <Compile Include="../../Assets/_Game/Game/Scripts/Economy/**/*.cs" />
     <Compile Include="../../Assets/_Game/Game/Scripts/UI/TideTimelineMath.cs" />
   </ItemGroup>
   <ItemGroup>

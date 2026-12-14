@@ -42,6 +42,7 @@ namespace GheGame.Game.Audio
     private AudioSource _activeBgm;
     private AudioSource _sfxSource;
     private AudioSource _tideSfxSource;
+    private AudioSource _coinSfxSource;
     private AudioLibrary _library;
 
     private AudioClip _sfxClick;
@@ -55,12 +56,15 @@ namespace GheGame.Game.Audio
     private AudioClip _sfxCloudWhoosh;
     private AudioClip _sfxTideHigh;
     private AudioClip _sfxTideLow;
+    private AudioClip _sfxCoin;
 
     private Coroutine _crossfadeRoutine;
     private float _activeFadeFactor = 1f;
     private float _duckFactor = 1f;
     private float _tideCurrentGain = 0.32f;
+    private float _coinCurrentGain = 1f;
     private float _lastTideSfxTime = -10f;
+    private float _lastCoinTickTime = -10f;
     private bool _isPaused;
 
     private bool _pickerWasPlaying;
@@ -104,6 +108,11 @@ namespace GheGame.Game.Audio
       _tideSfxSource.playOnAwake = false;
       _tideSfxSource.priority = 160;
 
+      _coinSfxSource = gameObject.AddComponent<AudioSource>();
+      _coinSfxSource.loop = false;
+      _coinSfxSource.playOnAwake = false;
+      _coinSfxSource.priority = 110;
+
       _library = Resources.Load<AudioLibrary>("AudioLibrary");
 
       _sfxClick = ResolveSfx(_library != null ? _library.sfxClick : null, "sfx_click");
@@ -117,6 +126,8 @@ namespace GheGame.Game.Audio
       _sfxCloudWhoosh = ResolveSfx(_library != null ? _library.sfxCloudWhoosh : null, "sfx_cloud");
       _sfxTideHigh = ResolveSfx(_library != null ? _library.sfxTideHigh : null, "sfx_tide_high");
       _sfxTideLow = ResolveSfx(_library != null ? _library.sfxTideLow : null, "sfx_tide_low");
+      _sfxCoin = ResolveSfx(_library != null ? _library.sfxCoin : null, "sfx_coin");
+      if (_sfxCoin == null) _sfxCoin = CreateFallbackCoinClip();
 
       ApplyVolumes();
       RadioService.Initialize(this, _library);
@@ -410,6 +421,10 @@ namespace GheGame.Game.Audio
       {
         _tideSfxSource.volume = SfxVolume * BaseSfxGain * _tideCurrentGain;
       }
+      if (_coinSfxSource != null)
+      {
+        _coinSfxSource.volume = SfxVolume * BaseSfxGain * _coinCurrentGain;
+      }
     }
 
     public static void PlayButtonClick() => Instance.PlaySfx(Instance._sfxClick, 0.55f, UnityEngine.Random.Range(0.96f, 1.05f));
@@ -430,7 +445,97 @@ namespace GheGame.Game.Audio
     public static void PlayDockSuccess() => Instance.PlaySfx(Instance._sfxDock, 0.80f, UnityEngine.Random.Range(0.98f, 1.04f));
     public static void PlayVictory() => Instance.PlaySfx(Instance._sfxVictory, 0.88f, 1f);
     public static void PlayFail() => Instance.PlaySfx(Instance._sfxFail, 0.75f, 1f);
-    public static void PlayCloudWhoosh() => Instance.PlaySfx(Instance._sfxCloudWhoosh, 0.45f, UnityEngine.Random.Range(0.95f, 1.05f));
+    public static void PlayCloudWhoosh() => Instance.PlaySfx(Instance._sfxCloudWhoosh, 0.85f, UnityEngine.Random.Range(0.95f, 1.03f));
+
+    public static bool IsCoinClipLongStinger => Instance._sfxCoin != null && Instance._sfxCoin.length >= 0.65f;
+
+    /// <summary>
+    /// Plays the dedicated Coin reward chime on an isolated channel so pitch changes never warp SFX like Victory.
+    /// Multi-note coin stingers (&gt;= 0.65s) play cleanly as a single non-overlapping track on _coinSfxSource.
+    /// </summary>
+    public static void PlayCoinReward(float volumeScale = 1f)
+    {
+      AudioManager mgr = Instance;
+      if (mgr._sfxCoin == null || mgr._coinSfxSource == null || SfxVolume <= 0.001f) return;
+
+      if (mgr._sfxCoin.length >= 0.65f)
+      {
+        mgr._coinCurrentGain = Mathf.Clamp01(0.88f * volumeScale);
+        mgr._coinSfxSource.Stop();
+        mgr._coinSfxSource.clip = mgr._sfxCoin;
+        mgr._coinSfxSource.pitch = 1f;
+        mgr._coinSfxSource.volume = SfxVolume * BaseSfxGain * mgr._coinCurrentGain;
+        mgr._coinSfxSource.Play();
+      }
+      else
+      {
+        mgr._coinCurrentGain = 1f;
+        mgr._coinSfxSource.volume = SfxVolume * BaseSfxGain;
+        mgr._coinSfxSource.pitch = 1f;
+        mgr._coinSfxSource.PlayOneShot(mgr._sfxCoin, Mathf.Clamp01(0.84f * volumeScale));
+      }
+    }
+
+    /// <summary>
+    /// Plays a gentle debounced ascending coin sparkle for short Coin clips (&lt; 0.65s) on the isolated Coin channel.
+    /// Skipped for longer multi-note coin stingers to avoid overlapping dissonance.
+    /// </summary>
+    public static void PlayCoinTick(int stepIndex, int totalSteps, float volumeScale = 1f)
+    {
+      AudioManager mgr = Instance;
+      if (mgr._sfxCoin == null || mgr._coinSfxSource == null || SfxVolume <= 0.001f) return;
+      if (mgr._sfxCoin.length >= 0.65f) return;
+
+      float now = Time.unscaledTime;
+      if (now - mgr._lastCoinTickTime < 0.065f) return;
+      mgr._lastCoinTickTime = now;
+
+      mgr._coinCurrentGain = 1f;
+      mgr._coinSfxSource.volume = SfxVolume * BaseSfxGain;
+      float t = totalSteps > 1 ? Mathf.Clamp01((float)stepIndex / totalSteps) : 1f;
+      mgr._coinSfxSource.pitch = Mathf.Lerp(0.96f, 1.20f, t);
+      mgr._coinSfxSource.PlayOneShot(mgr._sfxCoin, Mathf.Clamp01(0.64f * volumeScale));
+    }
+
+    private static AudioClip CreateFallbackCoinClip()
+    {
+      const int sampleRate = 22050;
+      const float duration = 0.22f;
+      int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+      float[] samples = new float[sampleCount];
+
+      const float note1Freq = 1318.51f; // E6
+      const float note2Freq = 1760.00f; // A6
+      const float switchSec = 0.055f;
+
+      for (int i = 0; i < sampleCount; i++)
+      {
+        float t = i / (float)sampleRate;
+        float val = 0f;
+
+        if (t < 0.09f)
+        {
+          float att1 = Mathf.Clamp01(t / 0.003f);
+          float env1 = att1 * Mathf.Exp(-t * 32f);
+          val += (Mathf.Sin(2f * Mathf.PI * note1Freq * t) + 0.28f * Mathf.Sin(4f * Mathf.PI * note1Freq * t)) * env1 * 0.42f;
+        }
+
+        if (t >= switchSec)
+        {
+          float t2 = t - switchSec;
+          float att2 = Mathf.Clamp01(t2 / 0.004f);
+          float env2 = att2 * Mathf.Exp(-t2 * 16f);
+          val += (Mathf.Sin(2f * Mathf.PI * note2Freq * t2) + 0.22f * Mathf.Sin(4f * Mathf.PI * note2Freq * t2)) * env2 * 0.50f;
+        }
+
+        float fadeOut = t > (duration - 0.02f) ? Mathf.Clamp01((duration - t) / 0.02f) : 1f;
+        samples[i] = Mathf.Clamp(val * fadeOut, -0.95f, 0.95f);
+      }
+
+      AudioClip clip = AudioClip.Create("Procedural_CoinChime", sampleCount, 1, sampleRate, stream: false);
+      clip.SetData(samples, 0);
+      return clip;
+    }
 
     /// <summary>
     /// Plays a single soft tide transition SFX on a dedicated channel (debounced and softened during 2x fast-forward).

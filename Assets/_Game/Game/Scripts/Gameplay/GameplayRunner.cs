@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using GheGame.Core;
 using GheGame.Game.Audio;
 using GheGame.Game.Board;
+using GheGame.Game.Economy;
 using GheGame.Game.Tutorial;
 using GheGame.Game.UI;
 using UnityEngine;
@@ -34,6 +35,8 @@ namespace GheGame.Game.Gameplay
     public bool IsRunning { get; private set; }
     public bool IsFastForward { get; private set; }
     public bool IsDeparting { get; private set; }
+    public LevelCoinRewardResult LastWinCoinReward { get; private set; }
+    public int BalanceBeforeLastWin { get; private set; }
 
     public event Action<bool> OnRunStateChanged;
     public event Action<bool> OnFastForwardChanged;
@@ -48,6 +51,7 @@ namespace GheGame.Game.Gameplay
     private readonly List<Transform> _convoyBuffer = new List<Transform>(4);
     private readonly List<Vector3> _convoyStartPosBuffer = new List<Vector3>(4);
     private Coroutine _playRoutine;
+    private bool _usedHintInCurrentLevel;
 
     private void Update()
     {
@@ -101,7 +105,14 @@ namespace GheGame.Game.Gameplay
     public void ResetBoard()
     {
       if (IsRunning || pathDrawer == null) return;
+      _usedHintInCurrentLevel = false;
       pathDrawer.ClearAllPieces();
+    }
+
+    /// <summary>Marks that the player used at least one Hint during the active level attempt.</summary>
+    public void NotifyHintUsedInAttempt()
+    {
+      _usedHintInCurrentLevel = true;
     }
 
     public void RunSimulation()
@@ -168,6 +179,9 @@ namespace GheGame.Game.Gameplay
       IsRunning = false;
       IsFastForward = false;
       IsDeparting = false;
+      _usedHintInCurrentLevel = false;
+      LastWinCoinReward = default;
+      BalanceBeforeLastWin = 0;
 
       board.BuildLevel(nextLevelId);
       pathDrawer.ResetForNewLevel();
@@ -239,9 +253,18 @@ namespace GheGame.Game.Gameplay
       AudioManager.StopTideSfx();
       if (result.Outcome == Outcome.Won)
       {
+        IsDeparting = true;
+        float preBeat = 0f;
+        while (preBeat < 0.18f)
+        {
+          preBeat += Time.unscaledDeltaTime;
+          yield return null;
+        }
+
         AudioManager.PlayVictory();
         HapticFeedback.MediumTap();
-        GameSession.MarkCurrentLevelCompleted();
+        BalanceBeforeLastWin = EconomyServiceBridge.Economy != null ? EconomyServiceBridge.Economy.Coins : 0;
+        LastWinCoinReward = GameSession.MarkCurrentLevelCompleted(_usedHintInCurrentLevel);
         OnRunFinished?.Invoke(result);
 
         yield return PlayVictoryDepartureRoutine();
@@ -359,6 +382,7 @@ namespace GheGame.Game.Gameplay
 
       // Sail the convoy out along the river exit direction (North +Z in Portrait rotation)
       Vector3 departDir = GridCoords.DirToWorldVector(Dir.E);
+      float realElapsed = 0.25f;
       float elapsed = 0f;
       float departWakeTimer = 0f;
       float departDuration = 1.4f;
@@ -366,6 +390,7 @@ namespace GheGame.Game.Gameplay
 
       while (elapsed < departDuration)
       {
+        realElapsed += Time.unscaledDeltaTime;
         float speedMult = IsFastForward ? 1.8f : 1f;
         float dt = Time.deltaTime * speedMult;
         elapsed += dt;
@@ -391,6 +416,16 @@ namespace GheGame.Game.Gameplay
           }
         }
         yield return null;
+      }
+
+      // Ensure Win Coin Banner and CoinFlyVFX finish before CloudTransition covers screen (even at 2x speed)
+      if (LastWinCoinReward.TotalCoins > 0)
+      {
+        while (realElapsed < 2.55f)
+        {
+          realElapsed += Time.unscaledDeltaTime;
+          yield return null;
+        }
       }
       // Keep IsDeparting = true until LoadLevel or StopAndResetToEdit clears it behind clouds to prevent camera snap-back.
     }

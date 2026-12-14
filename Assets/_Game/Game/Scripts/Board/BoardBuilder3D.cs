@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using GheGame.Core;
 using GheGame.Data;
+using GheGame.Game.Economy;
 using GheGame.Game.Gameplay;
 using GheGame.Game.UI;
 using UnityEngine;
@@ -77,6 +78,13 @@ namespace GheGame.Game.Board
     private bool _cameraDirty;
     private Camera _mainCam;
     private Canvas _hudCanvas;
+    private Light _cachedDirLight;
+
+    private string _activeBoatSkinId = EconomyDefaults.BoatDefaultId;
+    private BoatSkinSpec _activeBoatSkin;
+    private string _activePropId = EconomyDefaults.PropDefaultId;
+    private BoatPropSpec _activePropSpec;
+    private Color _activeCameraBgColor = new Color(0.165f, 0.420f, 0.455f, 1f);
 
     private Material _matWater;
     private Material _matWaterLane;
@@ -333,6 +341,25 @@ namespace GheGame.Game.Board
 
       GridCoords.Rotate90CCW = rotateBoard90CCW;
       if (cameraController == null) cameraController = GetComponent<PortraitCameraController>();
+      if (_mainCam == null) _mainCam = Camera.main;
+      if (_cachedDirLight == null) _cachedDirLight = FindObjectOfType<Light>();
+
+      ShopService shop = EconomyServiceBridge.Shop;
+      RiverThemeSpec riverTheme = shop.GetEquippedRiverTheme();
+      CosmeticThemeApplier.ApplyRiverTheme(
+        riverTheme,
+        _matWater,
+        _matShoal,
+        _matBankSand,
+        _mainCam,
+        _cachedDirLight,
+        out _activeCameraBgColor);
+
+      _activeBoatSkinId = EconomyServiceBridge.Economy.EquippedBoatSkin;
+      _activeBoatSkin = shop.GetEquippedBoatSkin();
+      _activePropId = EconomyServiceBridge.Economy.EquippedBoatProp;
+      _activePropSpec = shop.GetEquippedBoatProp();
+      GameplayVFX.ApplyWakeVfxSpec(shop.GetEquippedWakeVfx());
 
       CurrentLevel = LevelIO.LoadFromResources(id);
       _boardRoot = new GameObject("BoardRoot_" + CurrentLevel.Id).transform;
@@ -554,6 +581,8 @@ namespace GheGame.Game.Board
             mother.transform.localScale = Vector3.one * motherScale;
             mother.name = "MotherBoat";
             MotherTransform = mother.transform;
+            CosmeticThemeApplier.ApplyMotherMaterial(mother.transform, _activeBoatSkinId, _activeBoatSkin);
+            CosmeticThemeApplier.AttachMotherBoatProp(mother.transform, _activePropId, _activePropSpec);
             BoatNumberBadge.AttachMotherGoal(mother.transform);
             _ambientMotion?.RegisterBoat(mother.transform);
           }
@@ -676,20 +705,26 @@ namespace GheGame.Game.Board
       boat.name = $"Boat_{boatDef.N}_{boatDef.Goods}";
       boat.transform.localScale = Vector3.one * boatScale;
 
-      Material boatMat = GetBoatMaterial(boatDef.N);
+      Material boatMat = CosmeticThemeApplier.GetOrCreateBoatMaterial(
+        _activeBoatSkinId,
+        _activeBoatSkin,
+        boatDef.N,
+        GetBoatMaterial(boatDef.N));
       if (boatMat != null)
       {
         MeshRenderer mr = boat.GetComponentInChildren<MeshRenderer>();
         if (mr != null) mr.sharedMaterial = boatMat;
       }
 
-      GameObject polePrefab = GetPolePrefab(boatDef.Goods);
-      if (polePrefab != null)
-      {
-        GameObject pole = Instantiate(polePrefab, boat.transform, false);
-        pole.transform.localPosition = poleLocalOffset;
-        pole.transform.localScale = Vector3.one * poleLocalScale;
-      }
+      CosmeticThemeApplier.AttachSmallBoatProp(
+        boat.transform,
+        _activePropId,
+        _activePropSpec,
+        boatDef.Goods,
+        _prefabPoleWatermelon,
+        _prefabPolePineapple,
+        poleLocalOffset,
+        poleLocalScale);
 
       BoatTransforms[boatDef.N] = boat.transform;
       BoatNumberBadge badge = BoatNumberBadge.Attach(boat.transform, boatDef.N);
@@ -765,10 +800,7 @@ namespace GheGame.Game.Board
 
       cam.orthographic = true;
       cam.clearFlags = CameraClearFlags.SolidColor;
-      if (ColorUtility.TryParseHtmlString("#2A6B74", out Color bg))
-      {
-        cam.backgroundColor = bg;
-      }
+      cam.backgroundColor = _activeCameraBgColor;
 
       cam.transform.rotation = Quaternion.Euler(cameraPitch, cameraYaw, 0f);
 

@@ -1,7 +1,7 @@
 HUONG DAN DAT FILE HIEU UNG AM THANH (Assets/Audio/SFX)
 ============================================================
 
-Dat 11 file SFX (.ogg hoac .wav) vao dung thu muc nay theo dung ten file ben duoi:
+Dat 12 file SFX (.ogg hoac .wav) vao dung thu muc nay theo dung ten file ben duoi:
 
 1.  sfx_click      -> Click nut UI (goi y Kenney Interface Sounds: click_002.ogg)
 2.  sfx_place      -> Dat / xoay manh luong nuoc (goi y Freesound ID 165206: Water Drop Sound.wav)
@@ -14,6 +14,7 @@ Dat 11 file SFX (.ogg hoac .wav) vao dung thu muc nay theo dung ten file ben duo
 9.  sfx_cloud      -> May chuyen Scene / chuyen man (Freesound ID 575836: swoosh.wav [CC0], hoac dung ngay open_003.ogg trong bo Kenney Interface Sounds da tai)
 10. sfx_tide_high  -> Thuy trieu dang Nuoc Lon (OpenGameArt Sea and river wave sounds - RandomMind CC0, 0.52s)
 11. sfx_tide_low   -> Thuy trieu ha Nuoc Rong (OpenGameArt Sea and river wave sounds - RandomMind CC0, 0.52s)
+12. sfx_coin       -> Nhan xu (Daily Rewards, thang man, mua Shop) - goi y Kenney RPG/Casino Audio (handleCoins.ogg / chipsStack.ogg, CC0) hoac Mixkit/Freesound CC0
 
 Xem day du link tai truc tiep, tac gia va giay phep trong file CREDITS.md o thu muc goc du an!
 Khi copy vao thu muc nay trong Unity:

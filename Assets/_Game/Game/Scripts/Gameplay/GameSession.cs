@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
+using GheGame.Game.Economy;
 using GheGame.Game.Localization;
+using GheGame.Game.UI;
 using UnityEngine;
 
 namespace GheGame.Game.Gameplay
@@ -103,14 +106,22 @@ namespace GheGame.Game.Gameplay
 
     public static void MarkCurrentLevelCompleted()
     {
-      PlayerPrefs.SetInt(PrefKeyClearedPrefix + CurrentLevelId, 1);
-      int nextUnlock = CurrentLevelIndex + 2;
+      MarkCurrentLevelCompleted(usedHintInAttempt: false);
+    }
+
+    public static LevelCoinRewardResult MarkCurrentLevelCompleted(bool usedHintInAttempt)
+    {
+      string clearedId = CurrentLevelId;
+      int levelIdx = CurrentLevelIndex;
+      PlayerPrefs.SetInt(PrefKeyClearedPrefix + clearedId, 1);
+      int nextUnlock = levelIdx + 2;
       if (nextUnlock > UnlockedCount)
       {
         UnlockedCount = nextUnlock;
         HintBoosters += 1;
       }
       PlayerPrefs.Save();
+      return EconomyServiceBridge.Economy.GrantLevelWinCoins(clearedId, levelIdx, usedHintInAttempt, DateTime.Now);
     }
 
     public static bool IsLevelCompleted(string levelId)
@@ -118,7 +129,7 @@ namespace GheGame.Game.Gameplay
       return PlayerPrefs.GetInt(PrefKeyClearedPrefix + levelId, 0) == 1;
     }
 
-    /// <summary>Resets all unlock progress back to 1-1 and grants 5 initial Hint Boosters.</summary>
+    /// <summary>Resets all unlock progress back to 1-1, grants 5 initial Hint Boosters, and wipes Economy/Daily state.</summary>
     public static void ResetProgress()
     {
       string[] ids = LevelIds;
@@ -130,6 +141,7 @@ namespace GheGame.Game.Gameplay
       UnlockedCount = 1;
       HintBoosters = DefaultHintBoosters;
       GheGame.Game.Tutorial.TutorialProgressStore.ResetAll();
+      EconomyServiceBridge.ResetAll();
       PlayerPrefs.Save();
     }
 
