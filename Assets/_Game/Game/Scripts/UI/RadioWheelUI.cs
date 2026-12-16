@@ -674,7 +674,7 @@ namespace GheGame.Game.UI
           {
             RadioService.ImportAudioFile(res.FilePath, targetCustomSlotIndex, chosenName, res.IsStagingFile, (ok, msg) =>
             {
-              ShowToast(msg, 3.0f);
+              if (this != null && isActiveAndEnabled) ShowToast(msg, 3.0f);
             });
           },
           () =>

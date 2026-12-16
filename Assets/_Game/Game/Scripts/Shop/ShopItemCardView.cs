@@ -159,6 +159,13 @@ namespace GheGame.Game.Shop
       }
     }
 
+    private void OnDisable()
+    {
+      StopAllCoroutines();
+      _shakeRoutine = null;
+      if (cardBgImg != null) cardBgImg.rectTransform.anchoredPosition = Vector2.zero;
+    }
+
     public void PlayShakeFeedback()
     {
       if (!gameObject.activeInHierarchy) return;
