@@ -27,6 +27,7 @@ namespace GheGame.Game.UI
     private readonly Vector2[] _bezierCtrl = new Vector2[MaxCoins];
     private readonly float[] _flyStartDelay = new float[MaxCoins];
     private readonly bool[] _arrived = new bool[MaxCoins];
+    private readonly char[] _textBuf = new char[24];
 
     private RectTransform _selfRt;
     private Canvas _rootCanvas;
@@ -39,6 +40,14 @@ namespace GheGame.Game.UI
     private void Awake()
     {
       _selfRt = transform as RectTransform;
+      Canvas parentCanvas = transform.parent != null ? transform.parent.GetComponentInParent<Canvas>() : null;
+      _rootCanvas = parentCanvas != null ? parentCanvas.rootCanvas : null;
+      if (!TryGetComponent<Canvas>(out Canvas nested))
+      {
+        nested = gameObject.AddComponent<Canvas>();
+        nested.overrideSorting = true;
+        nested.sortingOrder = (_rootCanvas != null ? _rootCanvas.sortingOrder : 0) + 50;
+      }
       HidePoolImmediate();
     }
 
@@ -69,7 +78,11 @@ namespace GheGame.Game.UI
       float paceScale = 1f)
     {
       if (_selfRt == null) _selfRt = transform as RectTransform;
-      if (_rootCanvas == null) _rootCanvas = GetComponentInParent<Canvas>();
+      if (_rootCanvas == null)
+      {
+        Canvas parentCanvas = transform.parent != null ? transform.parent.GetComponentInParent<Canvas>() : null;
+        _rootCanvas = parentCanvas != null ? parentCanvas.rootCanvas : null;
+      }
 
       if (_burstRoutine != null)
       {
@@ -85,7 +98,7 @@ namespace GheGame.Game.UI
 
       if (coinsAdded <= 0 || targetRt == null || coinPool == null || coinPool.Length == 0 || !gameObject.activeInHierarchy)
       {
-        if (_activeBalanceTxt != null) _activeBalanceTxt.text = endBalance.ToString("N0");
+        SetGroupedIntText(_activeBalanceTxt, endBalance);
         HidePoolImmediate();
         Action cb = _onComplete;
         _onComplete = null;
@@ -137,7 +150,7 @@ namespace GheGame.Game.UI
         floatingGainRt.gameObject.SetActive(true);
         floatingGainRt.anchoredPosition = originLocal + new Vector2(0f, 26f);
         floatingGainRt.localScale = Vector3.one * 0.7f;
-        txtFloatingGain.text = $"+{coinsAdded}";
+        SetPrefixedIntText(txtFloatingGain, '+', coinsAdded);
         Color gc = txtFloatingGain.color;
         gc.a = 1f;
         txtFloatingGain.color = gc;
@@ -149,10 +162,7 @@ namespace GheGame.Game.UI
         arrivalGlowRt.anchoredPosition = targetLocal;
       }
 
-      if (_activeBalanceTxt != null)
-      {
-        _activeBalanceTxt.text = startBalance.ToString("N0");
-      }
+      SetGroupedIntText(_activeBalanceTxt, startBalance);
 
       _burstRoutine = StartCoroutine(AnimateBurstRoutine(originLocal, targetLocal, activeCount, startBalance, endBalance, audioVolumeScale, playFinalRewardChime, clampedPace));
     }
@@ -266,7 +276,7 @@ namespace GheGame.Game.UI
               {
                 float balT = arrivedCount / (float)activeCount;
                 int shown = Mathf.RoundToInt(Mathf.Lerp(startBalance, endBalance, balT));
-                _activeBalanceTxt.text = shown.ToString("N0");
+                SetGroupedIntText(_activeBalanceTxt, shown);
               }
 
               if (audioVolumeScale > 0.001f)
@@ -341,12 +351,51 @@ namespace GheGame.Game.UI
     private void FinalizeActiveState()
     {
       if (_activeTargetRt != null) _activeTargetRt.localScale = Vector3.one;
-      if (_activeBalanceTxt != null) _activeBalanceTxt.text = _finalBalance.ToString("N0");
+      SetGroupedIntText(_activeBalanceTxt, _finalBalance);
       Action cb = _onComplete;
       _onComplete = null;
       _activeTargetRt = null;
       _activeBalanceTxt = null;
       cb?.Invoke();
+    }
+
+    private void SetGroupedIntText(TMP_Text target, int value)
+    {
+      if (target == null) return;
+      int idx = _textBuf.Length;
+      bool neg = value < 0;
+      uint u = neg ? (uint)(-(long)value) : (uint)value;
+      int digitCount = 0;
+
+      do
+      {
+        if (digitCount > 0 && (digitCount % 3) == 0)
+        {
+          _textBuf[--idx] = ',';
+        }
+        _textBuf[--idx] = (char)('0' + (u % 10u));
+        u /= 10u;
+        digitCount++;
+      } while (u > 0u);
+
+      if (neg) _textBuf[--idx] = '-';
+      target.SetText(_textBuf, idx, _textBuf.Length - idx);
+    }
+
+    private void SetPrefixedIntText(TMP_Text target, char prefix, int value)
+    {
+      if (target == null) return;
+      int idx = _textBuf.Length;
+      uint u = value < 0 ? (uint)(-(long)value) : (uint)value;
+      do
+      {
+        _textBuf[--idx] = (char)('0' + (u % 10u));
+        u /= 10u;
+      } while (u > 0u);
+
+      if (value < 0) _textBuf[--idx] = '-';
+      else _textBuf[--idx] = prefix;
+      target.SetText(_textBuf, idx, _textBuf.Length - idx);
     }
 
     private void HidePoolImmediate()

@@ -60,18 +60,14 @@ namespace GheGame.Game.Board
     public Transform MotherTransform { get; private set; }
     public bool HasTideObstacles { get; private set; }
 
-    private Transform _waterPlane;
-    private readonly List<Transform> _shoalSands = new List<Transform>();
-    private readonly List<SpriteRenderer> _waterTileRenderers = new List<SpriteRenderer>();
     private readonly Dictionary<int, DockSlotMarker> _dockMarkers = new Dictionary<int, DockSlotMarker>();
     private readonly Dictionary<int, BoatNumberBadge> _boatBadges = new Dictionary<int, BoatNumberBadge>(4);
     private readonly HashSet<Cell> _boatStartCells = new HashSet<Cell>();
     private readonly Vector3[] _uiCorners = new Vector3[4];
-    private Coroutine _tideAnimRoutine;
     private Transform _boardRoot;
     private Transform _dynamicRoot;
     private AmbientBoardMotion _ambientMotion;
-    private float _currentTideLerp = 1f;
+    private BoardTideVisuals _tideVisuals;
     private int _lastScreenWidth;
     private int _lastScreenHeight;
     private Rect _lastSafeArea;
@@ -85,6 +81,13 @@ namespace GheGame.Game.Board
     private string _activePropId = EconomyDefaults.PropDefaultId;
     private BoatPropSpec _activePropSpec;
     private Color _activeCameraBgColor = new Color(0.165f, 0.420f, 0.455f, 1f);
+
+    private static readonly int PropBaseColor = Shader.PropertyToID("_BaseColor");
+    private static readonly int PropShadowTint = Shader.PropertyToID("_ShadowTint");
+    private static readonly int PropUseTexture = Shader.PropertyToID("_UseTexture");
+    private static readonly int PropOutlineWidth = Shader.PropertyToID("_OutlineWidth");
+    private static readonly int PropCastShadowStrength = Shader.PropertyToID("_CastShadowStrength");
+    private static readonly int PropCastShadowSoftness = Shader.PropertyToID("_CastShadowSoftness");
 
     private Material _matWater;
     private Material _matWaterLane;
@@ -108,6 +111,8 @@ namespace GheGame.Game.Board
     private Sprite _sprFixedStraight;
     private Sprite _sprFixedCurve;
     private Sprite _sprMergeT;
+
+    private BoardTideVisuals TideVisuals => _tideVisuals ??= new BoardTideVisuals(this);
 
     private void Awake()
     {
@@ -185,7 +190,7 @@ namespace GheGame.Game.Board
         _matWater = new Material(waterShader);
         if (ColorUtility.TryParseHtmlString("#9BB5BD", out Color waterShadow))
         {
-          _matWater.SetColor("_ShadowTint", waterShadow);
+          _matWater.SetColor(PropShadowTint, waterShadow);
         }
       }
       else
@@ -222,13 +227,15 @@ namespace GheGame.Game.Board
       _sprFixedStraight = Resources.Load<Sprite>("Sprites/Board/track_fixed_straight");
       _sprFixedCurve = Resources.Load<Sprite>("Sprites/Board/track_fixed_curve");
       _sprMergeT = Resources.Load<Sprite>("Sprites/Board/track_merge_t");
+
+      TideVisuals.ConfigureAssets(_matWater, _sprWaterHigh, _sprWaterLow);
     }
 
     private static void ApplySoftCastShadowProperties(Material mat)
     {
       if (mat == null) return;
-      if (mat.HasProperty("_CastShadowStrength")) mat.SetFloat("_CastShadowStrength", 0.78f);
-      if (mat.HasProperty("_CastShadowSoftness")) mat.SetFloat("_CastShadowSoftness", 0.46f);
+      if (mat.HasProperty(PropCastShadowStrength)) mat.SetFloat(PropCastShadowStrength, 0.78f);
+      if (mat.HasProperty(PropCastShadowSoftness)) mat.SetFloat(PropCastShadowSoftness, 0.46f);
     }
 
     /// <summary>Finds the first grid cell matching a given TileKind in the active level.</summary>
@@ -312,14 +319,14 @@ namespace GheGame.Game.Board
       var mat = new Material(shader);
       if (ColorUtility.TryParseHtmlString(baseHex, out Color baseCol))
       {
-        mat.SetColor("_BaseColor", baseCol);
+        mat.SetColor(PropBaseColor, baseCol);
       }
       if (ColorUtility.TryParseHtmlString(shadowHex, out Color shadowCol))
       {
-        mat.SetColor("_ShadowTint", shadowCol);
+        mat.SetColor(PropShadowTint, shadowCol);
       }
-      mat.SetFloat("_UseTexture", 0f);
-      mat.SetFloat("_OutlineWidth", outlineWidth);
+      mat.SetFloat(PropUseTexture, 0f);
+      mat.SetFloat(PropOutlineWidth, outlineWidth);
       return mat;
     }
 
@@ -334,10 +341,7 @@ namespace GheGame.Game.Board
       _boatBadges.Clear();
       MotherTransform = null;
       HasTideObstacles = false;
-      _waterPlane = null;
-      _shoalSands.Clear();
-      _waterTileRenderers.Clear();
-      if (_tideAnimRoutine != null) { StopCoroutine(_tideAnimRoutine); _tideAnimRoutine = null; }
+      TideVisuals.ResetForNewBoard();
 
       GridCoords.Rotate90CCW = rotateBoard90CCW;
       if (cameraController == null) cameraController = GetComponent<PortraitCameraController>();
@@ -428,7 +432,7 @@ namespace GheGame.Game.Board
       water.transform.position = GridCoords.GridPointToWorld((width - 1) * 0.5f, (height - 1) * 0.5f, -0.56f);
       water.transform.localScale = new Vector3(90f, 1f, 90f);
       water.GetComponent<Renderer>().sharedMaterial = _matWater;
-      _waterPlane = water.transform;
+      TideVisuals.SetWaterPlane(water.transform);
       Destroy(water.GetComponent<Collider>());
     }
 
@@ -601,7 +605,7 @@ namespace GheGame.Game.Board
         shoal.transform.localScale = new Vector3(0.96f, 0.003f, 0.96f);
         shoal.GetComponent<Renderer>().sharedMaterial = _matShoal;
         Destroy(shoal.GetComponent<Collider>());
-        _shoalSands.Add(shoal.transform);
+        TideVisuals.AddShoalSand(shoal.transform);
       }
 
       Sprite initialSpr = _sprWaterHigh != null ? _sprWaterHigh : _sprWaterGrid;
@@ -615,7 +619,7 @@ namespace GheGame.Game.Board
       var sr = go.AddComponent<SpriteRenderer>();
       sr.sprite = initialSpr;
       sr.sortingOrder = 0;
-      _waterTileRenderers.Add(sr);
+      TideVisuals.AddWaterTileRenderer(sr);
     }
 
     public GameObject BuildChannelVisual(Cell cell, Dir[] sides, bool isFixed, Transform parent, Dir? mergeOut = null)
@@ -1016,96 +1020,7 @@ namespace GheGame.Game.Board
 
     public void SetTideVisual(bool isHighTide, bool instant = false)
     {
-      if (_tideAnimRoutine != null)
-      {
-        StopCoroutine(_tideAnimRoutine);
-        _tideAnimRoutine = null;
-      }
-
-      Sprite targetSprite = isHighTide ? _sprWaterHigh : _sprWaterLow;
-      if (targetSprite != null)
-      {
-        for (int i = 0; i < _waterTileRenderers.Count; i++)
-        {
-          if (_waterTileRenderers[i] != null)
-            _waterTileRenderers[i].sprite = targetSprite;
-        }
-      }
-
-      float targetTideLerp = isHighTide ? 1f : 0f;
-      float targetWaterY = isHighTide ? -0.560f : -0.568f;
-      float targetShoalY = isHighTide ? -0.0645f : -0.0465f;
-      Color targetColor = isHighTide
-        ? new Color(0.122f, 0.369f, 0.412f, 1f)
-        : new Color(0.275f, 0.604f, 0.580f, 1f);
-
-      if (instant)
-      {
-        ApplyTideState(targetWaterY, targetShoalY, targetColor, targetTideLerp);
-      }
-      else if (gameObject.activeInHierarchy)
-      {
-        _tideAnimRoutine = StartCoroutine(AnimateTideRoutine(targetWaterY, targetShoalY, targetColor, targetTideLerp));
-      }
-    }
-
-    private IEnumerator AnimateTideRoutine(float targetWaterY, float targetShoalY, Color targetColor, float targetTideLerp)
-    {
-      float startWaterY = _waterPlane != null ? _waterPlane.position.y : targetWaterY;
-      float startShoalY = _shoalSands.Count > 0 && _shoalSands[0] != null ? _shoalSands[0].position.y : targetShoalY;
-      float startTideLerp = _currentTideLerp;
-      Color startColor = (_matWater != null && _matWater.HasProperty("_BaseColor"))
-        ? _matWater.GetColor("_BaseColor")
-        : targetColor;
-
-      float duration = 0.38f;
-      float elapsed = 0f;
-      while (elapsed < duration)
-      {
-        elapsed += Time.deltaTime;
-        float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
-        ApplyTideState(
-          Mathf.Lerp(startWaterY, targetWaterY, t),
-          Mathf.Lerp(startShoalY, targetShoalY, t),
-          Color.Lerp(startColor, targetColor, t),
-          Mathf.Lerp(startTideLerp, targetTideLerp, t));
-        yield return null;
-      }
-
-      ApplyTideState(targetWaterY, targetShoalY, targetColor, targetTideLerp);
-      _tideAnimRoutine = null;
-    }
-
-    private void ApplyTideState(float waterY, float shoalY, Color waterColor, float tideLerp)
-    {
-      _currentTideLerp = tideLerp;
-
-      if (_waterPlane != null)
-      {
-        Vector3 p = _waterPlane.position;
-        p.y = waterY;
-        _waterPlane.position = p;
-      }
-
-      if (_matWater != null)
-      {
-        if (_matWater.HasProperty("_TideLerp"))
-        {
-          _matWater.SetFloat("_TideLerp", tideLerp);
-        }
-        else if (_matWater.HasProperty("_BaseColor"))
-        {
-          _matWater.SetColor("_BaseColor", waterColor);
-        }
-      }
-
-      for (int i = 0; i < _shoalSands.Count; i++)
-      {
-        if (_shoalSands[i] == null) continue;
-        Vector3 p = _shoalSands[i].position;
-        p.y = shoalY;
-        _shoalSands[i].position = p;
-      }
+      TideVisuals.SetTideVisual(isHighTide, instant);
     }
   }
 }

@@ -22,6 +22,12 @@ namespace GheGame.Game.Board
       }
     }
 
+    private static readonly int PropBaseColor = Shader.PropertyToID("_BaseColor");
+    private static readonly int PropShadowTint = Shader.PropertyToID("_ShadowTint");
+    private static readonly int PropUseTexture = Shader.PropertyToID("_UseTexture");
+    private static readonly int PropOutlineWidth = Shader.PropertyToID("_OutlineWidth");
+    private static readonly int PropOutlineColor = Shader.PropertyToID("_OutlineColor");
+
     private static readonly Dictionary<string, List<PropPartSpec>> CachedParts =
       new Dictionary<string, List<PropPartSpec>>(8);
 
@@ -34,6 +40,55 @@ namespace GheGame.Game.Board
     private static Material _matApricotYellow;
     private static Material _matDragonCrestRed;
     private static Material _matPearlCream;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticCache()
+    {
+      CachedParts.Clear();
+      _matBambooGreen = null;
+      _matLeafGreen = null;
+      _matLotusPink = null;
+      _matDarkWood = null;
+      _matLanternRed = null;
+      _matImperialGold = null;
+      _matApricotYellow = null;
+      _matDragonCrestRed = null;
+      _matPearlCream = null;
+    }
+
+    /// <summary>Destroys cached procedural prop meshes and materials and clears static references.</summary>
+    public static void ClearMaterialCache()
+    {
+      foreach (var kv in CachedParts)
+      {
+        List<PropPartSpec> list = kv.Value;
+        if (list == null) continue;
+        for (int i = 0; i < list.Count; i++)
+        {
+          if (list[i].Mesh != null) Object.Destroy(list[i].Mesh);
+        }
+      }
+      CachedParts.Clear();
+
+      DestroyMat(ref _matBambooGreen);
+      DestroyMat(ref _matLeafGreen);
+      DestroyMat(ref _matLotusPink);
+      DestroyMat(ref _matDarkWood);
+      DestroyMat(ref _matLanternRed);
+      DestroyMat(ref _matImperialGold);
+      DestroyMat(ref _matApricotYellow);
+      DestroyMat(ref _matDragonCrestRed);
+      DestroyMat(ref _matPearlCream);
+    }
+
+    private static void DestroyMat(ref Material mat)
+    {
+      if (mat != null)
+      {
+        Object.Destroy(mat);
+        mat = null;
+      }
+    }
 
     /// <summary>Spawns the requested 3D prop under parent with zero per-frame allocations.</summary>
     public static GameObject SpawnProp(string propKey, Transform parent, string instanceName = "CosmeticProp")
@@ -120,13 +175,13 @@ namespace GheGame.Game.Board
     private static Material CreateToonMat(Shader shader, string baseHex, string shadowHex)
     {
       var mat = new Material(shader);
-      if (ColorUtility.TryParseHtmlString(baseHex, out Color baseCol)) mat.SetColor("_BaseColor", baseCol);
-      if (ColorUtility.TryParseHtmlString(shadowHex, out Color shadowCol)) mat.SetColor("_ShadowTint", shadowCol);
-      if (mat.HasProperty("_UseTexture")) mat.SetFloat("_UseTexture", 0f);
-      if (mat.HasProperty("_OutlineWidth")) mat.SetFloat("_OutlineWidth", 0.014f);
-      if (mat.HasProperty("_OutlineColor") && ColorUtility.TryParseHtmlString("#2D2118", out Color ink))
+      if (ColorUtility.TryParseHtmlString(baseHex, out Color baseCol)) mat.SetColor(PropBaseColor, baseCol);
+      if (ColorUtility.TryParseHtmlString(shadowHex, out Color shadowCol)) mat.SetColor(PropShadowTint, shadowCol);
+      if (mat.HasProperty(PropUseTexture)) mat.SetFloat(PropUseTexture, 0f);
+      if (mat.HasProperty(PropOutlineWidth)) mat.SetFloat(PropOutlineWidth, 0.014f);
+      if (mat.HasProperty(PropOutlineColor) && ColorUtility.TryParseHtmlString("#2D2118", out Color ink))
       {
-        mat.SetColor("_OutlineColor", ink);
+        mat.SetColor(PropOutlineColor, ink);
       }
       return mat;
     }

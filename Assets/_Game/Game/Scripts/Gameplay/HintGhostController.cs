@@ -49,6 +49,11 @@ namespace GheGame.Game.Gameplay
     private static Sprite _sprGuideCurve;
     private static Sprite _sprGuideMerge;
 
+    private static readonly int PropBaseColor = Shader.PropertyToID("_BaseColor");
+    private static readonly int PropShadowTint = Shader.PropertyToID("_ShadowTint");
+    private static readonly int PropUseTexture = Shader.PropertyToID("_UseTexture");
+    private static readonly int PropOutlineWidth = Shader.PropertyToID("_OutlineWidth");
+
     private Material _ghostSpriteMat;
     private Material _ghostAnchorMat;
 
@@ -71,10 +76,10 @@ namespace GheGame.Game.Gameplay
       if (toon != null)
       {
         _ghostAnchorMat = new Material(toon);
-        _ghostAnchorMat.SetColor("_BaseColor", new Color(1.00f, 0.86f, 0.30f, 1f));
-        _ghostAnchorMat.SetColor("_ShadowTint", new Color(0.86f, 0.62f, 0.14f, 1f));
-        _ghostAnchorMat.SetFloat("_UseTexture", 0f);
-        _ghostAnchorMat.SetFloat("_OutlineWidth", 0.014f);
+        _ghostAnchorMat.SetColor(PropBaseColor, new Color(1.00f, 0.86f, 0.30f, 1f));
+        _ghostAnchorMat.SetColor(PropShadowTint, new Color(0.86f, 0.62f, 0.14f, 1f));
+        _ghostAnchorMat.SetFloat(PropUseTexture, 0f);
+        _ghostAnchorMat.SetFloat(PropOutlineWidth, 0.014f);
       }
 
       if (_sprGuideStraight == null) _sprGuideStraight = CreateDottedGuideSprite(256, GuideShape.Straight);

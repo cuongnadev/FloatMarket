@@ -151,6 +151,11 @@ namespace GheGame.Game.Tutorial
 
     private void OnDestroy()
     {
+      if (_btnNext != null) _btnNext.onClick.RemoveAllListeners();
+      if (_btnSkip != null) _btnSkip.onClick.RemoveAllListeners();
+      if (_btnConfirmYes != null) _btnConfirmYes.onClick.RemoveAllListeners();
+      if (_btnConfirmNo != null) _btnConfirmNo.onClick.RemoveAllListeners();
+
       if (_spotlightMat != null)
       {
         Destroy(_spotlightMat);
@@ -594,6 +599,11 @@ namespace GheGame.Game.Tutorial
       _rootRt.anchorMax = Vector2.one;
       _rootRt.offsetMin = Vector2.zero;
       _rootRt.offsetMax = Vector2.zero;
+
+      var nestedCanvas = _rootGo.AddComponent<Canvas>();
+      nestedCanvas.overrideSorting = true;
+      nestedCanvas.sortingOrder = (_hudCanvas != null ? _hudCanvas.sortingOrder : 0) + 40;
+      _rootGo.AddComponent<GraphicRaycaster>();
 
       BuildDimBackdropSibling();
       BuildDockedCardSibling();

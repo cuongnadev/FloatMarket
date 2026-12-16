@@ -42,6 +42,7 @@ namespace GheGame.Game.Gameplay
 
     private readonly PathBoardEngine _engine = new PathBoardEngine();
     private readonly Dictionary<Cell, GameObject> _views = new Dictionary<Cell, GameObject>();
+    private readonly Dictionary<Cell, SpriteRenderer> _viewRenderers = new Dictionary<Cell, SpriteRenderer>();
     private readonly Dictionary<Cell, GameObject> _anchorViews = new Dictionary<Cell, GameObject>();
     private readonly List<Cell> _stepBuffer = new List<Cell>(16);
     private readonly Queue<Cell> _connectQueue = new Queue<Cell>(16);
@@ -82,6 +83,8 @@ namespace GheGame.Game.Gameplay
     private GameObject _headObj;
     private SpriteRenderer _headSr;
     private Camera _mainCam;
+    private bool _cameraControllerLookedUp;
+    private bool _mainCamLookedUp;
 
     public int MaxTotalBudget { get { SyncBoardIfNeeded(); return _engine.MaxTotalBudget; } }
     public int TotalUsed { get { SyncBoardIfNeeded(); return _engine.TotalUsed; } }
@@ -94,8 +97,9 @@ namespace GheGame.Game.Gameplay
 
     private void Awake()
     {
-      if (cameraController == null && board != null)
+      if (!_cameraControllerLookedUp && cameraController == null && board != null)
       {
+        _cameraControllerLookedUp = true;
         cameraController = board.GetComponent<PortraitCameraController>();
       }
       CreateCursorHighlight();
@@ -158,8 +162,9 @@ namespace GheGame.Game.Gameplay
         return;
       }
 
-      if (cameraController == null && board != null)
+      if (!_cameraControllerLookedUp && cameraController == null && board != null)
       {
+        _cameraControllerLookedUp = true;
         cameraController = board.GetComponent<PortraitCameraController>();
       }
 
@@ -323,12 +328,14 @@ namespace GheGame.Game.Gameplay
       for (int i = 0; i < diff.RemovedPieces.Count; i++)
       {
         Cell c = diff.RemovedPieces[i];
+        _viewRenderers.TryGetValue(c, out SpriteRenderer oldSr);
+        _viewRenderers.Remove(c);
         if (_views.TryGetValue(c, out GameObject oldView))
         {
           _views.Remove(c);
           if (oldView != null)
           {
-            GameplayVFX.ShrinkAndDestroyTrack(oldView);
+            GameplayVFX.ShrinkAndDestroyTrack(oldView, oldSr);
           }
         }
         GameplayVFX.SpawnWaterRipple(GridCoords.CellToWorld(c, -0.042f), maxScale: 0.85f, duration: 0.28f, alpha: 0.45f);
@@ -337,6 +344,7 @@ namespace GheGame.Game.Gameplay
       for (int i = 0; i < diff.AddedOrUpdatedPieces.Count; i++)
       {
         Cell c = diff.AddedOrUpdatedPieces[i];
+        _viewRenderers.Remove(c);
         if (_views.TryGetValue(c, out GameObject oldView) && oldView != null)
         {
           Destroy(oldView);
@@ -346,6 +354,7 @@ namespace GheGame.Game.Gameplay
         {
           GameObject view = board.BuildChannelVisual(c, p.Sides, isFixed: false, board.DynamicRoot, p.MergeOut);
           _views[c] = view;
+          _viewRenderers[c] = view != null ? view.GetComponentInChildren<SpriteRenderer>() : null;
           GameplayVFX.PopTrack(view.transform);
           GameplayVFX.SpawnWaterRipple(GridCoords.CellToWorld(c, -0.042f), maxScale: 1.15f, duration: 0.38f);
         }
@@ -1033,12 +1042,17 @@ namespace GheGame.Game.Gameplay
         if (kv.Value != null) Destroy(kv.Value);
       }
       _views.Clear();
+      _viewRenderers.Clear();
       _anchorViews.Clear();
     }
 
     private bool TryRaycastWorld(out Vector3 hitWorld, out Cell cell)
     {
-      if (_mainCam == null) _mainCam = Camera.main;
+      if (!_mainCamLookedUp && _mainCam == null)
+      {
+        _mainCamLookedUp = true;
+        _mainCam = Camera.main;
+      }
       if (_mainCam == null)
       {
         hitWorld = default;

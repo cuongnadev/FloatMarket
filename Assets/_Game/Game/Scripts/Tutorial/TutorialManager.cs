@@ -62,6 +62,7 @@ namespace GheGame.Game.Tutorial
     private TutorialTargetResolver _targetResolver;
     private TutorialOverlay _overlay;
     private DemoPlayer _demoPlayer;
+    private bool _referencesResolved;
 
     private TutorialChainDto _activeChain;
     private TutorialStepDto _activeStep;
@@ -541,13 +542,44 @@ namespace GheGame.Game.Tutorial
 
     private void ResolveMissingReferences()
     {
-      if (board == null) board = FindObjectOfType<BoardBuilder3D>();
-      if (pathDrawer == null) pathDrawer = FindObjectOfType<PathDrawerInput>();
-      if (runner == null) runner = FindObjectOfType<GameplayRunner>();
-      if (hud == null) hud = FindObjectOfType<GameplayHUDController>();
-      if (hintController == null) hintController = FindObjectOfType<HintGhostController>();
-      if (cameraController == null) cameraController = FindObjectOfType<PortraitCameraController>();
-      if (hudCanvas == null) hudCanvas = GetComponent<Canvas>();
+      if (_referencesResolved) return;
+      _referencesResolved = true;
+
+      if (board == null)
+      {
+        board = FindObjectOfType<BoardBuilder3D>();
+        GameLog.Warn(board != null ? "[TutorialManager] board not assigned in Inspector; resolved via FindObjectOfType." : "[TutorialManager] Missing BoardBuilder3D reference.");
+      }
+      if (pathDrawer == null)
+      {
+        pathDrawer = FindObjectOfType<PathDrawerInput>();
+        GameLog.Warn(pathDrawer != null ? "[TutorialManager] pathDrawer not assigned in Inspector; resolved via FindObjectOfType." : "[TutorialManager] Missing PathDrawerInput reference.");
+      }
+      if (runner == null)
+      {
+        runner = FindObjectOfType<GameplayRunner>();
+        GameLog.Warn(runner != null ? "[TutorialManager] runner not assigned in Inspector; resolved via FindObjectOfType." : "[TutorialManager] Missing GameplayRunner reference.");
+      }
+      if (hud == null)
+      {
+        hud = FindObjectOfType<GameplayHUDController>();
+        GameLog.Warn(hud != null ? "[TutorialManager] hud not assigned in Inspector; resolved via FindObjectOfType." : "[TutorialManager] Missing GameplayHUDController reference.");
+      }
+      if (hintController == null)
+      {
+        hintController = FindObjectOfType<HintGhostController>();
+        GameLog.Warn(hintController != null ? "[TutorialManager] hintController not assigned in Inspector; resolved via FindObjectOfType." : "[TutorialManager] Missing HintGhostController reference.");
+      }
+      if (cameraController == null)
+      {
+        cameraController = FindObjectOfType<PortraitCameraController>();
+        GameLog.Warn(cameraController != null ? "[TutorialManager] cameraController not assigned in Inspector; resolved via FindObjectOfType." : "[TutorialManager] Missing PortraitCameraController reference.");
+      }
+      if (hudCanvas == null)
+      {
+        hudCanvas = GetComponent<Canvas>();
+        if (hudCanvas == null) GameLog.Warn("[TutorialManager] Missing hudCanvas reference.");
+      }
     }
   }
 }

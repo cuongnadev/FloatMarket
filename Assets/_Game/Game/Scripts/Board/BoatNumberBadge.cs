@@ -20,6 +20,7 @@ namespace GheGame.Game.Board
     private SpriteRenderer _bgRenderer;
     private TextMeshPro _tmp;
     private Camera _mainCam;
+    private bool _mainCamLookedUp;
 
     private void OnEnable()
     {
@@ -153,7 +154,11 @@ namespace GheGame.Game.Board
 
     private void LateUpdate()
     {
-      if (_mainCam == null) _mainCam = Camera.main;
+      if (!_mainCamLookedUp && _mainCam == null)
+      {
+        _mainCamLookedUp = true;
+        _mainCam = Camera.main;
+      }
       if (_mainCam != null)
       {
         transform.rotation = _mainCam.transform.rotation;

@@ -88,7 +88,7 @@ namespace GheGame.Game.UI
     [SerializeField] private RadioWheelUI radioWheel;
 
     [Header("Scene Configuration")]
-    [SerializeField] private string mainMenuSceneName = "MainMenu";
+    [SerializeField] private string mainMenuSceneName = SceneNames.MainMenu;
 
     [Header("Victory Popup")]
     [SerializeField] private GameObject panelVictory;
@@ -157,10 +157,19 @@ namespace GheGame.Game.UI
     private bool _isToastAnimating;
     private Coroutine _winCoinRoutine;
     private Camera _cachedMainCam;
-    private int _lastVictoryScreenW;
-    private int _lastVictoryScreenH;
+    private VictoryPopupController _victoryPopup;
     private static Sprite _resetCameraIconSprite;
     private static Sprite _panCameraIconSprite;
+
+    private VictoryPopupController VictoryPopup => _victoryPopup ??= new VictoryPopupController(
+      this,
+      panelVictory,
+      boxVictory,
+      victoryStars,
+      txtVictoryRibbon,
+      txtVictoryBody,
+      txtVictoryReplayLabel,
+      txtVictoryMenuLabel);
 
     private void Awake()
     {
@@ -276,7 +285,7 @@ namespace GheGame.Game.UI
         if (_anchorRect != null) _anchorBasePos = _anchorRect.anchoredPosition;
       }
 
-      if (panelVictory != null) panelVictory.SetActive(false);
+      VictoryPopup.Hide();
 
       // Bind HUD Toast callback to the SafeArea RadioWheelUI prefab instance
       if (radioWheel == null) radioWheel = GetComponentInChildren<RadioWheelUI>(true);
@@ -339,13 +348,27 @@ namespace GheGame.Game.UI
       LocalizationUtils.OnLanguageChanged -= RefreshLocalizedLabels;
     }
 
+    private void OnDestroy()
+    {
+      if (btnHome != null) btnHome.onClick.RemoveAllListeners();
+      if (btnReset != null) btnReset.onClick.RemoveAllListeners();
+      if (btnUndo != null) btnUndo.onClick.RemoveAllListeners();
+      if (btnRedo != null) btnRedo.onClick.RemoveAllListeners();
+      if (btnHint != null) btnHint.onClick.RemoveAllListeners();
+      if (btnModePlace != null) btnModePlace.onClick.RemoveAllListeners();
+      if (btnModeErase != null) btnModeErase.onClick.RemoveAllListeners();
+      if (btnModeAnchor != null) btnModeAnchor.onClick.RemoveAllListeners();
+      if (btnPlayStop != null) btnPlayStop.onClick.RemoveAllListeners();
+      if (btnFastForward != null) btnFastForward.onClick.RemoveAllListeners();
+      if (btnVictoryReplay != null) btnVictoryReplay.onClick.RemoveAllListeners();
+      if (btnVictoryMenu != null) btnVictoryMenu.onClick.RemoveAllListeners();
+      if (btnResetCamera != null) btnResetCamera.onClick.RemoveAllListeners();
+      if (btnPanCamera != null) btnPanCamera.onClick.RemoveAllListeners();
+    }
+
     private void LateUpdate()
     {
-      if (panelVictory != null && panelVictory.activeSelf &&
-          (Screen.width != _lastVictoryScreenW || Screen.height != _lastVictoryScreenH))
-      {
-        FitVictoryBox();
-      }
+      VictoryPopup.HandleScreenSizeChanged();
     }
 
     private IEnumerator Start()
@@ -380,7 +403,7 @@ namespace GheGame.Game.UI
         RefreshTideTimeline(0, 0f, true);
       }
 
-      if (panelVictory != null) panelVictory.SetActive(false);
+      VictoryPopup.Hide();
       SetPlayButtonPulse(false);
       SetHintButtonHighlight(false);
       AudioManager.SetMusicDucked(false);
@@ -394,10 +417,7 @@ namespace GheGame.Game.UI
       {
         RefreshTide(_lastTideTick, _lastTideHigh.Value);
       }
-      if (panelVictory != null && panelVictory.activeSelf)
-      {
-        ApplyVictoryLocalization();
-      }
+      VictoryPopup.RefreshLocalizationIfOpen();
     }
 
     private void RefreshHintBadge()
@@ -903,96 +923,10 @@ namespace GheGame.Game.UI
 
     private void ShowChapterVictoryPopup()
     {
-      if (panelVictory == null) return;
+      if (!VictoryPopup.IsActive && panelVictory == null) return;
       HideStatus();
       AudioManager.SetMusicDucked(true);
-      panelVictory.SetActive(true);
-      ApplyVictoryLocalization();
-      FitVictoryBox();
-      StartCoroutine(PlayChapterVictoryRoutine());
-    }
-
-    private void FitVictoryBox()
-    {
-      _lastVictoryScreenW = Screen.width;
-      _lastVictoryScreenH = Screen.height;
-      if (boxVictory == null || panelVictory == null) return;
-      if (panelVictory.transform is RectTransform pRt && pRt.rect.width > 1f && pRt.rect.height > 1f)
-      {
-        float baseW = Mathf.Max(200f, boxVictory.sizeDelta.x);
-        float baseH = Mathf.Max(200f, boxVictory.sizeDelta.y);
-        float fit = Mathf.Clamp(Mathf.Min((pRt.rect.width - 60f) / baseW, (pRt.rect.height - 140f) / baseH), 0.60f, 1.05f);
-        boxVictory.localScale = Vector3.one * fit;
-      }
-    }
-
-    private void ApplyVictoryLocalization()
-    {
-      LocalizationUtils.Apply(txtVictoryRibbon, LocKey.VictoryRibbon);
-      LocalizationUtils.ApplyFormat(txtVictoryBody, LocKey.VictoryBody, GameSession.TotalLevels);
-      LocalizationUtils.Apply(txtVictoryReplayLabel, LocKey.VictoryReplay);
-      LocalizationUtils.Apply(txtVictoryMenuLabel, LocKey.VictoryMenu);
-    }
-
-    private IEnumerator PlayChapterVictoryRoutine()
-    {
-      if (victoryStars != null)
-      {
-        for (int i = 0; i < victoryStars.Length; i++)
-        {
-          if (victoryStars[i] != null) victoryStars[i].transform.localScale = Vector3.zero;
-        }
-      }
-
-      if (boxVictory != null)
-      {
-        float dur = 0.28f;
-        float t = 0f;
-        while (t < dur)
-        {
-          t += Time.unscaledDeltaTime;
-          float k = Mathf.Clamp01(t / dur);
-          float back = 1f + 2.4f * Mathf.Pow(k - 1f, 3f) + 1.4f * Mathf.Pow(k - 1f, 2f);
-          boxVictory.localScale = Vector3.one * Mathf.LerpUnclamped(0.70f, 1f, back);
-          yield return null;
-        }
-        boxVictory.localScale = Vector3.one;
-      }
-
-      if (victoryStars != null)
-      {
-        for (int i = 0; i < victoryStars.Length; i++)
-        {
-          if (victoryStars[i] != null)
-          {
-            AudioManager.PlayDockSuccess();
-            HapticFeedback.LightTap();
-            StartCoroutine(PopStarRoutine(victoryStars[i].transform));
-            float waitStar = 0.15f;
-            while (waitStar > 0f)
-            {
-              waitStar -= Time.unscaledDeltaTime;
-              yield return null;
-            }
-          }
-        }
-      }
-    }
-
-    private static IEnumerator PopStarRoutine(Transform star)
-    {
-      float dur = 0.26f;
-      float t = 0f;
-      while (t < dur)
-      {
-        if (star == null) yield break;
-        t += Time.unscaledDeltaTime;
-        float k = Mathf.Clamp01(t / dur);
-        float back = 1f + 2.8f * Mathf.Pow(k - 1f, 3f) + 1.8f * Mathf.Pow(k - 1f, 2f);
-        star.localScale = Vector3.one * Mathf.Max(0f, back);
-        yield return null;
-      }
-      if (star != null) star.localScale = Vector3.one;
+      VictoryPopup.Show();
     }
 
     private void OnVictoryReplayClicked()

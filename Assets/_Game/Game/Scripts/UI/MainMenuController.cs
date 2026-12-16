@@ -58,8 +58,8 @@ namespace GheGame.Game.UI
     [SerializeField] private TMP_Text txtCloseSettingsLabel;
 
     [Header("Configuration")]
-    [SerializeField] private string gameplaySceneName = "Gameplay";
-    [SerializeField] private string shopSceneName = "Shop";
+    [SerializeField] private string gameplaySceneName = SceneNames.Gameplay;
+    [SerializeField] private string shopSceneName = SceneNames.Shop;
 
     [Header("Shop & Daily Rewards Entry (v0.2.0)")]
     [SerializeField] private Button btnCoinPill;

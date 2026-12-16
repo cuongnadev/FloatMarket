@@ -53,6 +53,16 @@ namespace GheGame.Game.Gameplay
     private Coroutine _playRoutine;
     private bool _usedHintInCurrentLevel;
 
+    private void OnDisable()
+    {
+      StopAllCoroutines();
+      _playRoutine = null;
+      IsRunning = false;
+      IsFastForward = false;
+      IsDeparting = false;
+      AudioManager.StopTideSfx();
+    }
+
     private void Update()
     {
       if (CloudTransition.IsTransitioning || RadioWheelUI.IsModalOpen) return;

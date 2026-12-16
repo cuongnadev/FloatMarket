@@ -148,7 +148,7 @@ namespace GheGame.Tests.Economy
       Assert.That(eco.Coins, Is.EqualTo(50));
       Assert.That(eco.IsOwned("river_sunset"), Is.True);
       Assert.That(eco.EquippedRiverTheme, Is.EqualTo("river_sunset"));
-      Assert.That(shop.GetEquippedRiverTheme().highDeepHex, Is.EqualTo("#423266"));
+      Assert.That(shop.GetEquippedRiverTheme().highDeepHex, Is.EqualTo("#59206B"));
     }
 
     [Test]

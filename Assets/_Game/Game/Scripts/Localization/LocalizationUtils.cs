@@ -216,7 +216,7 @@ namespace GheGame.Game.Localization
       ["shop.item.river_sunset.name"] = "Hoàng Hôn Sông Hậu",
       ["shop.item.river_sunset.desc"] = "Mặt sông tím ấm ánh nắng chiều vàng hồng rực rỡ.",
       ["shop.item.river_alluvial.name"] = "Mùa Nước Nổi Phù Sa",
-      ["shop.item.river_alluvial.desc"] = "Sắc nâu phù sa đậm đà đặc trưng mùa nước nổi Đồng bằng.",
+      ["shop.item.river_alluvial.desc"] = "Nước phù sa nâu mật đậm đà bên bờ cỏ xanh ngát mùa nước nổi.",
       ["shop.item.river_lantern_night.name"] = "Đêm Hoa Đăng",
       ["shop.item.river_lantern_night.desc"] = "Dòng sông đêm lam thẫm phản chiếu ánh đèn hoa đăng ấm áp.",
 
@@ -225,9 +225,9 @@ namespace GheGame.Game.Localization
       ["shop.item.boat_pastel.name"] = "Ghe Pastel Mùa Xuân",
       ["shop.item.boat_pastel.desc"] = "Bảng màu san hô, vàng kem và bạc hà dịu mắt ngày xuân.",
       ["shop.item.boat_lacquer.name"] = "Ghe Sơn Mài Hoàng Gia",
-      ["shop.item.boat_lacquer.desc"] = "Lớp sơn son thếp vàng sang trọng, tương phản rõ từng ghe.",
+      ["shop.item.boat_lacquer.desc"] = "Thân đen sơn mài thếp vàng 24K cùng sắc Đỏ - Vàng - Lam vương giả.",
       ["shop.item.boat_lantern.name"] = "Ghe Lồng Đèn Chợ Đêm",
-      ["shop.item.boat_lantern.desc"] = "Gam màu chợ đêm rực rỡ, nổi bật trên làn nước tối.",
+      ["shop.item.boat_lantern.desc"] = "Thân tím hoa đăng cùng sắc cam lửa, chanh neon và xanh điện nổi bật ban đêm.",
 
       ["shop.item.prop_fruit_default.name"] = "Cây Bẹo Trái Cây",
       ["shop.item.prop_fruit_default.desc"] = "Cây bẹo treo dưa hấu và khóm truyền thống trên mỗi ghe.",
@@ -486,7 +486,7 @@ namespace GheGame.Game.Localization
       ["shop.item.river_sunset.name"] = "Hau River Sunset",
       ["shop.item.river_sunset.desc"] = "Warm violet twilight river bathed in golden rose sunset light.",
       ["shop.item.river_alluvial.name"] = "Alluvial Flood Season",
-      ["shop.item.river_alluvial.desc"] = "Rich earthen alluvial brown ebbing into emerald Mekong high tide.",
+      ["shop.item.river_alluvial.desc"] = "Warm golden-brown Mekong silt river framed by lush emerald delta banks.",
       ["shop.item.river_lantern_night.name"] = "Lantern Night",
       ["shop.item.river_lantern_night.desc"] = "Deep indigo night river reflecting warm floating lantern glints.",
 
@@ -495,9 +495,9 @@ namespace GheGame.Game.Localization
       ["shop.item.boat_pastel.name"] = "Spring Pastel",
       ["shop.item.boat_pastel.desc"] = "Soft festive coral, buttercream, and mint painted boat hulls.",
       ["shop.item.boat_lacquer.name"] = "Royal Lacquer",
-      ["shop.item.boat_lacquer.desc"] = "Deep vermilion, imperial gold, and cobalt traditional lacquer finish.",
+      ["shop.item.boat_lacquer.desc"] = "Obsidian black lacquer inlaid with 24K gold trim, ruby, and sapphire hulls.",
       ["shop.item.boat_lantern.name"] = "Night Market Glow",
-      ["shop.item.boat_lantern.desc"] = "Vibrant fiery orange and bright lime hues built to pop at night.",
+      ["shop.item.boat_lantern.desc"] = "Deep twilight violet hulls glowing with neon orange, electric lime, and cyan.",
 
       ["shop.item.prop_fruit_default.name"] = "Classic Fruit Poles",
       ["shop.item.prop_fruit_default.desc"] = "Traditional bamboo display poles hoisting watermelons and pineapples.",

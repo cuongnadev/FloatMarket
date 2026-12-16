@@ -13,6 +13,45 @@ namespace GheGame.Game.Board
   public static class CosmeticThemeApplier
   {
     private const string PropInstanceName = "CosmeticProp";
+    private const string OriginalMotherKey = "__original_mother__";
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticCache()
+    {
+      CachedBoatMaterials.Clear();
+      CachedMotherMaterials.Clear();
+    }
+
+    /// <summary>Destroys runtime-cloned boat and mother materials and clears static lookup caches.</summary>
+    public static void ClearMaterialCache()
+    {
+      foreach (var kv in CachedBoatMaterials)
+      {
+        if (kv.Value != null) UnityEngine.Object.Destroy(kv.Value);
+      }
+      CachedBoatMaterials.Clear();
+
+      foreach (var kv in CachedMotherMaterials)
+      {
+        if (!string.Equals(kv.Key, OriginalMotherKey, StringComparison.Ordinal) && kv.Value != null)
+        {
+          UnityEngine.Object.Destroy(kv.Value);
+        }
+      }
+      CachedMotherMaterials.Clear();
+    }
+
+    private static readonly int PropHighDeepColor = Shader.PropertyToID("_HighDeepColor");
+    private static readonly int PropHighShallowColor = Shader.PropertyToID("_HighShallowColor");
+    private static readonly int PropLowDeepColor = Shader.PropertyToID("_LowDeepColor");
+    private static readonly int PropLowShallowColor = Shader.PropertyToID("_LowShallowColor");
+    private static readonly int PropSandBedColor = Shader.PropertyToID("_SandBedColor");
+    private static readonly int PropRippleColor = Shader.PropertyToID("_RippleColor");
+    private static readonly int PropSparkleColor = Shader.PropertyToID("_SparkleColor");
+    private static readonly int PropShadowTint = Shader.PropertyToID("_ShadowTint");
+    private static readonly int PropBaseColor = Shader.PropertyToID("_BaseColor");
+    private static readonly int PropMainTex = Shader.PropertyToID("_MainTex");
+    private static readonly int PropUseTexture = Shader.PropertyToID("_UseTexture");
 
     private static readonly Dictionary<string, Material> CachedBoatMaterials =
       new Dictionary<string, Material>(24, StringComparer.Ordinal);
@@ -39,26 +78,26 @@ namespace GheGame.Game.Board
 
       if (matWater != null)
       {
-        SetColorIfHas(matWater, "_HighDeepColor", ParseColor(spec.highDeepHex, new Color(0.105f, 0.355f, 0.405f, 1f)));
-        SetColorIfHas(matWater, "_HighShallowColor", ParseColor(spec.highShallowHex, new Color(0.148f, 0.448f, 0.498f, 1f)));
-        SetColorIfHas(matWater, "_LowDeepColor", ParseColor(spec.lowDeepHex, new Color(0.215f, 0.520f, 0.490f, 1f)));
-        SetColorIfHas(matWater, "_LowShallowColor", ParseColor(spec.lowShallowHex, new Color(0.315f, 0.640f, 0.575f, 1f)));
-        SetColorIfHas(matWater, "_SandBedColor", ParseColor(spec.sandBedHex, new Color(0.785f, 0.695f, 0.485f, 1f)));
-        SetColorIfHas(matWater, "_RippleColor", ParseColor(spec.rippleHex, new Color(0.780f, 0.955f, 0.960f, 1f)));
-        SetColorIfHas(matWater, "_SparkleColor", ParseColor(spec.sparkleHex, new Color(0.980f, 0.990f, 0.920f, 1f)));
-        SetColorIfHas(matWater, "_ShadowTint", ParseColor(spec.shadowTintHex, new Color(0.600f, 0.720f, 0.760f, 1f)));
+        SetColorIfHas(matWater, PropHighDeepColor, ParseColor(spec.highDeepHex, new Color(0.105f, 0.355f, 0.405f, 1f)));
+        SetColorIfHas(matWater, PropHighShallowColor, ParseColor(spec.highShallowHex, new Color(0.148f, 0.448f, 0.498f, 1f)));
+        SetColorIfHas(matWater, PropLowDeepColor, ParseColor(spec.lowDeepHex, new Color(0.215f, 0.520f, 0.490f, 1f)));
+        SetColorIfHas(matWater, PropLowShallowColor, ParseColor(spec.lowShallowHex, new Color(0.315f, 0.640f, 0.575f, 1f)));
+        SetColorIfHas(matWater, PropSandBedColor, ParseColor(spec.sandBedHex, new Color(0.785f, 0.695f, 0.485f, 1f)));
+        SetColorIfHas(matWater, PropRippleColor, ParseColor(spec.rippleHex, new Color(0.780f, 0.955f, 0.960f, 1f)));
+        SetColorIfHas(matWater, PropSparkleColor, ParseColor(spec.sparkleHex, new Color(0.980f, 0.990f, 0.920f, 1f)));
+        SetColorIfHas(matWater, PropShadowTint, ParseColor(spec.shadowTintHex, new Color(0.600f, 0.720f, 0.760f, 1f)));
       }
 
       if (matShoal != null)
       {
-        SetColorIfHas(matShoal, "_BaseColor", ParseColor(spec.shoalBaseHex, new Color(0.898f, 0.765f, 0.557f, 1f)));
-        SetColorIfHas(matShoal, "_ShadowTint", ParseColor(spec.shoalShadowHex, new Color(0.769f, 0.627f, 0.424f, 1f)));
+        SetColorIfHas(matShoal, PropBaseColor, ParseColor(spec.shoalBaseHex, new Color(0.898f, 0.765f, 0.557f, 1f)));
+        SetColorIfHas(matShoal, PropShadowTint, ParseColor(spec.shoalShadowHex, new Color(0.769f, 0.627f, 0.424f, 1f)));
       }
 
       if (matBankSand != null)
       {
-        SetColorIfHas(matBankSand, "_BaseColor", ParseColor(spec.bankSandBaseHex, new Color(0.898f, 0.765f, 0.557f, 1f)));
-        SetColorIfHas(matBankSand, "_ShadowTint", ParseColor(spec.bankSandShadowHex, new Color(0.784f, 0.643f, 0.431f, 1f)));
+        SetColorIfHas(matBankSand, PropBaseColor, ParseColor(spec.bankSandBaseHex, new Color(0.898f, 0.765f, 0.557f, 1f)));
+        SetColorIfHas(matBankSand, PropShadowTint, ParseColor(spec.bankSandShadowHex, new Color(0.784f, 0.643f, 0.431f, 1f)));
       }
 
       if (dirLight != null)
@@ -117,18 +156,18 @@ namespace GheGame.Game.Board
         ? new Material(fallbackMat)
         : new Material(Shader.Find("FloatMarket/ToonOutline") ?? Shader.Find("Universal Render Pipeline/Lit"));
       clone.name = $"Mat_BoatSkin_{cacheKey}";
-      SetColorIfHas(clone, "_ShadowTint", ParseColor(shadowHex, new Color(0.68f, 0.58f, 0.54f, 1f)));
+      SetColorIfHas(clone, PropShadowTint, ParseColor(shadowHex, new Color(0.68f, 0.58f, 0.54f, 1f)));
 
       if (skinTex != null)
       {
-        if (clone.HasProperty("_MainTex")) clone.SetTexture("_MainTex", skinTex);
-        if (clone.HasProperty("_UseTexture")) clone.SetFloat("_UseTexture", 1f);
-        SetColorIfHas(clone, "_BaseColor", Color.white);
+        if (clone.HasProperty(PropMainTex)) clone.SetTexture(PropMainTex, skinTex);
+        if (clone.HasProperty(PropUseTexture)) clone.SetFloat(PropUseTexture, 1f);
+        SetColorIfHas(clone, PropBaseColor, Color.white);
       }
       else
       {
-        if (clone.HasProperty("_UseTexture")) clone.SetFloat("_UseTexture", 0f);
-        SetColorIfHas(clone, "_BaseColor", ParseColor(baseHex, Color.white));
+        if (clone.HasProperty(PropUseTexture)) clone.SetFloat(PropUseTexture, 0f);
+        SetColorIfHas(clone, PropBaseColor, ParseColor(baseHex, Color.white));
       }
 
       CachedBoatMaterials[cacheKey] = clone;
@@ -147,7 +186,6 @@ namespace GheGame.Game.Board
       Material currentMat = mr.sharedMaterial;
       if (currentMat == null) return;
 
-      const string OriginalMotherKey = "__original_mother__";
       if (!CachedMotherMaterials.TryGetValue(OriginalMotherKey, out Material defaultMat) || defaultMat == null)
       {
         defaultMat = currentMat;
@@ -169,16 +207,16 @@ namespace GheGame.Game.Board
       if (!CachedMotherMaterials.TryGetValue(effectiveId, out Material tintedMat) || tintedMat == null)
       {
         tintedMat = new Material(defaultMat) { name = $"Mat_Mother_{effectiveId}" };
-        SetColorIfHas(tintedMat, "_ShadowTint", ParseColor(spec != null ? spec.motherShadowHex : "#997A6E", new Color(0.68f, 0.58f, 0.54f, 1f)));
+        SetColorIfHas(tintedMat, PropShadowTint, ParseColor(spec != null ? spec.motherShadowHex : "#997A6E", new Color(0.68f, 0.58f, 0.54f, 1f)));
         if (skinTex != null)
         {
-          if (tintedMat.HasProperty("_MainTex")) tintedMat.SetTexture("_MainTex", skinTex);
-          if (tintedMat.HasProperty("_UseTexture")) tintedMat.SetFloat("_UseTexture", 1f);
-          SetColorIfHas(tintedMat, "_BaseColor", Color.white);
+          if (tintedMat.HasProperty(PropMainTex)) tintedMat.SetTexture(PropMainTex, skinTex);
+          if (tintedMat.HasProperty(PropUseTexture)) tintedMat.SetFloat(PropUseTexture, 1f);
+          SetColorIfHas(tintedMat, PropBaseColor, Color.white);
         }
         else
         {
-          SetColorIfHas(tintedMat, "_BaseColor", ParseColor(spec != null ? spec.motherBaseHex : "#FFFFFF", Color.white));
+          SetColorIfHas(tintedMat, PropBaseColor, ParseColor(spec != null ? spec.motherBaseHex : "#FFFFFF", Color.white));
         }
         CachedMotherMaterials[effectiveId] = tintedMat;
       }
@@ -310,11 +348,11 @@ namespace GheGame.Game.Board
       return fallback;
     }
 
-    private static void SetColorIfHas(Material mat, string prop, Color col)
+    private static void SetColorIfHas(Material mat, int propId, Color col)
     {
-      if (mat != null && mat.HasProperty(prop))
+      if (mat != null && mat.HasProperty(propId))
       {
-        mat.SetColor(prop, col);
+        mat.SetColor(propId, col);
       }
     }
   }

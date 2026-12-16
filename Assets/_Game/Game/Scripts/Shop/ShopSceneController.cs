@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using GheGame.Game.Audio;
+using GheGame.Game.Board;
 using GheGame.Game.Economy;
 using GheGame.Game.Gameplay;
 using GheGame.Game.Localization;
@@ -47,7 +48,7 @@ namespace GheGame.Game.Shop
     [Header("Scene & Stage References")]
     [SerializeField] private ShopPreviewStage3D previewStage;
     [SerializeField] private RadioWheelUI radioWheel;
-    [SerializeField] private string mainMenuSceneName = "MainMenu";
+    [SerializeField] private string mainMenuSceneName = SceneNames.MainMenu;
 
     [Header("Scene-Authored Top & Stage Controls")]
     [SerializeField] private Button btnBack;
@@ -157,11 +158,23 @@ namespace GheGame.Game.Shop
 
     private void OnDestroy()
     {
+      if (btnBack != null) btnBack.onClick.RemoveAllListeners();
+      if (btnToggleTide != null) btnToggleTide.onClick.RemoveAllListeners();
+      if (tabButtons != null)
+      {
+        for (int i = 0; i < tabButtons.Length; i++)
+        {
+          if (tabButtons[i] != null) tabButtons[i].onClick.RemoveAllListeners();
+        }
+      }
+
       // Ensure any unowned Try-Before-You-Buy Wake VFX preview never leaks into Gameplay
       if (_shop != null)
       {
         GameplayVFX.ApplyWakeVfxSpec(_shop.GetEquippedWakeVfx());
       }
+      CosmeticThemeApplier.ClearMaterialCache();
+      ShopPropMeshFactory.ClearMaterialCache();
     }
 
     private void Start()
@@ -392,7 +405,7 @@ namespace GheGame.Game.Shop
     {
       if (CloudTransition.IsTransitioning) return;
       AudioManager.PlayButtonClick();
-      CloudTransition.TransitionToScene(mainMenuSceneName);
+      CloudTransition.TransitionToScene(mainMenuSceneName, unloadUnusedAssets: true);
     }
 
     private void ResetPreviewToEquipped()

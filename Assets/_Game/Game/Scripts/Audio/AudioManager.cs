@@ -14,13 +14,34 @@ namespace GheGame.Game.Audio
   {
     private const string PrefKeyBgmVol = "FloatMarket_BgmVolume";
     private const string PrefKeySfxVol = "FloatMarket_SfxVolume";
-    private const float BaseBgmGain = 0.36f;
-    private const float BaseSfxGain = 0.90f;
+    private const float DefaultBaseBgmGain = 0.36f;
+    private const float DefaultBaseSfxGain = 0.90f;
+
+    private float ActiveBgmGain => _library != null && _library.baseBgmGain > 0f ? _library.baseBgmGain : DefaultBaseBgmGain;
+    private float ActiveSfxGain => _library != null && _library.baseSfxGain > 0f ? _library.baseSfxGain : DefaultBaseSfxGain;
 
     private static AudioManager _instance;
+    private static bool _volumesLoaded;
+    private static float _cachedBgmVolume = 0.8f;
+    private static float _cachedSfxVolume = 1.0f;
 
-    public static float BgmVolume => Mathf.Clamp01(PlayerPrefs.GetFloat(PrefKeyBgmVol, 0.8f));
-    public static float SfxVolume => Mathf.Clamp01(PlayerPrefs.GetFloat(PrefKeySfxVol, 1.0f));
+    public static float BgmVolume
+    {
+      get
+      {
+        EnsureVolumesLoaded();
+        return _cachedBgmVolume;
+      }
+    }
+
+    public static float SfxVolume
+    {
+      get
+      {
+        EnsureVolumesLoaded();
+        return _cachedSfxVolume;
+      }
+    }
     public static bool IsMuted => BgmVolume <= 0.001f && SfxVolume <= 0.001f;
     public static bool IsMusicPaused => _instance != null && _instance._isPaused;
     public static bool IsMusicPlaying =>
@@ -72,9 +93,29 @@ namespace GheGame.Game.Audio
     private float _pickerSavedTime;
     private Coroutine _pickerResumeVerifyRoutine;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      _volumesLoaded = false;
+      _cachedBgmVolume = 0.8f;
+      _cachedSfxVolume = 1.0f;
+      _instance = null;
+      OnBgmVolumeChanged = null;
+      OnPlaybackStateChanged = null;
+    }
+
+    private static void EnsureVolumesLoaded()
+    {
+      if (_volumesLoaded) return;
+      _cachedBgmVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefKeyBgmVol, 0.8f));
+      _cachedSfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefKeySfxVol, 1.0f));
+      _volumesLoaded = true;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoBootstrap()
     {
+      EnsureVolumesLoaded();
       _ = Instance;
     }
 
@@ -357,7 +398,7 @@ namespace GheGame.Game.Audio
 
       OnPlaybackStateChanged?.Invoke();
 
-      float targetVol = BgmVolume * BaseBgmGain * _duckFactor;
+      float targetVol = BgmVolume * ActiveBgmGain * _duckFactor;
       float startOutVol = outgoing != null ? outgoing.volume : 0f;
       float elapsed = 0f;
 
@@ -367,7 +408,7 @@ namespace GheGame.Game.Audio
         float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
         _activeFadeFactor = t;
 
-        targetVol = BgmVolume * BaseBgmGain * _duckFactor;
+        targetVol = BgmVolume * ActiveBgmGain * _duckFactor;
         if (outgoing != null) outgoing.volume = Mathf.Lerp(startOutVol, 0f, t);
         if (incoming != null && nextClip != null) incoming.volume = targetVol * t;
         yield return null;
@@ -391,6 +432,8 @@ namespace GheGame.Game.Audio
     public static void SetBgmVolume(float value)
     {
       float v = Mathf.Clamp01(value);
+      _cachedBgmVolume = v;
+      _volumesLoaded = true;
       PlayerPrefs.SetFloat(PrefKeyBgmVol, v);
       PlayerPrefs.Save();
       Instance.ApplyVolumes();
@@ -401,6 +444,8 @@ namespace GheGame.Game.Audio
     public static void SetSfxVolume(float value)
     {
       float v = Mathf.Clamp01(value);
+      _cachedSfxVolume = v;
+      _volumesLoaded = true;
       PlayerPrefs.SetFloat(PrefKeySfxVol, v);
       PlayerPrefs.Save();
       Instance.ApplyVolumes();
@@ -411,19 +456,19 @@ namespace GheGame.Game.Audio
       AudioListener.volume = 1f;
       if (_activeBgm != null)
       {
-        _activeBgm.volume = BgmVolume * BaseBgmGain * _duckFactor * _activeFadeFactor;
+        _activeBgm.volume = BgmVolume * ActiveBgmGain * _duckFactor * _activeFadeFactor;
       }
       if (_sfxSource != null)
       {
-        _sfxSource.volume = SfxVolume * BaseSfxGain;
+        _sfxSource.volume = SfxVolume * ActiveSfxGain;
       }
       if (_tideSfxSource != null)
       {
-        _tideSfxSource.volume = SfxVolume * BaseSfxGain * _tideCurrentGain;
+        _tideSfxSource.volume = SfxVolume * ActiveSfxGain * _tideCurrentGain;
       }
       if (_coinSfxSource != null)
       {
-        _coinSfxSource.volume = SfxVolume * BaseSfxGain * _coinCurrentGain;
+        _coinSfxSource.volume = SfxVolume * ActiveSfxGain * _coinCurrentGain;
       }
     }
 
@@ -464,13 +509,13 @@ namespace GheGame.Game.Audio
         mgr._coinSfxSource.Stop();
         mgr._coinSfxSource.clip = mgr._sfxCoin;
         mgr._coinSfxSource.pitch = 1f;
-        mgr._coinSfxSource.volume = SfxVolume * BaseSfxGain * mgr._coinCurrentGain;
+        mgr._coinSfxSource.volume = SfxVolume * mgr.ActiveSfxGain * mgr._coinCurrentGain;
         mgr._coinSfxSource.Play();
       }
       else
       {
         mgr._coinCurrentGain = 1f;
-        mgr._coinSfxSource.volume = SfxVolume * BaseSfxGain;
+        mgr._coinSfxSource.volume = SfxVolume * mgr.ActiveSfxGain;
         mgr._coinSfxSource.pitch = 1f;
         mgr._coinSfxSource.PlayOneShot(mgr._sfxCoin, Mathf.Clamp01(0.84f * volumeScale));
       }
@@ -491,7 +536,7 @@ namespace GheGame.Game.Audio
       mgr._lastCoinTickTime = now;
 
       mgr._coinCurrentGain = 1f;
-      mgr._coinSfxSource.volume = SfxVolume * BaseSfxGain;
+      mgr._coinSfxSource.volume = SfxVolume * mgr.ActiveSfxGain;
       float t = totalSteps > 1 ? Mathf.Clamp01((float)stepIndex / totalSteps) : 1f;
       mgr._coinSfxSource.pitch = Mathf.Lerp(0.96f, 1.20f, t);
       mgr._coinSfxSource.PlayOneShot(mgr._sfxCoin, Mathf.Clamp01(0.64f * volumeScale));
@@ -562,7 +607,7 @@ namespace GheGame.Game.Audio
         mgr._tideSfxSource.pitch = isHigh ? 1.03f : 0.96f;
       }
 
-      mgr._tideSfxSource.volume = SfxVolume * BaseSfxGain * mgr._tideCurrentGain;
+      mgr._tideSfxSource.volume = SfxVolume * mgr.ActiveSfxGain * mgr._tideCurrentGain;
       mgr._tideSfxSource.clip = clip;
       mgr._tideSfxSource.Play();
     }
