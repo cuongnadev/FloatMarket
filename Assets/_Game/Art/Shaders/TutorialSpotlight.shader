@@ -25,6 +25,7 @@ Shader "FloatMarket/TutorialSpotlight"
     {
         Tags
         {
+            "RenderPipeline" = "UniversalPipeline"
             "Queue" = "Transparent"
             "IgnoreProjector" = "True"
             "RenderType" = "Transparent"
@@ -51,53 +52,55 @@ Shader "FloatMarket/TutorialSpotlight"
         Pass
         {
             Name "TutorialSpotlight"
-            CGPROGRAM
+            HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
             #pragma target 2.0
 
-            #include "UnityCG.cginc"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             struct appdata_t
             {
-                float4 vertex   : POSITION;
-                float4 color    : COLOR;
-                float2 texcoord : TEXCOORD0;
+                float4 positionOS : POSITION;
+                half4 color       : COLOR;
+                float2 texcoord   : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct v2f
             {
-                float4 vertex   : SV_POSITION;
-                fixed4 color    : COLOR;
-                float2 uv       : TEXCOORD0;
+                float4 positionCS : SV_POSITION;
+                half4 color       : COLOR;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
-            fixed4 _Color;
-            float4 _HoleRect;
-            float _HoleRadius;
-            float _Feather;
-            float _Aspect;
-            fixed4 _RingColor;
-            float _RingWidth;
-            float _Pulse;
-            float _HasHole;
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+                float4 _HoleRect;
+                float _HoleRadius;
+                float _Feather;
+                float _Aspect;
+                half4 _RingColor;
+                float _RingWidth;
+                float _Pulse;
+                float _HasHole;
+            CBUFFER_END
 
             v2f vert(appdata_t v)
             {
                 v2f o;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-                o.vertex = UnityObjectToClipPos(v.vertex);
+                o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
                 o.uv = v.texcoord;
                 o.color = v.color;
                 return o;
             }
 
-            fixed4 frag(v2f i) : SV_Target
+            half4 frag(v2f i) : SV_Target
             {
-                fixed4 dimCol = _Color * i.color;
+                half4 dimCol = _Color * i.color;
 
                 if (_HasHole < 0.5)
                 {
@@ -123,12 +126,12 @@ Shader "FloatMarket/TutorialSpotlight"
                                 * (0.72 + 0.28 * _Pulse);
 
                 dimCol.a *= dimMask;
-                fixed3 finalRgb = lerp(dimCol.rgb, _RingColor.rgb, saturate(ringAlpha));
+                half3 finalRgb = lerp(dimCol.rgb, _RingColor.rgb, saturate(ringAlpha));
                 float finalAlpha = saturate(max(dimCol.a, ringAlpha));
 
-                return fixed4(finalRgb, finalAlpha);
+                return half4(finalRgb, finalAlpha);
             }
-            ENDCG
+            ENDHLSL
         }
     }
 }
