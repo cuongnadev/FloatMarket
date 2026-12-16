@@ -83,6 +83,8 @@ namespace GheGame.Game.Gameplay
     private GameObject _headObj;
     private SpriteRenderer _headSr;
     private Camera _mainCam;
+    private bool _cameraControllerLookedUp;
+    private bool _mainCamLookedUp;
 
     public int MaxTotalBudget { get { SyncBoardIfNeeded(); return _engine.MaxTotalBudget; } }
     public int TotalUsed { get { SyncBoardIfNeeded(); return _engine.TotalUsed; } }
@@ -95,8 +97,9 @@ namespace GheGame.Game.Gameplay
 
     private void Awake()
     {
-      if (cameraController == null && board != null)
+      if (!_cameraControllerLookedUp && cameraController == null && board != null)
       {
+        _cameraControllerLookedUp = true;
         cameraController = board.GetComponent<PortraitCameraController>();
       }
       CreateCursorHighlight();
@@ -159,8 +162,9 @@ namespace GheGame.Game.Gameplay
         return;
       }
 
-      if (cameraController == null && board != null)
+      if (!_cameraControllerLookedUp && cameraController == null && board != null)
       {
+        _cameraControllerLookedUp = true;
         cameraController = board.GetComponent<PortraitCameraController>();
       }
 
@@ -1044,7 +1048,11 @@ namespace GheGame.Game.Gameplay
 
     private bool TryRaycastWorld(out Vector3 hitWorld, out Cell cell)
     {
-      if (_mainCam == null) _mainCam = Camera.main;
+      if (!_mainCamLookedUp && _mainCam == null)
+      {
+        _mainCamLookedUp = true;
+        _mainCam = Camera.main;
+      }
       if (_mainCam == null)
       {
         hitWorld = default;
