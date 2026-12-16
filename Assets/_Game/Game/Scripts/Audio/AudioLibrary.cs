@@ -34,5 +34,9 @@ namespace GheGame.Game.Audio
     public AudioClip sfxTideHigh;
     public AudioClip sfxTideLow;
     public AudioClip sfxCoin;
+
+    [Header("Master Mix Gains")]
+    [Range(0f, 1.5f)] public float baseBgmGain = 0.36f;
+    [Range(0f, 1.5f)] public float baseSfxGain = 0.90f;
   }
 }

@@ -72,12 +72,17 @@ namespace GheGame.Game.UI
 
       TextAsset catalogAsset = Resources.Load<TextAsset>("Economy/shop_catalog");
       TextAsset dailyAsset = Resources.Load<TextAsset>("Economy/daily_rewards_config");
+      TextAsset economyAsset = Resources.Load<TextAsset>("Economy/economy_config");
 
       DailyRewardsConfig dailyCfg = dailyAsset != null
         ? (EconomyJson.Deserialize<DailyRewardsConfig>(dailyAsset.text) ?? DailyRewardService.BuildFallbackConfig())
         : DailyRewardService.BuildFallbackConfig();
 
-      _economy = new EconomyService(new PlayerPrefsEconomyStorage(), Math.Max(1, dailyCfg.maxStreakFreezes));
+      LevelRewardConfig rewardCfg = economyAsset != null
+        ? EconomyJson.Deserialize<LevelRewardConfig>(economyAsset.text)
+        : null;
+
+      _economy = new EconomyService(new PlayerPrefsEconomyStorage(), Math.Max(1, dailyCfg.maxStreakFreezes), rewardCfg);
       _shop = catalogAsset != null
         ? new ShopService(_economy, catalogAsset.text)
         : new ShopService(_economy, ShopService.BuildFallbackCatalog());

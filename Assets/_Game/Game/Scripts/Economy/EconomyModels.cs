@@ -193,6 +193,25 @@ namespace GheGame.Game.Economy
   }
 
   [Serializable]
+  public class LevelFirstClearTier
+  {
+    public int maxLevelIndex;
+    public int coins;
+  }
+
+  [Serializable]
+  public class LevelRewardConfig
+  {
+    public int schemaVersion = 1;
+    public int dailyReplayRewardCap = 5;
+    public int replayRewardCoins = 5;
+    public int noHintMasteryBonusCoins = 15;
+    public int noHintMasteryMinLevelIndex = 3;
+    public int fallbackFirstClearCoins = 80;
+    public List<LevelFirstClearTier> firstClearTiers = new List<LevelFirstClearTier>();
+  }
+
+  [Serializable]
   public class PlayerEconomySaveData
   {
     public int schemaVersion = 1;

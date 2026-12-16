@@ -18,6 +18,7 @@ namespace GheGame.Game.Economy
 
     private readonly IEconomyStorage _storage;
     private readonly int _maxStreakFreezes;
+    private readonly LevelRewardConfig _rewardConfig;
     private PlayerEconomySaveData _save;
 
     public event Action<int> OnBalanceChanged;
@@ -33,10 +34,14 @@ namespace GheGame.Game.Economy
     public string EquippedBoatProp => _save.equippedBoatProp;
     public string EquippedWakeVfx => _save.equippedWakeVfx;
 
-    public EconomyService(IEconomyStorage storage, int maxStreakFreezes = DefaultMaxStreakFreezes)
+    public EconomyService(
+      IEconomyStorage storage,
+      int maxStreakFreezes = DefaultMaxStreakFreezes,
+      LevelRewardConfig rewardConfig = null)
     {
       _storage = storage ?? throw new ArgumentNullException(nameof(storage));
       _maxStreakFreezes = Math.Max(1, maxStreakFreezes);
+      _rewardConfig = rewardConfig ?? BuildDefaultRewardConfig();
       Load();
     }
 
@@ -182,7 +187,7 @@ namespace GheGame.Game.Economy
       if (isFirstClear)
       {
         _save.rewardedFirstClearLevels.Add(normalizedId);
-        reward.FirstClearCoins = GetFirstClearCoinsForIndex(levelIndexZeroBased);
+        reward.FirstClearCoins = GetFirstClearCoinsForIndex(levelIndexZeroBased, _rewardConfig);
       }
       else
       {
@@ -193,10 +198,13 @@ namespace GheGame.Game.Economy
           _save.replayRewardCountToday = 0;
         }
 
-        if (_save.replayRewardCountToday < DailyReplayRewardCap)
+        int replayCap = _rewardConfig.dailyReplayRewardCap > 0 ? _rewardConfig.dailyReplayRewardCap : DailyReplayRewardCap;
+        int replayAmount = _rewardConfig.replayRewardCoins >= 0 ? _rewardConfig.replayRewardCoins : ReplayRewardCoins;
+
+        if (_save.replayRewardCountToday < replayCap)
         {
           _save.replayRewardCountToday++;
-          reward.ReplayCoins = ReplayRewardCoins;
+          reward.ReplayCoins = replayAmount;
         }
         else
         {
@@ -204,12 +212,15 @@ namespace GheGame.Game.Economy
         }
       }
 
+      int minMasteryIdx = _rewardConfig.noHintMasteryMinLevelIndex >= 0 ? _rewardConfig.noHintMasteryMinLevelIndex : NoHintMasteryMinLevelIndex;
+      int masteryCoins = _rewardConfig.noHintMasteryBonusCoins >= 0 ? _rewardConfig.noHintMasteryBonusCoins : NoHintMasteryBonusCoins;
+
       if (!usedHintInAttempt &&
-          levelIndexZeroBased >= NoHintMasteryMinLevelIndex &&
+          levelIndexZeroBased >= minMasteryIdx &&
           !ContainsOrdinal(_save.rewardedNoHintLevels, normalizedId))
       {
         _save.rewardedNoHintLevels.Add(normalizedId);
-        reward.NoHintBonusCoins = NoHintMasteryBonusCoins;
+        reward.NoHintBonusCoins = masteryCoins;
       }
 
       if (reward.TotalCoins > 0)
@@ -239,9 +250,45 @@ namespace GheGame.Game.Economy
 
     public static int GetFirstClearCoinsForIndex(int levelIndexZeroBased)
     {
+      return GetFirstClearCoinsForIndex(levelIndexZeroBased, null);
+    }
+
+    public static int GetFirstClearCoinsForIndex(int levelIndexZeroBased, LevelRewardConfig cfg)
+    {
+      if (cfg != null && cfg.firstClearTiers != null && cfg.firstClearTiers.Count > 0)
+      {
+        for (int i = 0; i < cfg.firstClearTiers.Count; i++)
+        {
+          if (levelIndexZeroBased <= cfg.firstClearTiers[i].maxLevelIndex)
+          {
+            return Math.Max(0, cfg.firstClearTiers[i].coins);
+          }
+        }
+        return Math.Max(0, cfg.fallbackFirstClearCoins);
+      }
+
       if (levelIndexZeroBased <= 4) return 40;   // w1-01 .. w1-05
       if (levelIndexZeroBased <= 11) return 60;  // w1-06 .. w1-12
       return 80;                                 // w1-13 .. w1-18
+    }
+
+    public static LevelRewardConfig BuildDefaultRewardConfig()
+    {
+      return new LevelRewardConfig
+      {
+        schemaVersion = 1,
+        dailyReplayRewardCap = DailyReplayRewardCap,
+        replayRewardCoins = ReplayRewardCoins,
+        noHintMasteryBonusCoins = NoHintMasteryBonusCoins,
+        noHintMasteryMinLevelIndex = NoHintMasteryMinLevelIndex,
+        fallbackFirstClearCoins = 80,
+        firstClearTiers = new List<LevelFirstClearTier>
+        {
+          new LevelFirstClearTier { maxLevelIndex = 4, coins = 40 },
+          new LevelFirstClearTier { maxLevelIndex = 11, coins = 60 },
+          new LevelFirstClearTier { maxLevelIndex = 17, coins = 80 }
+        }
+      };
     }
 
     internal void NotifyBalanceChanged() => OnBalanceChanged?.Invoke(_save.coins);

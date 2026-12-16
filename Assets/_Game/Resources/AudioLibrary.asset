@@ -41,3 +41,5 @@ MonoBehaviour:
   sfxTideHigh: {fileID: 8300000, guid: f6abc428b4d72534dad6492f44848d9f, type: 3}
   sfxTideLow: {fileID: 8300000, guid: 4ee9eafd22350fa4fb2439123c64e729, type: 3}
   sfxCoin: {fileID: 8300000, guid: 455cdd16b256dc449be48a8374088132, type: 3}
+  baseBgmGain: 0.36
+  baseSfxGain: 0.9

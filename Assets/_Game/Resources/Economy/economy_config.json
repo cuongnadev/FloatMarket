@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "dailyReplayRewardCap": 5,
+  "replayRewardCoins": 5,
+  "noHintMasteryBonusCoins": 15,
+  "noHintMasteryMinLevelIndex": 3,
+  "fallbackFirstClearCoins": 80,
+  "firstClearTiers": [
+    {
+      "maxLevelIndex": 4,
+      "coins": 40
+    },
+    {
+      "maxLevelIndex": 11,
+      "coins": 60
+    },
+    {
+      "maxLevelIndex": 17,
+      "coins": 80
+    }
+  ]
+}
