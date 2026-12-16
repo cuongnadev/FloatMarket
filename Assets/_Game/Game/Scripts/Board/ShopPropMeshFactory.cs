@@ -41,6 +41,55 @@ namespace GheGame.Game.Board
     private static Material _matDragonCrestRed;
     private static Material _matPearlCream;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticCache()
+    {
+      CachedParts.Clear();
+      _matBambooGreen = null;
+      _matLeafGreen = null;
+      _matLotusPink = null;
+      _matDarkWood = null;
+      _matLanternRed = null;
+      _matImperialGold = null;
+      _matApricotYellow = null;
+      _matDragonCrestRed = null;
+      _matPearlCream = null;
+    }
+
+    /// <summary>Destroys cached procedural prop meshes and materials and clears static references.</summary>
+    public static void ClearMaterialCache()
+    {
+      foreach (var kv in CachedParts)
+      {
+        List<PropPartSpec> list = kv.Value;
+        if (list == null) continue;
+        for (int i = 0; i < list.Count; i++)
+        {
+          if (list[i].Mesh != null) Object.Destroy(list[i].Mesh);
+        }
+      }
+      CachedParts.Clear();
+
+      DestroyMat(ref _matBambooGreen);
+      DestroyMat(ref _matLeafGreen);
+      DestroyMat(ref _matLotusPink);
+      DestroyMat(ref _matDarkWood);
+      DestroyMat(ref _matLanternRed);
+      DestroyMat(ref _matImperialGold);
+      DestroyMat(ref _matApricotYellow);
+      DestroyMat(ref _matDragonCrestRed);
+      DestroyMat(ref _matPearlCream);
+    }
+
+    private static void DestroyMat(ref Material mat)
+    {
+      if (mat != null)
+      {
+        Object.Destroy(mat);
+        mat = null;
+      }
+    }
+
     /// <summary>Spawns the requested 3D prop under parent with zero per-frame allocations.</summary>
     public static GameObject SpawnProp(string propKey, Transform parent, string instanceName = "CosmeticProp")
     {

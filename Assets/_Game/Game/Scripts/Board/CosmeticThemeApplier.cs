@@ -13,6 +13,33 @@ namespace GheGame.Game.Board
   public static class CosmeticThemeApplier
   {
     private const string PropInstanceName = "CosmeticProp";
+    private const string OriginalMotherKey = "__original_mother__";
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticCache()
+    {
+      CachedBoatMaterials.Clear();
+      CachedMotherMaterials.Clear();
+    }
+
+    /// <summary>Destroys runtime-cloned boat and mother materials and clears static lookup caches.</summary>
+    public static void ClearMaterialCache()
+    {
+      foreach (var kv in CachedBoatMaterials)
+      {
+        if (kv.Value != null) UnityEngine.Object.Destroy(kv.Value);
+      }
+      CachedBoatMaterials.Clear();
+
+      foreach (var kv in CachedMotherMaterials)
+      {
+        if (!string.Equals(kv.Key, OriginalMotherKey, StringComparison.Ordinal) && kv.Value != null)
+        {
+          UnityEngine.Object.Destroy(kv.Value);
+        }
+      }
+      CachedMotherMaterials.Clear();
+    }
 
     private static readonly int PropHighDeepColor = Shader.PropertyToID("_HighDeepColor");
     private static readonly int PropHighShallowColor = Shader.PropertyToID("_HighShallowColor");
@@ -159,7 +186,6 @@ namespace GheGame.Game.Board
       Material currentMat = mr.sharedMaterial;
       if (currentMat == null) return;
 
-      const string OriginalMotherKey = "__original_mother__";
       if (!CachedMotherMaterials.TryGetValue(OriginalMotherKey, out Material defaultMat) || defaultMat == null)
       {
         defaultMat = currentMat;

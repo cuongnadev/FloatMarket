@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using GheGame.Game.Audio;
+using GheGame.Game.Board;
 using GheGame.Game.Economy;
 using GheGame.Game.Gameplay;
 using GheGame.Game.Localization;
@@ -162,6 +163,8 @@ namespace GheGame.Game.Shop
       {
         GameplayVFX.ApplyWakeVfxSpec(_shop.GetEquippedWakeVfx());
       }
+      CosmeticThemeApplier.ClearMaterialCache();
+      ShopPropMeshFactory.ClearMaterialCache();
     }
 
     private void Start()
