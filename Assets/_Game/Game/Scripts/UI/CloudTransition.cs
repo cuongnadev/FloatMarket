@@ -64,7 +64,7 @@ namespace GheGame.Game.UI
     private const float MaxCloudHalfExtent = 1860f;
 
     /// <summary>Sweeps clouds over the screen -> loads target scene async -> parts clouds smoothly.</summary>
-    public static void TransitionToScene(string sceneName)
+    public static void TransitionToScene(string sceneName, bool unloadUnusedAssets = false)
     {
       if (IsTransitioning) return;
       if (!Application.CanStreamedLevelBeLoaded(sceneName))
@@ -72,7 +72,7 @@ namespace GheGame.Game.UI
         GameLog.Error($"[CloudTransition] Scene '{sceneName}' is not added to Build Settings!");
         return;
       }
-      Instance.StartCoroutine(Instance.RunSceneTransition(sceneName));
+      Instance.StartCoroutine(Instance.RunSceneTransition(sceneName, unloadUnusedAssets));
     }
 
     /// <summary>Sweeps clouds over the screen -> runs transition callback -> parts clouds smoothly.</summary>
@@ -186,7 +186,7 @@ namespace GheGame.Game.UI
       _frontLayer.anchoredPosition = new Vector2(-driftX, y * FrontParallax);
     }
 
-    private IEnumerator RunSceneTransition(string sceneName)
+    private IEnumerator RunSceneTransition(string sceneName, bool unloadUnusedAssets)
     {
       _isRunning = true;
       _lifeClock = 0f;
@@ -206,6 +206,16 @@ namespace GheGame.Game.UI
       {
         AnimateClouds(Time.unscaledDeltaTime);
         yield return null;
+      }
+
+      if (unloadUnusedAssets)
+      {
+        AsyncOperation unloadOp = Resources.UnloadUnusedAssets();
+        while (unloadOp != null && !unloadOp.isDone)
+        {
+          AnimateClouds(Time.unscaledDeltaTime);
+          yield return null;
+        }
       }
 
       yield return HoldCloudsRoutine(0.24f);

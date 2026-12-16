@@ -392,7 +392,7 @@ namespace GheGame.Game.Shop
     {
       if (CloudTransition.IsTransitioning) return;
       AudioManager.PlayButtonClick();
-      CloudTransition.TransitionToScene(mainMenuSceneName);
+      CloudTransition.TransitionToScene(mainMenuSceneName, unloadUnusedAssets: true);
     }
 
     private void ResetPreviewToEquipped()
