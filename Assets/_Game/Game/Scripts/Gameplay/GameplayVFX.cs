@@ -45,12 +45,15 @@ namespace GheGame.Game.Gameplay
     private readonly Dictionary<Transform, Vector3> _originalScales = new Dictionary<Transform, Vector3>();
     private readonly Dictionary<Transform, Coroutine> _wobbleRoutines = new Dictionary<Transform, Coroutine>();
     private readonly Dictionary<Transform, Quaternion> _originalRots = new Dictionary<Transform, Quaternion>();
-    private readonly List<GameObject> _activeAlertPopups = new List<GameObject>();
+    private readonly List<SpriteRenderer> _activeAlertPopups = new List<SpriteRenderer>(4);
+    private readonly Dictionary<SpriteRenderer, Coroutine> _activeAlertRoutines = new Dictionary<SpriteRenderer, Coroutine>(4);
     private readonly Stack<SpriteRenderer> _ripplePool = new Stack<SpriteRenderer>(16);
     private readonly Stack<SpriteRenderer> _starPool = new Stack<SpriteRenderer>(12);
+    private readonly Stack<SpriteRenderer> _alertPool = new Stack<SpriteRenderer>(4);
 
     private const int MaxRipplePool = 24;
     private const int MaxStarPool = 16;
+    private const int MaxAlertPool = 4;
 
     private Camera _mainCam;
     private Coroutine _camShakeRoutine;
@@ -109,10 +112,10 @@ namespace GheGame.Game.Gameplay
     }
 
     /// <summary>Shrinks and destroys a channel tile smoothly when the player backtracks or erases.</summary>
-    public static void ShrinkAndDestroyTrack(GameObject target)
+    public static void ShrinkAndDestroyTrack(GameObject target, SpriteRenderer cachedRenderer = null)
     {
       if (target == null) return;
-      Instance.StartCoroutine(Instance.ShrinkDestroyRoutine(target));
+      Instance.StartCoroutine(Instance.ShrinkDestroyRoutine(target, cachedRenderer));
     }
 
     /// <summary>Drops a 3D Anchor from above onto the river surface, triggering water ripple and bounce.</summary>
@@ -185,7 +188,9 @@ namespace GheGame.Game.Gameplay
 
       if (alertIcon != null)
       {
-        Instance.StartCoroutine(Instance.FailAlertPopupRoutine(failCellWorldPos, alertIcon));
+        SpriteRenderer alertSr = Instance.RentAlertIcon(failCellWorldPos, alertIcon);
+        Instance._activeAlertPopups.Add(alertSr);
+        Instance._activeAlertRoutines[alertSr] = Instance.StartCoroutine(Instance.FailAlertPopupRoutine(alertSr, failCellWorldPos, alertIcon));
       }
     }
 
@@ -211,44 +216,73 @@ namespace GheGame.Game.Gameplay
       _instance._scaleRoutines.Clear();
       _instance._originalScales.Clear();
 
-      for (int i = 0; i < _instance._activeAlertPopups.Count; i++)
+      for (int i = _instance._activeAlertPopups.Count - 1; i >= 0; i--)
       {
-        if (_instance._activeAlertPopups[i] != null)
-          Destroy(_instance._activeAlertPopups[i]);
+        SpriteRenderer sr = _instance._activeAlertPopups[i];
+        if (sr != null && _instance._activeAlertRoutines.TryGetValue(sr, out Coroutine co) && co != null)
+        {
+          _instance.StopCoroutine(co);
+        }
+        _instance.ReturnAlertIcon(sr);
       }
       _instance._activeAlertPopups.Clear();
+      _instance._activeAlertRoutines.Clear();
     }
 
-    private IEnumerator FailAlertPopupRoutine(Vector3 cellWorldPos, Sprite icon)
+    private SpriteRenderer RentAlertIcon(Vector3 cellWorldPos, Sprite icon)
     {
-      var go = new GameObject("FX_FailAlertIcon");
-      go.transform.SetParent(transform, false);
-      Vector3 basePos = new Vector3(cellWorldPos.x, 0.78f, cellWorldPos.z);
-      go.transform.position = basePos;
+      SpriteRenderer sr = null;
+      while (_alertPool.Count > 0 && sr == null)
+      {
+        sr = _alertPool.Pop();
+      }
+      if (sr == null)
+      {
+        var go = new GameObject("FX_FailAlertIcon");
+        go.transform.SetParent(transform, false);
+        sr = go.AddComponent<SpriteRenderer>();
+        sr.sortingOrder = 35;
+      }
 
-      var sr = go.AddComponent<SpriteRenderer>();
       sr.sprite = icon;
-      sr.sortingOrder = 35;
+      sr.color = Color.white;
+      sr.transform.position = new Vector3(cellWorldPos.x, 0.78f, cellWorldPos.z);
+      sr.transform.localScale = Vector3.zero;
+      sr.gameObject.SetActive(true);
+      return sr;
+    }
+
+    private void ReturnAlertIcon(SpriteRenderer sr)
+    {
+      _activeAlertPopups.Remove(sr);
+      if (sr == null) return;
+      _activeAlertRoutines.Remove(sr);
+      sr.gameObject.SetActive(false);
+      if (_alertPool.Count < MaxAlertPool) _alertPool.Push(sr);
+      else Destroy(sr.gameObject);
+    }
+
+    private IEnumerator FailAlertPopupRoutine(SpriteRenderer sr, Vector3 cellWorldPos, Sprite icon)
+    {
+      Vector3 basePos = new Vector3(cellWorldPos.x, 0.78f, cellWorldPos.z);
 
       // Normalize alert icon display width to ~0.72 world units regardless of source pixel resolution
       float spriteMaxDim = Mathf.Max(0.1f, Mathf.Max(icon.bounds.size.x, icon.bounds.size.y));
       float targetScale = 0.72f / spriteMaxDim;
-
-      _activeAlertPopups.Add(go);
 
       // Phase 1: Elastic bounce pop-in (0.24s)
       float popDuration = 0.24f;
       float elapsed = 0f;
       while (elapsed < popDuration)
       {
-        if (go == null) yield break;
+        if (sr == null || !sr.gameObject.activeSelf) yield break;
         elapsed += Time.deltaTime;
         float t = Mathf.Clamp01(elapsed / popDuration);
         float back = 1f + 2.7f * Mathf.Pow(t - 1f, 3f) + 1.7f * Mathf.Pow(t - 1f, 2f);
-        go.transform.localScale = Vector3.one * (targetScale * Mathf.Max(0f, back));
-        go.transform.position = basePos + Vector3.up * Mathf.Lerp(-0.22f, 0f, t);
+        sr.transform.localScale = Vector3.one * (targetScale * Mathf.Max(0f, back));
+        sr.transform.position = basePos + Vector3.up * Mathf.Lerp(-0.22f, 0f, t);
         Camera cam = GetMainCamera();
-        if (cam != null) go.transform.rotation = cam.transform.rotation;
+        if (cam != null) sr.transform.rotation = cam.transform.rotation;
         yield return null;
       }
 
@@ -257,14 +291,14 @@ namespace GheGame.Game.Gameplay
       elapsed = 0f;
       while (elapsed < holdDuration)
       {
-        if (go == null) yield break;
+        if (sr == null || !sr.gameObject.activeSelf) yield break;
         elapsed += Time.deltaTime;
         float bob = Mathf.Sin(elapsed * 7.5f) * 0.055f;
         float pulse = 1f + Mathf.Sin(elapsed * 10f) * 0.05f;
-        go.transform.position = basePos + Vector3.up * bob;
-        go.transform.localScale = Vector3.one * (targetScale * pulse);
+        sr.transform.position = basePos + Vector3.up * bob;
+        sr.transform.localScale = Vector3.one * (targetScale * pulse);
         Camera cam = GetMainCamera();
-        if (cam != null) go.transform.rotation = cam.transform.rotation;
+        if (cam != null) sr.transform.rotation = cam.transform.rotation;
         yield return null;
       }
 
@@ -273,24 +307,20 @@ namespace GheGame.Game.Gameplay
       elapsed = 0f;
       while (elapsed < fadeDuration)
       {
-        if (go == null) yield break;
+        if (sr == null || !sr.gameObject.activeSelf) yield break;
         elapsed += Time.deltaTime;
         float t = Mathf.Clamp01(elapsed / fadeDuration);
-        go.transform.localScale = Vector3.one * (targetScale * Mathf.Lerp(1f, 0.35f, t));
-        go.transform.position = basePos + Vector3.up * (t * 0.20f);
+        sr.transform.localScale = Vector3.one * (targetScale * Mathf.Lerp(1f, 0.35f, t));
+        sr.transform.position = basePos + Vector3.up * (t * 0.20f);
         Color c = sr.color;
         c.a = 1f - t;
         sr.color = c;
         Camera cam = GetMainCamera();
-        if (cam != null) go.transform.rotation = cam.transform.rotation;
+        if (cam != null) sr.transform.rotation = cam.transform.rotation;
         yield return null;
       }
 
-      if (go != null)
-      {
-        _activeAlertPopups.Remove(go);
-        Destroy(go);
-      }
+      ReturnAlertIcon(sr);
     }
 
     private IEnumerator PopTrackRoutine(Transform target)
@@ -313,12 +343,12 @@ namespace GheGame.Game.Gameplay
       if (target != null) target.localScale = baseScale;
     }
 
-    private IEnumerator ShrinkDestroyRoutine(GameObject target)
+    private IEnumerator ShrinkDestroyRoutine(GameObject target, SpriteRenderer cachedRenderer)
     {
       if (target == null) yield break;
       Transform tr = target.transform;
       Vector3 startScale = tr.localScale;
-      SpriteRenderer sr = target.GetComponentInChildren<SpriteRenderer>();
+      SpriteRenderer sr = cachedRenderer != null ? cachedRenderer : target.GetComponentInChildren<SpriteRenderer>();
       Color startCol = sr != null ? sr.color : Color.white;
 
       float duration = 0.11f;
