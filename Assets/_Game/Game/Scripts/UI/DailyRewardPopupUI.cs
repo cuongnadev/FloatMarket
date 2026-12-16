@@ -97,6 +97,7 @@ namespace GheGame.Game.UI
     [SerializeField] private Sprite sprIconCheck;
 
     private readonly DailySlotSnapshot[] _slotBuffer = new DailySlotSnapshot[7];
+    private readonly char[] _countdownBuf = new char[64];
     private DailyRewardService _daily;
     private ShopService _shop;
     private Action _onStateMutated;
@@ -509,7 +510,27 @@ namespace GheGame.Game.UI
       int h = Mathf.Clamp((int)remaining.TotalHours, 0, 23);
       int m = remaining.Minutes;
       int s = remaining.Seconds;
-      txtClaim.text = LocalizationUtils.Format(LocKey.DailyClaimedCountdown, $"{h:00}:{m:00}:{s:00}");
+
+      string template = LocalizationUtils.Get(LocKey.DailyClaimedCountdown);
+      int phIdx = string.IsNullOrEmpty(template) ? -1 : template.IndexOf("{0}", StringComparison.Ordinal);
+      if (phIdx >= 0 && template.Length - 3 + 8 <= _countdownBuf.Length)
+      {
+        int w = 0;
+        for (int i = 0; i < phIdx; i++) _countdownBuf[w++] = template[i];
+        _countdownBuf[w++] = (char)('0' + (h / 10));
+        _countdownBuf[w++] = (char)('0' + (h % 10));
+        _countdownBuf[w++] = ':';
+        _countdownBuf[w++] = (char)('0' + (m / 10));
+        _countdownBuf[w++] = (char)('0' + (m % 10));
+        _countdownBuf[w++] = ':';
+        _countdownBuf[w++] = (char)('0' + (s / 10));
+        _countdownBuf[w++] = (char)('0' + (s % 10));
+        for (int i = phIdx + 3; i < template.Length; i++) _countdownBuf[w++] = template[i];
+        txtClaim.SetText(_countdownBuf, 0, w);
+        return;
+      }
+
+      txtClaim.text = template ?? string.Empty;
     }
 
     private void OnFreezeBadgeClicked()
