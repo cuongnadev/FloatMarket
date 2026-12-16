@@ -105,7 +105,7 @@ namespace GheGame.Editor
       importer.alphaIsTransparency = true;
       if (normalized.EndsWith("/radio_wheel_bg.png", System.StringComparison.OrdinalIgnoreCase))
       {
-        importer.isReadable = true;
+        importer.isReadable = false;
       }
       else if (normalized.EndsWith("/radio_pill_white.png", System.StringComparison.OrdinalIgnoreCase))
       {

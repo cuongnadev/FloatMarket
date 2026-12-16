@@ -20,6 +20,31 @@ namespace GheGame.Game.UI
   /// </summary>
   public sealed class RadioWheelUI : MonoBehaviour
   {
+    private sealed class RadialWheelRaycastFilter : MonoBehaviour, ICanvasRaycastFilter
+    {
+      private RectTransform _rt;
+
+      public bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera)
+      {
+        if (_rt == null) _rt = transform as RectTransform;
+        if (_rt == null) return true;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_rt, screenPoint, eventCamera, out Vector2 local))
+        {
+          return false;
+        }
+
+        Rect r = _rt.rect;
+        float rx = r.width * 0.5f;
+        float ry = r.height * 0.5f;
+        if (rx <= 0.001f || ry <= 0.001f) return true;
+
+        Vector2 c = r.center;
+        float nx = (local.x - c.x) / rx;
+        float ny = (local.y - c.y) / ry;
+        return (nx * nx + ny * ny) <= 1.0f;
+      }
+    }
+
     public static bool IsWheelOpen => _instance != null && _instance._wheelOpen;
     public static bool IsModalOpen => _instance != null && _instance._modalOpen;
     public RectTransform FloatingButtonRect => floatingBtnRect;
@@ -181,10 +206,10 @@ namespace GheGame.Game.UI
         wheelGroup.blocksRaycasts = false;
       }
 
-      // Enable alphaHitTest only when texture has Read/Write enabled (set by AudioAssetSetupEditor for radio_wheel_bg.png)
-      if (wheelBgImage != null && wheelBgImage.sprite != null && wheelBgImage.sprite.texture != null && wheelBgImage.sprite.texture.isReadable)
+      // Enforce circular raycast bounds analytically without keeping Read/Write pixel memory in RAM
+      if (wheelBgImage != null && !wheelBgImage.TryGetComponent<RadialWheelRaycastFilter>(out _))
       {
-        wheelBgImage.alphaHitTestMinimumThreshold = 0.1f;
+        wheelBgImage.gameObject.AddComponent<RadialWheelRaycastFilter>();
       }
 
       InitializeSlotPool();
