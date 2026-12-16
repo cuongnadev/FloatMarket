@@ -155,6 +155,19 @@ namespace GheGame.Game.UI
       _instance = this;
       _parentCanvas = GetComponentInParent<Canvas>();
 
+      if (floatingButton != null)
+      {
+        if (!floatingButton.TryGetComponent<Canvas>(out Canvas floatingCanvas))
+        {
+          floatingCanvas = floatingButton.gameObject.AddComponent<Canvas>();
+          floatingCanvas.overrideSorting = false;
+        }
+        if (!floatingButton.TryGetComponent<GraphicRaycaster>(out _))
+        {
+          floatingButton.gameObject.AddComponent<GraphicRaycaster>();
+        }
+      }
+
       if (wheelRect != null)
       {
         _defaultWheelPos = wheelRect.anchoredPosition;

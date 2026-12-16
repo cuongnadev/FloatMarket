@@ -76,9 +76,25 @@ namespace GheGame.Game.UI
       return view;
     }
 
+    private void Awake()
+    {
+      EnsureNestedCanvas();
+    }
+
+    private void EnsureNestedCanvas()
+    {
+      if (!TryGetComponent<Canvas>(out _))
+      {
+        Canvas nested = gameObject.AddComponent<Canvas>();
+        nested.overrideSorting = false;
+      }
+    }
+
     public void InitializeUi(TMP_Text txtTide)
     {
       if (_initialized && segmentsRoot != null) return;
+
+      EnsureNestedCanvas();
 
       _referenceText = txtTide != null ? txtTide : GetComponentInChildren<TMP_Text>(true);
       BindSceneReferencesIfNeeded();

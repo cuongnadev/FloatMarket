@@ -39,6 +39,14 @@ namespace GheGame.Game.UI
     private void Awake()
     {
       _selfRt = transform as RectTransform;
+      Canvas parentCanvas = transform.parent != null ? transform.parent.GetComponentInParent<Canvas>() : null;
+      _rootCanvas = parentCanvas != null ? parentCanvas.rootCanvas : null;
+      if (!TryGetComponent<Canvas>(out Canvas nested))
+      {
+        nested = gameObject.AddComponent<Canvas>();
+        nested.overrideSorting = true;
+        nested.sortingOrder = (_rootCanvas != null ? _rootCanvas.sortingOrder : 0) + 50;
+      }
       HidePoolImmediate();
     }
 
@@ -69,7 +77,11 @@ namespace GheGame.Game.UI
       float paceScale = 1f)
     {
       if (_selfRt == null) _selfRt = transform as RectTransform;
-      if (_rootCanvas == null) _rootCanvas = GetComponentInParent<Canvas>();
+      if (_rootCanvas == null)
+      {
+        Canvas parentCanvas = transform.parent != null ? transform.parent.GetComponentInParent<Canvas>() : null;
+        _rootCanvas = parentCanvas != null ? parentCanvas.rootCanvas : null;
+      }
 
       if (_burstRoutine != null)
       {

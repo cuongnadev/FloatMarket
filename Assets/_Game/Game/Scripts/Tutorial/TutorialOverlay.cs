@@ -595,6 +595,11 @@ namespace GheGame.Game.Tutorial
       _rootRt.offsetMin = Vector2.zero;
       _rootRt.offsetMax = Vector2.zero;
 
+      var nestedCanvas = _rootGo.AddComponent<Canvas>();
+      nestedCanvas.overrideSorting = true;
+      nestedCanvas.sortingOrder = (_hudCanvas != null ? _hudCanvas.sortingOrder : 0) + 40;
+      _rootGo.AddComponent<GraphicRaycaster>();
+
       BuildDimBackdropSibling();
       BuildDockedCardSibling();
       BuildDemoLayerSibling();
