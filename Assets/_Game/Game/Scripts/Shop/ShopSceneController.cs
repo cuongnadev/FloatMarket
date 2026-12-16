@@ -158,6 +158,16 @@ namespace GheGame.Game.Shop
 
     private void OnDestroy()
     {
+      if (btnBack != null) btnBack.onClick.RemoveAllListeners();
+      if (btnToggleTide != null) btnToggleTide.onClick.RemoveAllListeners();
+      if (tabButtons != null)
+      {
+        for (int i = 0; i < tabButtons.Length; i++)
+        {
+          if (tabButtons[i] != null) tabButtons[i].onClick.RemoveAllListeners();
+        }
+      }
+
       // Ensure any unowned Try-Before-You-Buy Wake VFX preview never leaks into Gameplay
       if (_shop != null)
       {

@@ -222,6 +222,27 @@ namespace GheGame.Game.UI
     private void OnDestroy()
     {
       if (_instance == this) _instance = null;
+      if (floatingButton != null) floatingButton.onClick.RemoveAllListeners();
+      if (btnPlayPause != null) btnPlayPause.onClick.RemoveAllListeners();
+      if (sliderBgm != null) sliderBgm.onValueChanged.RemoveAllListeners();
+      if (modalBackdropButton != null) modalBackdropButton.onClick.RemoveAllListeners();
+      if (btnActionToggleHide != null) btnActionToggleHide.onClick.RemoveAllListeners();
+      if (btnActionRename != null) btnActionRename.onClick.RemoveAllListeners();
+      if (btnActionReplace != null) btnActionReplace.onClick.RemoveAllListeners();
+      if (btnActionDelete != null) btnActionDelete.onClick.RemoveAllListeners();
+      if (btnActionCancel != null) btnActionCancel.onClick.RemoveAllListeners();
+      if (btnRenameSave != null) btnRenameSave.onClick.RemoveAllListeners();
+      if (btnRenameCancel != null) btnRenameCancel.onClick.RemoveAllListeners();
+      if (btnConfirmOk != null) btnConfirmOk.onClick.RemoveAllListeners();
+      if (btnConfirmCancel != null) btnConfirmCancel.onClick.RemoveAllListeners();
+      if (btnReplaceCancel != null) btnReplaceCancel.onClick.RemoveAllListeners();
+      if (replaceSlotButtons != null)
+      {
+        for (int i = 0; i < replaceSlotButtons.Length; i++)
+        {
+          if (replaceSlotButtons[i] != null) replaceSlotButtons[i].onClick.RemoveAllListeners();
+        }
+      }
     }
 
     private void OnEnable()

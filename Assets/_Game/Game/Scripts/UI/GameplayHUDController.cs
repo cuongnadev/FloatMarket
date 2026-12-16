@@ -339,6 +339,24 @@ namespace GheGame.Game.UI
       LocalizationUtils.OnLanguageChanged -= RefreshLocalizedLabels;
     }
 
+    private void OnDestroy()
+    {
+      if (btnHome != null) btnHome.onClick.RemoveAllListeners();
+      if (btnReset != null) btnReset.onClick.RemoveAllListeners();
+      if (btnUndo != null) btnUndo.onClick.RemoveAllListeners();
+      if (btnRedo != null) btnRedo.onClick.RemoveAllListeners();
+      if (btnHint != null) btnHint.onClick.RemoveAllListeners();
+      if (btnModePlace != null) btnModePlace.onClick.RemoveAllListeners();
+      if (btnModeErase != null) btnModeErase.onClick.RemoveAllListeners();
+      if (btnModeAnchor != null) btnModeAnchor.onClick.RemoveAllListeners();
+      if (btnPlayStop != null) btnPlayStop.onClick.RemoveAllListeners();
+      if (btnFastForward != null) btnFastForward.onClick.RemoveAllListeners();
+      if (btnVictoryReplay != null) btnVictoryReplay.onClick.RemoveAllListeners();
+      if (btnVictoryMenu != null) btnVictoryMenu.onClick.RemoveAllListeners();
+      if (btnResetCamera != null) btnResetCamera.onClick.RemoveAllListeners();
+      if (btnPanCamera != null) btnPanCamera.onClick.RemoveAllListeners();
+    }
+
     private void LateUpdate()
     {
       if (panelVictory != null && panelVictory.activeSelf &&

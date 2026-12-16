@@ -151,6 +151,11 @@ namespace GheGame.Game.Tutorial
 
     private void OnDestroy()
     {
+      if (_btnNext != null) _btnNext.onClick.RemoveAllListeners();
+      if (_btnSkip != null) _btnSkip.onClick.RemoveAllListeners();
+      if (_btnConfirmYes != null) _btnConfirmYes.onClick.RemoveAllListeners();
+      if (_btnConfirmNo != null) _btnConfirmNo.onClick.RemoveAllListeners();
+
       if (_spotlightMat != null)
       {
         Destroy(_spotlightMat);

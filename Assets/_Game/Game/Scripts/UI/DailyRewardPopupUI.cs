@@ -151,6 +151,16 @@ namespace GheGame.Game.UI
       LocalizationUtils.OnLanguageChanged -= Refresh;
     }
 
+    private void OnDestroy()
+    {
+      if (btnClose != null) btnClose.onClick.RemoveAllListeners();
+      if (btnFreezeBadge != null) btnFreezeBadge.onClick.RemoveAllListeners();
+      if (btnClaim != null) btnClaim.onClick.RemoveAllListeners();
+      if (btnRecover != null) btnRecover.onClick.RemoveAllListeners();
+      if (btnRestart != null) btnRestart.onClick.RemoveAllListeners();
+      _listenersWired = false;
+    }
+
     private void Update()
     {
       if (!gameObject.activeSelf) return;
