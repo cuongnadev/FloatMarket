@@ -18,9 +18,27 @@ namespace GheGame.Game.Audio
     private const float BaseSfxGain = 0.90f;
 
     private static AudioManager _instance;
+    private static bool _volumesLoaded;
+    private static float _cachedBgmVolume = 0.8f;
+    private static float _cachedSfxVolume = 1.0f;
 
-    public static float BgmVolume => Mathf.Clamp01(PlayerPrefs.GetFloat(PrefKeyBgmVol, 0.8f));
-    public static float SfxVolume => Mathf.Clamp01(PlayerPrefs.GetFloat(PrefKeySfxVol, 1.0f));
+    public static float BgmVolume
+    {
+      get
+      {
+        EnsureVolumesLoaded();
+        return _cachedBgmVolume;
+      }
+    }
+
+    public static float SfxVolume
+    {
+      get
+      {
+        EnsureVolumesLoaded();
+        return _cachedSfxVolume;
+      }
+    }
     public static bool IsMuted => BgmVolume <= 0.001f && SfxVolume <= 0.001f;
     public static bool IsMusicPaused => _instance != null && _instance._isPaused;
     public static bool IsMusicPlaying =>
@@ -72,9 +90,29 @@ namespace GheGame.Game.Audio
     private float _pickerSavedTime;
     private Coroutine _pickerResumeVerifyRoutine;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      _volumesLoaded = false;
+      _cachedBgmVolume = 0.8f;
+      _cachedSfxVolume = 1.0f;
+      _instance = null;
+      OnBgmVolumeChanged = null;
+      OnPlaybackStateChanged = null;
+    }
+
+    private static void EnsureVolumesLoaded()
+    {
+      if (_volumesLoaded) return;
+      _cachedBgmVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefKeyBgmVol, 0.8f));
+      _cachedSfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefKeySfxVol, 1.0f));
+      _volumesLoaded = true;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoBootstrap()
     {
+      EnsureVolumesLoaded();
       _ = Instance;
     }
 
@@ -391,6 +429,8 @@ namespace GheGame.Game.Audio
     public static void SetBgmVolume(float value)
     {
       float v = Mathf.Clamp01(value);
+      _cachedBgmVolume = v;
+      _volumesLoaded = true;
       PlayerPrefs.SetFloat(PrefKeyBgmVol, v);
       PlayerPrefs.Save();
       Instance.ApplyVolumes();
@@ -401,6 +441,8 @@ namespace GheGame.Game.Audio
     public static void SetSfxVolume(float value)
     {
       float v = Mathf.Clamp01(value);
+      _cachedSfxVolume = v;
+      _volumesLoaded = true;
       PlayerPrefs.SetFloat(PrefKeySfxVol, v);
       PlayerPrefs.Save();
       Instance.ApplyVolumes();
