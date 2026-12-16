@@ -1,8 +1,4 @@
-#
-# Wavefront material file
-# Converted by Meshlab Group
-#
-
+# Stylized Float Market material (shared 4x4 palette atlas)
 newmtl material_0
 Ka 0.200000 0.200000 0.200000
 Kd 1.000000 1.000000 1.000000
@@ -10,5 +6,4 @@ Ks 0.000000 0.000000 0.000000
 Tr 0.000000
 illum 2
 Ns 0.000000
-map_Kd tripo_material_f10f963e-c34f-4d28-9f17-700219850dd8.png
-
+map_Kd ../../Resources/Textures/BoatSkins/boat_default_boat1.png
