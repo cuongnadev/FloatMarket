@@ -18,7 +18,7 @@ namespace GheGame.Game.UI
         [SerializeField] private CanvasGroup overlayCanvasGroup;
 
         [Header("Transition Settings")]
-        [SerializeField] private string nextSceneName = "MainMenu";
+        [SerializeField] private string nextSceneName = SceneNames.MainMenu;
         [SerializeField] private float holdDuration = 2.5f;
         [SerializeField] private float fadeOutDuration = 1.5f;
 

@@ -88,7 +88,7 @@ namespace GheGame.Game.UI
     [SerializeField] private RadioWheelUI radioWheel;
 
     [Header("Scene Configuration")]
-    [SerializeField] private string mainMenuSceneName = "MainMenu";
+    [SerializeField] private string mainMenuSceneName = SceneNames.MainMenu;
 
     [Header("Victory Popup")]
     [SerializeField] private GameObject panelVictory;

@@ -48,7 +48,7 @@ namespace GheGame.Game.Shop
     [Header("Scene & Stage References")]
     [SerializeField] private ShopPreviewStage3D previewStage;
     [SerializeField] private RadioWheelUI radioWheel;
-    [SerializeField] private string mainMenuSceneName = "MainMenu";
+    [SerializeField] private string mainMenuSceneName = SceneNames.MainMenu;
 
     [Header("Scene-Authored Top & Stage Controls")]
     [SerializeField] private Button btnBack;
