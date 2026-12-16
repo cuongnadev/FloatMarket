@@ -36,6 +36,12 @@ namespace GheGame.Game.Shop
     private readonly Transform[] _palms = new Transform[4];
     private readonly Vector3[] _palmBaseScale = new Vector3[4];
 
+    private static readonly int PropTideLerp = Shader.PropertyToID("_TideLerp");
+    private static readonly int PropBaseColor = Shader.PropertyToID("_BaseColor");
+    private static readonly int PropShadowTint = Shader.PropertyToID("_ShadowTint");
+    private static readonly int PropUseTexture = Shader.PropertyToID("_UseTexture");
+    private static readonly int PropOutlineWidth = Shader.PropertyToID("_OutlineWidth");
+
     private Material _matWater;
     private Material _matWaterLane;
     private Material _matShoal;
@@ -392,9 +398,9 @@ namespace GheGame.Game.Shop
 
     private void ApplyTideLerp(float lerp)
     {
-      if (_matWater != null && _matWater.HasProperty("_TideLerp"))
+      if (_matWater != null && _matWater.HasProperty(PropTideLerp))
       {
-        _matWater.SetFloat("_TideLerp", lerp);
+        _matWater.SetFloat(PropTideLerp, lerp);
       }
       if (_shoalSand != null)
       {
@@ -460,10 +466,10 @@ namespace GheGame.Game.Shop
     private static Material CreateToonMat(Shader shader, string baseHex, string shadowHex)
     {
       var mat = new Material(shader);
-      if (ColorUtility.TryParseHtmlString(baseHex, out Color b)) mat.SetColor("_BaseColor", b);
-      if (ColorUtility.TryParseHtmlString(shadowHex, out Color s)) mat.SetColor("_ShadowTint", s);
-      if (mat.HasProperty("_UseTexture")) mat.SetFloat("_UseTexture", 0f);
-      if (mat.HasProperty("_OutlineWidth")) mat.SetFloat("_OutlineWidth", 0f);
+      if (ColorUtility.TryParseHtmlString(baseHex, out Color b)) mat.SetColor(PropBaseColor, b);
+      if (ColorUtility.TryParseHtmlString(shadowHex, out Color s)) mat.SetColor(PropShadowTint, s);
+      if (mat.HasProperty(PropUseTexture)) mat.SetFloat(PropUseTexture, 0f);
+      if (mat.HasProperty(PropOutlineWidth)) mat.SetFloat(PropOutlineWidth, 0f);
       return mat;
     }
   }

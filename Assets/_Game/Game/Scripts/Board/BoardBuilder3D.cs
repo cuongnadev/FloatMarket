@@ -86,6 +86,14 @@ namespace GheGame.Game.Board
     private BoatPropSpec _activePropSpec;
     private Color _activeCameraBgColor = new Color(0.165f, 0.420f, 0.455f, 1f);
 
+    private static readonly int PropTideLerp = Shader.PropertyToID("_TideLerp");
+    private static readonly int PropBaseColor = Shader.PropertyToID("_BaseColor");
+    private static readonly int PropShadowTint = Shader.PropertyToID("_ShadowTint");
+    private static readonly int PropUseTexture = Shader.PropertyToID("_UseTexture");
+    private static readonly int PropOutlineWidth = Shader.PropertyToID("_OutlineWidth");
+    private static readonly int PropCastShadowStrength = Shader.PropertyToID("_CastShadowStrength");
+    private static readonly int PropCastShadowSoftness = Shader.PropertyToID("_CastShadowSoftness");
+
     private Material _matWater;
     private Material _matWaterLane;
     private Material _matShoal;
@@ -185,7 +193,7 @@ namespace GheGame.Game.Board
         _matWater = new Material(waterShader);
         if (ColorUtility.TryParseHtmlString("#9BB5BD", out Color waterShadow))
         {
-          _matWater.SetColor("_ShadowTint", waterShadow);
+          _matWater.SetColor(PropShadowTint, waterShadow);
         }
       }
       else
@@ -227,8 +235,8 @@ namespace GheGame.Game.Board
     private static void ApplySoftCastShadowProperties(Material mat)
     {
       if (mat == null) return;
-      if (mat.HasProperty("_CastShadowStrength")) mat.SetFloat("_CastShadowStrength", 0.78f);
-      if (mat.HasProperty("_CastShadowSoftness")) mat.SetFloat("_CastShadowSoftness", 0.46f);
+      if (mat.HasProperty(PropCastShadowStrength)) mat.SetFloat(PropCastShadowStrength, 0.78f);
+      if (mat.HasProperty(PropCastShadowSoftness)) mat.SetFloat(PropCastShadowSoftness, 0.46f);
     }
 
     /// <summary>Finds the first grid cell matching a given TileKind in the active level.</summary>
@@ -312,14 +320,14 @@ namespace GheGame.Game.Board
       var mat = new Material(shader);
       if (ColorUtility.TryParseHtmlString(baseHex, out Color baseCol))
       {
-        mat.SetColor("_BaseColor", baseCol);
+        mat.SetColor(PropBaseColor, baseCol);
       }
       if (ColorUtility.TryParseHtmlString(shadowHex, out Color shadowCol))
       {
-        mat.SetColor("_ShadowTint", shadowCol);
+        mat.SetColor(PropShadowTint, shadowCol);
       }
-      mat.SetFloat("_UseTexture", 0f);
-      mat.SetFloat("_OutlineWidth", outlineWidth);
+      mat.SetFloat(PropUseTexture, 0f);
+      mat.SetFloat(PropOutlineWidth, outlineWidth);
       return mat;
     }
 
@@ -1054,8 +1062,8 @@ namespace GheGame.Game.Board
       float startWaterY = _waterPlane != null ? _waterPlane.position.y : targetWaterY;
       float startShoalY = _shoalSands.Count > 0 && _shoalSands[0] != null ? _shoalSands[0].position.y : targetShoalY;
       float startTideLerp = _currentTideLerp;
-      Color startColor = (_matWater != null && _matWater.HasProperty("_BaseColor"))
-        ? _matWater.GetColor("_BaseColor")
+      Color startColor = (_matWater != null && _matWater.HasProperty(PropBaseColor))
+        ? _matWater.GetColor(PropBaseColor)
         : targetColor;
 
       float duration = 0.38f;
@@ -1089,13 +1097,13 @@ namespace GheGame.Game.Board
 
       if (_matWater != null)
       {
-        if (_matWater.HasProperty("_TideLerp"))
+        if (_matWater.HasProperty(PropTideLerp))
         {
-          _matWater.SetFloat("_TideLerp", tideLerp);
+          _matWater.SetFloat(PropTideLerp, tideLerp);
         }
-        else if (_matWater.HasProperty("_BaseColor"))
+        else if (_matWater.HasProperty(PropBaseColor))
         {
-          _matWater.SetColor("_BaseColor", waterColor);
+          _matWater.SetColor(PropBaseColor, waterColor);
         }
       }
 
