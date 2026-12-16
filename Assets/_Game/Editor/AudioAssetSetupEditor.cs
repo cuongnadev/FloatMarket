@@ -162,7 +162,7 @@ namespace GheGame.Editor
     private static void ConfigureSfxImporter(AudioImporter importer, string stem)
     {
       string lower = (stem ?? string.Empty).ToLowerInvariant();
-      bool longStinger = lower == "sfx_victory" || lower == "sfx_anchor" || lower == "sfx_cloud" || lower.Contains("swoosh");
+      bool longStinger = lower == "sfx_victory" || lower == "sfx_anchor" || lower == "sfx_cloud" || lower == "sfx_coin" || lower.Contains("swoosh");
 
       importer.forceToMono = true;
       importer.loadInBackground = false;
