@@ -31,7 +31,7 @@ namespace GheGame.Game.Gameplay
     /// <summary>Medium tap (22ms) on Anchor placement or boat docking.</summary>
     public static void MediumTap() => Vibrate(22, 130);
 
-    /// <summary>Strong alert buzz (42ms) on budget limit or collision/shoal/bridge failure.</summary>
+    /// <summary>Strong alert buzz (42ms) on budget limit or collision/current failure.</summary>
     public static void ErrorBuzz() => Vibrate(42, 210);
 
 #if UNITY_ANDROID && !UNITY_EDITOR

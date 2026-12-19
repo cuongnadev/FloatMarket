@@ -1,124 +1,110 @@
 {
   "id": "w1-07",
-  "name": "Nhịp Cầu Đôi",
-  "mechanics": [
-    "tide_bridge"
-  ],
+  "name": "Vượt Bãi Bèo Đôi",
+  "mechanics": [],
   "grid": [
-    "########",
-    "-...b--G",
-    "....####",
-    "##..####",
-    "-...####",
-    "########"
+    "###########",
+    "#..-.h....#",
+    "#.....H...#",
+    "#-......--G",
+    "#.........#",
+    "#.........#",
+    "###########"
   ],
   "boats": [
     {
       "n": 1,
-      "x": 0,
-      "y": 1,
+      "x": 1,
+      "y": 3,
       "dir": "E",
       "goods": "watermelon"
     },
     {
       "n": 2,
-      "x": 0,
-      "y": 4,
+      "x": 3,
+      "y": 1,
       "dir": "E",
       "goods": "pineapple"
     }
   ],
   "dock": {
     "mother": {
-      "x": 7,
-      "y": 1
+      "x": 10,
+      "y": 3
     },
     "slots": [
       {
-        "x": 6,
-        "y": 1,
+        "x": 9,
+        "y": 3,
         "inDir": "E"
       },
       {
-        "x": 5,
-        "y": 1,
+        "x": 8,
+        "y": 3,
         "inDir": "E"
       }
     ]
   },
   "merges": [],
-  "tide": {
-    "period": 4,
-    "high": 2
-  },
+  "bells": [],
+  "gates": [],
+  "culverts": [],
   "budget": {
-    "straight": 5,
-    "curve": 5,
+    "straight": 7,
+    "curve": 1,
     "anchor": 0
   },
-  "maxTicks": 64,
+  "maxTicks": 40,
   "solution": {
     "pieces": [
       {
-        "x": 1,
+        "x": 4,
         "y": 1,
-        "type": "curve",
-        "sides": "WS"
-      },
-      {
-        "x": 2,
-        "y": 1,
-        "type": "curve",
-        "sides": "ES"
-      },
-      {
-        "x": 3,
-        "y": 1,
-        "type": "merge",
-        "sides": "WES",
-        "mergeOut": "E"
-      },
-      {
-        "x": 1,
-        "y": 2,
-        "type": "curve",
-        "sides": "NE"
-      },
-      {
-        "x": 2,
-        "y": 2,
-        "type": "curve",
-        "sides": "WN"
-      },
-      {
-        "x": 3,
-        "y": 2,
         "type": "straight",
-        "sides": "NS"
+        "sides": "EW"
+      },
+      {
+        "x": 6,
+        "y": 1,
+        "type": "curve",
+        "sides": "SW"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "type": "straight",
+        "sides": "EW"
       },
       {
         "x": 3,
         "y": 3,
         "type": "straight",
-        "sides": "NS"
+        "sides": "EW"
       },
       {
-        "x": 1,
-        "y": 4,
+        "x": 4,
+        "y": 3,
         "type": "straight",
-        "sides": "WE"
+        "sides": "EW"
       },
       {
-        "x": 2,
-        "y": 4,
+        "x": 5,
+        "y": 3,
         "type": "straight",
-        "sides": "WE"
+        "sides": "EW"
       },
       {
-        "x": 3,
-        "y": 4,
-        "type": "curve",
-        "sides": "WN"
+        "x": 6,
+        "y": 3,
+        "type": "straight",
+        "sides": "ENW",
+        "mergeOut": "E"
+      },
+      {
+        "x": 7,
+        "y": 3,
+        "type": "straight",
+        "sides": "EW"
       }
     ],
     "anchors": []

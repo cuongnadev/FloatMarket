@@ -1,116 +1,111 @@
 {
   "id": "w1-09",
-  "name": "Hợp Lưu Nhường Bến",
+  "name": "Ngã Ba Cố Định",
   "mechanics": [
     "fixed_merge"
   ],
   "grid": [
-    "#-....##",
-    "####.###",
-    "-...┴--G",
-    "########",
-    "########",
-    "########"
+    "##########",
+    "#...-....#",
+    "#........#",
+    "#-....┴--G",
+    "#........#",
+    "#........#",
+    "##########"
   ],
   "boats": [
     {
       "n": 1,
       "x": 1,
-      "y": 0,
+      "y": 3,
       "dir": "E",
       "goods": "watermelon"
     },
     {
       "n": 2,
-      "x": 0,
-      "y": 2,
+      "x": 4,
+      "y": 1,
       "dir": "E",
       "goods": "pineapple"
     }
   ],
   "dock": {
     "mother": {
-      "x": 7,
-      "y": 2
+      "x": 9,
+      "y": 3
     },
     "slots": [
       {
-        "x": 6,
-        "y": 2,
+        "x": 8,
+        "y": 3,
         "inDir": "E"
       },
       {
-        "x": 5,
-        "y": 2,
+        "x": 7,
+        "y": 3,
         "inDir": "E"
       }
     ]
   },
   "merges": [
     {
-      "x": 4,
-      "y": 2,
+      "x": 6,
+      "y": 3,
       "out": "E"
     }
   ],
-  "tide": {
-    "period": 4,
-    "high": 2
-  },
+  "bells": [],
+  "gates": [],
+  "culverts": [],
   "budget": {
-    "straight": 6,
+    "straight": 5,
     "curve": 1,
     "anchor": 1
   },
-  "maxTicks": 64,
+  "maxTicks": 40,
   "solution": {
     "pieces": [
       {
-        "x": 2,
-        "y": 0,
-        "type": "straight",
-        "sides": "WE"
-      },
-      {
-        "x": 3,
-        "y": 0,
-        "type": "straight",
-        "sides": "WE"
-      },
-      {
-        "x": 4,
-        "y": 0,
-        "type": "curve",
-        "sides": "WS"
-      },
-      {
-        "x": 4,
+        "x": 5,
         "y": 1,
+        "type": "curve",
+        "sides": "SW"
+      },
+      {
+        "x": 5,
+        "y": 2,
         "type": "straight",
         "sides": "NS"
       },
       {
-        "x": 1,
-        "y": 2,
-        "type": "straight",
-        "sides": "WE"
-      },
-      {
         "x": 2,
-        "y": 2,
+        "y": 3,
         "type": "straight",
-        "sides": "WE"
+        "sides": "EW"
       },
       {
         "x": 3,
-        "y": 2,
+        "y": 3,
         "type": "straight",
-        "sides": "WE"
+        "sides": "EW"
+      },
+      {
+        "x": 4,
+        "y": 3,
+        "type": "straight",
+        "sides": "EW"
+      },
+      {
+        "x": 5,
+        "y": 3,
+        "type": "straight",
+        "sides": "ENW",
+        "mergeOut": "E"
       }
     ],
     "anchors": [
       {
-        "x": 2,
+        "x": 5,
         "y": 2
       }
     ]

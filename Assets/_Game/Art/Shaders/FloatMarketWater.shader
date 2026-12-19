@@ -2,20 +2,14 @@ Shader "FloatMarket/ToonWater"
 {
     Properties
     {
-        [Header(High Tide)]
-        _HighDeepColor ("High Tide Deep", Color) = (0.105, 0.355, 0.405, 1)
-        _HighShallowColor ("High Tide Current", Color) = (0.148, 0.448, 0.498, 1)
-
-        [Header(Low Tide)]
-        _LowDeepColor ("Low Tide Base", Color) = (0.215, 0.520, 0.490, 1)
-        _LowShallowColor ("Low Tide Shallow", Color) = (0.315, 0.640, 0.575, 1)
-        _SandBedColor ("Low Tide Sand Bed", Color) = (0.785, 0.695, 0.485, 1)
+        [Header(River Water)]
+        _HighDeepColor ("River Deep Color", Color) = (0.105, 0.355, 0.405, 1)
+        _HighShallowColor ("River Shallow Color", Color) = (0.148, 0.448, 0.498, 1)
 
         [Header(River Ripples)]
         _RippleColor ("Ripple Highlight Color", Color) = (0.780, 0.955, 0.960, 1)
         _SparkleColor ("Sun Glint Color", Color) = (0.980, 0.990, 0.920, 1)
         _ShadowTint ("Shadow Tint", Color) = (0.600, 0.720, 0.760, 1)
-        _TideLerp ("Tide 1 High 0 Low", Range(0, 1)) = 1.0
         _FlowSpeed ("Flow Speed", Range(0, 1)) = 0.22
         _RippleDensity ("Ripple Density", Range(0.5, 2.5)) = 1.15
         _RippleStrength ("Ripple Opacity", Range(0, 1)) = 0.42
@@ -48,13 +42,9 @@ Shader "FloatMarket/ToonWater"
             CBUFFER_START(UnityPerMaterial)
                 float4 _HighDeepColor;
                 float4 _HighShallowColor;
-                float4 _LowDeepColor;
-                float4 _LowShallowColor;
-                float4 _SandBedColor;
                 float4 _RippleColor;
                 float4 _SparkleColor;
                 float4 _ShadowTint;
-                float _TideLerp;
                 float _FlowSpeed;
                 float _RippleDensity;
                 float _RippleStrength;
@@ -115,7 +105,7 @@ Shader "FloatMarket/ToonWater"
                 float t = _Time.y;
                 float2 wp = input.positionWS.xz;
 
-                // Gentle river current flowing North (+Z / wp.y in Portrait); keep phase constant on _FlowSpeed to avoid UV popping when _TideLerp changes
+                // Gentle river current flowing North (+Z / wp.y in Portrait)
                 float speed = _FlowSpeed;
 
                 // 1. Undulating stream bands elongated along +Z current (no circular blobs)
@@ -124,14 +114,7 @@ Shader "FloatMarket/ToonWater"
                 float streamVal = FbmWater(streamUV + float2(warp * 0.55, warp * 0.30));
                 float streamMask = smoothstep(0.30, 0.72, streamVal);
 
-                float3 deepCol = lerp(_LowDeepColor.rgb, _HighDeepColor.rgb, _TideLerp);
-                float3 shallowCol = lerp(_LowShallowColor.rgb, _HighShallowColor.rgb, _TideLerp);
-                float3 waterCol = lerp(deepCol, shallowCol, streamMask);
-
-                // 2. Subtle alluvial sand bed tint visible during Low Tide (_TideLerp -> 0)
-                float sandVal = FbmWater(float2(wp.y * 0.55, wp.x * 0.75) + float2(4.2, 1.8));
-                float sandMask = smoothstep(0.46, 0.76, sandVal) * (1.0 - _TideLerp) * 0.34;
-                waterCol = lerp(waterCol, _SandBedColor.rgb, sandMask);
+                float3 waterCol = lerp(_HighDeepColor.rgb, _HighShallowColor.rgb, streamMask);
 
                 // 3. Primary crisp ripple streaks flowing along +Z
                 float d = _RippleDensity;
@@ -150,14 +133,14 @@ Shader "FloatMarket/ToonWater"
                 float fade2 = smoothstep(0.52, 0.78, ValueNoise(float2(wp.y * 1.05 - t * speed * 1.55 + 9.1, wp.x * 2.10)));
                 float ripple2 = line2 * fade2 * 0.60;
 
-                float totalRipple = saturate(ripple1 + ripple2) * _RippleStrength * lerp(0.75, 1.0, _TideLerp);
+                float totalRipple = saturate(ripple1 + ripple2) * _RippleStrength;
                 waterCol = lerp(waterCol, _RippleColor.rgb, totalRipple);
 
                 // 5. Subtle sun glints sparkling along wave crests
                 float glint = smoothstep(0.72, 0.88, ripple1 * fade2) * 0.35;
                 waterCol = lerp(waterCol, _SparkleColor.rgb, glint);
 
-                // 6. Real-time soft shadows cast by Boats, Bridges, and Palm Trees
+                // 5. Real-time soft shadows cast by Boats, Hyacinths, and Palm Trees
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
                 float softShadow = smoothstep(0.04, 0.96, mainLight.shadowAttenuation);

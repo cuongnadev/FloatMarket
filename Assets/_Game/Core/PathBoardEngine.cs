@@ -33,7 +33,7 @@ namespace GheGame.Core
     /// LinkedIn Zip-inspired tactile editing:
     /// - Dragging backward retracts multiple tiles continuously without stalling at 1 cell.
     /// - Re-entering your own single-boat trail bends smoothly and trims the dead-end tail; preserves merges on multi-boat maps.
-    /// - Grid BFS interpolation avoids banks, the Mother Boat, and perpendicularly oriented bridges/shoals.
+    /// - Grid BFS interpolation avoids banks, the Mother Boat, and perpendicularly oriented fixed currents/hyacinths.
     /// - Per-stroke Undo/Redo snapshots preserving entry directions (_entryDirs).
     /// </summary>
     public sealed class PathBoardEngine
@@ -70,6 +70,7 @@ namespace GheGame.Core
         private readonly List<Cell> _activeTrail = new List<Cell>();
         private readonly Dictionary<Cell, PlacedPiece> _strokePreMergeBackup = new Dictionary<Cell, PlacedPiece>();
         private readonly HashSet<Cell> _strokeUntouchedVisited = new HashSet<Cell>();
+        private readonly HashSet<Cell> _strokeNewlyPlaced = new HashSet<Cell>();
         private bool _strokeSnapshotPushed;
         private bool _strokeBudgetWarned;
         private bool _strokeBacktrackActive;
@@ -173,7 +174,9 @@ namespace GheGame.Core
         {
             if (CurrentLevel == null || !CurrentLevel.InBounds(cell)) return false;
             Tile t = CurrentLevel.Grid[cell.X, cell.Y];
-            if (t.Kind != TileKind.Channel && t.Kind != TileKind.Shoal && t.Kind != TileKind.Bridge && t.Kind != TileKind.Merge)
+            if (t.Kind != TileKind.Channel && t.Kind != TileKind.Hyacinth && t.Kind != TileKind.Current &&
+                t.Kind != TileKind.Merge && t.Kind != TileKind.Bell && t.Kind != TileKind.Gate &&
+                t.Kind != TileKind.Culvert)
                 return false;
             for (int i = 0; i < t.Sides.Length; i++)
             {
@@ -324,6 +327,7 @@ namespace GheGame.Core
             _activeTrail.Clear();
             _strokePreMergeBackup.Clear();
             _strokeUntouchedVisited.Clear();
+            _strokeNewlyPlaced.Clear();
             _strokeSnapshotPushed = false;
             _strokeBudgetWarned = false;
             _strokeBacktrackActive = false;
@@ -781,6 +785,7 @@ namespace GheGame.Core
             {
                 Dir startEntry = ChooseEntrySideForFreshStart(from, moveDir, backDir);
                 _entryDirs[from] = startEntry;
+                _strokeNewlyPlaced.Add(from);
                 ApplyPieceInternal(from, new[] { startEntry, moveDir }, null, null, recordUndo: true, diff, countAsEraseAudio: false);
                 return;
             }
@@ -814,7 +819,7 @@ namespace GheGame.Core
                 }
 
                 bool entryConnected = IsConnectedToNeighbor(from, entry);
-                bool otherConnected = IsConnectedToNeighbor(from, otherOld);
+                bool otherConnected = IsConnectedToNeighbor(from, otherOld) && !IsOpposingCurrentNeighbor(from, otherOld);
 
                 if (!entryConnected && !otherConnected)
                 {
@@ -827,6 +832,14 @@ namespace GheGame.Core
 
                 if (entryConnected && !otherConnected)
                 {
+                    _entryDirs[from] = entry;
+                    ApplyPieceInternal(from, new[] { entry, moveDir }, null, null, recordUndo: true, diff, countAsEraseAudio: false);
+                    return;
+                }
+
+                if (_strokeNewlyPlaced.Contains(from) && entryConnected)
+                {
+                    // Turning a cell placed during the current stroke bends it cleanly instead of spawning a 3-way T-junction
                     _entryDirs[from] = entry;
                     ApplyPieceInternal(from, new[] { entry, moveDir }, null, null, recordUndo: true, diff, countAsEraseAudio: false);
                     return;
@@ -888,6 +901,7 @@ namespace GheGame.Core
             if (!_placed.TryGetValue(to, out PlacedPiece oldTo))
             {
                 Dir outDir = ChooseAutoSnapOutDir(to, backDir, moveDir);
+                _strokeNewlyPlaced.Add(to);
                 ApplyPieceInternal(to, new[] { backDir, outDir }, null, null, recordUndo: true, diff, countAsEraseAudio: false);
                 return;
             }
@@ -967,7 +981,7 @@ namespace GheGame.Core
 
         private Dir ChooseAutoSnapOutDir(Cell to, Dir backDir, Dir moveDir)
         {
-            // If straight ahead is blocked (Bank / Mother / border / perpendicular bridge) AND exactly 1 perpendicular fixed tile is open -> auto-corner!
+            // If straight ahead is blocked (Bank / Mother / border / perpendicular fixed lane) AND exactly 1 perpendicular fixed tile is open -> auto-corner!
             if (IsCellWalkableOrOpenFrom(to, moveDir))
                 return moveDir;
 
@@ -1369,6 +1383,15 @@ namespace GheGame.Core
                 return true;
 
             return false;
+        }
+
+        private bool IsOpposingCurrentNeighbor(Cell cell, Dir dir)
+        {
+            if (CurrentLevel == null) return false;
+            Cell nb = cell + dir.Delta();
+            if (!CurrentLevel.InBounds(nb)) return false;
+            Tile nt = CurrentLevel.Grid[nb.X, nb.Y];
+            return nt.Kind == TileKind.Current && nt.FlowDir.HasValue && nt.FlowDir.Value == dir.Opp();
         }
 
         private bool BranchReachesFixed(Cell start, Dir enteredFrom)

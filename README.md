@@ -1,6 +1,6 @@
 # Float Market
 
-**Float Market** *(Chợ Nổi Miền Tây)* là tựa game puzzle 3D nối luồng sông nước theo nhịp rời rạc (*tick-based deterministic grid*), thiết kế tối ưu cho màn hình dọc (**Portrait `1080×1920`**) với phong cách 3D Low-Poly + Toon Outline (`#2D2118`). Người chơi đặt luồng nước và Mỏ Neo trong giới hạn ngân sách (`Budget`) để dẫn `1–3` ghe chở nông sản cập đúng bến ghép vào Ghe Sỉ (`Mother`) theo thứ tự đơn hàng `1 → 2 → 3` giữa chu kỳ con nước lớn/ròng.
+**Float Market** *(Chợ Nổi Miền Tây)* là tựa game puzzle 3D nối luồng sông nước theo nhịp rời rạc (*tick-based deterministic grid*), thiết kế tối ưu cho màn hình dọc (**Portrait `1080×1920`**) với phong cách 3D Low-Poly + Toon Outline (`#2D2118`). Người chơi đặt luồng nước và Mỏ Neo trong giới hạn ngân sách (`Budget`) để dẫn `1–3` ghe chở nông sản cập đúng bến ghép vào Ghe Sỉ (`Mother`) theo thứ tự đơn hàng `1 → 2 → 3` vượt qua Bèo Lục Bình, Dòng Chảy Xiết / Hồi Lưu, Phao Chuông & Cổng 2 cánh, và Cống Chui.
 
 ---
 
@@ -10,26 +10,24 @@
 
 ### Ảnh chụp & Khoảnh khắc nổi bật
 
-| Màn hình chính (`MainMenu`) | Chọn màn Chương 1 (`1-1` → `1-18`) |
+| Màn hình chính (`MainMenu`) | Chọn màn Chương 1 & 2 (`1-1` → `2-12`) |
 | :---: | :---: |
 | ![Màn hình chính Float Market](docs/images/main-menu.png) | ![Chọn màn Chương 1](docs/images/level-select.png) |
 | **Màn 1 (`w1-01`) — Nối luồng sông** | **Trạng thái thắng màn (`Delivery Complete`)** |
 | ![Màn 1 w1-01](docs/images/gameplay-level1.png) | ![Trạng thái thắng màn Float Market](docs/images/win-state.gif) |
 
-*(Ghi chú: Bộ ảnh chụp trong `docs/images/` được ghi lại từ giai đoạn Landscape v0.1.0; [TODO: bổ sung ảnh chụp/GIF mới cho giao diện Portrait & màn 1-13..1-18].)*
-
 ---
 
 ## Trạng thái hiện tại
 
-**Phiên bản:** `v0.1.0+` — Phát triển tiếp sau release [`Float Market v0.1.0 — Phase 1`](https://github.com/cuongnadev/FloatMarket/releases/tag/v0.1.0) (**Chuyển đổi Portrait, Camera Zoom/Pan, Mây toàn màn hình & Mở rộng 18 màn Chương 1**)
+**Phiên bản:** `v0.3.0` — Mechanics Overhaul & Open-Grid Puzzle (**6 cơ chế: Mỏ Neo, Ngã 3 cố định, Bèo Lục Bình `Hyacinth`, Dòng Chảy Xiết / Hồi Lưu `Current`, Phao Chuông & Cổng 2 cánh `Bell & Gate`, Cống Chui Rừng Dừa `Culvert`** — **30 màn** lưới mở qua Chương 1 & Chương 2)
 
-- [x] **Lõi mô phỏng tất định (`GheGame.Core`):** Hỗ trợ `1–3` ghe, luồng thẳng/cong, Ngã 3 (`Merge`), Bãi Nông (`Shoal`), Gầm Cầu (`Bridge`), Mỏ Neo (`Anchor`, đợi `2 tick`), chu kỳ Thủy triều linh hoạt (`2/4`, `2/6`, `3/6`) và ghép bến tuần tự `1 → 2 → 3`.
-- [x] **37 Unit Tests (`Tools/CoreTests` & EditMode):** `3` test `AsciiGridParserTests` + `8` test `PathBoardEditorTests` (vẽ/rút mượt LinkedIn Zip) + `24` test `SimulationTests` (`T01`–`T20` & `Validator`) + `2` test `LevelSuiteValidationTests` kiểm định toàn bộ **18 màn** & tính cần thiết của từng mảnh/neo/chướng ngại.
-- [x] **18 màn Chương 1 (`w1-01` → `w1-18`):** Đường cong độ khó tăng tiến qua đa hướng xuất phát, dùng chung 1 Mỏ Neo, thủy triều lệch pha `2/6` & `3/6`, kênh cong cố định (`┐`, `┘`), Ngã 3 cố định (`┬`, `┴`) và màn kết *Bình Minh Cái Răng* (`w1-18`). Lưu tiến độ mở khóa, sao hoàn thành & Booster qua `PlayerPrefs`.
-- [x] **Thế giới 3D Portrait & Custom URP 14 Shaders:** Xoay hiển thị `90° CCW` (`GridCoords.Rotate90CCW`) hướng cửa thoát ra Bắc (`+Z`), mặt sông `FloatMarketWater.shader` chảy xuôi Bắc, `FloatMarketToon.shader`, `FloatMarketWaterLane.shader`, `PortraitCameraController` (pinch-zoom, cuộn chuột zoom, kéo cam đa chế độ, tự bám ghe lúc chạy, chuyển cảnh mây 3 tầng Parallax `CloudTransition` liền mạch không giật ngược camera khi thắng).
+- [x] **Lõi mô phỏng tất định (`GheGame.Core`):** Hỗ trợ `1–3` ghe, luồng thẳng/cong, Ngã 3 (`Merge`), **Dòng Chảy Xiết (`Current`: `> < ^ v`)** với mô phỏng 2 Sub-step (`Sub-step A` đi thường + `Sub-step B` đẩy `+1` ô, giới hạn cứng `2` ô/tick), **Bèo Lục Bình (`Hyacinth`: `h H`)** làm chậm `1` tick rồi dạt rộng biến mất mở đường cho ghe sau, **Phao Chuông & Dây Chắn (`Bell & Gate`: `p P`, `d D`)** 2 kênh màu (Cam Tròn / Tím Thoi), **Cống Chui Rừng Dừa (`Culvert`: `O`)** 2 cặp cửa (Xanh Ngọc Tròn / Hồng Sen Sao) đi ngầm `1` tick, Mỏ Neo (`Anchor`, đợi `2` tick), và ghép bến tuần tự `1 → 2 → 3`.
+- [x] **117 Unit Tests (`Tools/CoreTests` & EditMode):** `AsciiGridParserTests` + `PathBoardEditorTests` (vẽ/rút mượt LinkedIn Zip + chống tạo ngã ba giả cạnh `<`/`-`) + `SimulationTests` (gồm unit test đầy đủ cho `Hyacinth`/`Current`/`Bell`/`Gate`/`Culvert`/2-Sub-step & `Validator`) + `LevelSuiteValidationTests` (kiểm định toàn bộ **30 màn**, độ cần thiết của mảnh/neo/bèo/dòng xiết/dòng hồi lưu/chuông/cổng/cống & interactive drag) + `LevelGenPipelineTests` (kiểm định 7 thuật toán sinh/validate level thuần C#) + `TutorialSystemTests` (9 chuỗi hướng dẫn & song ngữ VI `<= 12` từ) + `EconomyShopTests`.
+- [x] **30 màn qua 2 Chương (`w1-01..w1-18` & `w2-01..w2-12`):** Chương 1 *Chợ Nổi* (18 màn — gồm `w1-11` & `w1-15` cưỡi dòng hồi lưu `<`) và Chương 2 *Rừng Dừa* (12 màn — Chuông & Cổng, Cống Chui, và chung kết `w2-12`). `MainMenuController` tự dựng thanh chọn tab 2 Chương. Lưu tiến độ mở khóa, sao hoàn thành & Booster qua `PlayerPrefs`.
+- [x] **Thế giới 3D Portrait & Custom URP 14 Shaders:** Xoay hiển thị `90° CCW` (`GridCoords.Rotate90CCW`) hướng cửa thoát ra Bắc (`+Z`), mặt sông `FloatMarketWater.shader` chảy xuôi Bắc, `FloatMarketCurrent.shader` (`_ScrollSpeed=2.4`), `FloatMarketToon.shader`, `FloatMarketWaterLane.shader`, `PortraitCameraController`, `CloudTransition`.
 - [x] **Trải nghiệm chơi & Hỗ trợ:** Vẽ luồng & rút ngược mượt kiểu LinkedIn Zip (`PathBoardEngine` + `PathDrawerInput`) né bờ cát qua BFS, Undo/Redo theo nét, Tua nhanh `2x`, Booster Gợi ý (`HintGhostController`), Sổ tay Luật chơi 3 Tab (`GameGuideController`), Bàn tay hướng dẫn (`TutorialHandController`), rung Haptic Android (`HapticFeedback`) và `SafeAreaFitter`.
-- [x] **Âm thanh bản quyền & Đài Radio nổi 8 kênh:** 4 BGM (`CC BY 4.0`) + 11 SFX (`CC0 1.0`) nạp qua `AudioLibrary`, kênh âm Thủy triều riêng `_tideSfxSource`, và bánh xe Radio `100% Prefab + Fixed Pool` hỗ trợ thêm tối đa 3 file nhạc từ máy qua Windows Explorer / Android SAF (`FloatMarketAudioPickerFragment.java`).
+- [x] **Âm thanh bản quyền & Đài Radio nổi 8 kênh:** 4 BGM (`CC BY 4.0`) + 15 SFX (`CC0 1.0` & procedural `sfx_current`, `sfx_hyacinth`, `sfx_bell`, `sfx_gate`, `sfx_culvert`) nạp qua `AudioLibrary`, và bánh xe Radio `100% Prefab + Fixed Pool` hỗ trợ thêm tối đa 3 file nhạc từ máy qua Windows Explorer / Android SAF (`FloatMarketAudioPickerFragment.java`).
 - [x] **Đa ngôn ngữ Việt / Anh:** Đồng bộ trọn vẹn khóa dịch (`LocalizationKeys` / `LocalizationUtils`), toàn bộ comment/summary mã nguồn đã chuẩn hóa sang tiếng Anh.
 
 ---
@@ -42,7 +40,7 @@
   - `com.unity.textmeshpro`: `3.0.7`
   - `com.unity.ugui`: `1.0.0`
   - `com.unity.test-framework`: `1.1.33`
-- **.NET SDK** *(tùy chọn, dùng khi chạy nhanh 37 unit test lõi & kiểm định 18 level từ terminal qua `dotnet test Tools/CoreTests/CoreTests.csproj`)*
+- **.NET SDK** *(tùy chọn, dùng khi chạy nhanh 117 unit test lõi & kiểm định 30 level từ terminal qua `dotnet test Tools/CoreTests/CoreTests.csproj --no-restore`)*
 
 ---
 
@@ -54,7 +52,7 @@
    ```
 2. Mở **Unity Hub**, chọn **Add → Add project from disk** và trỏ tới thư mục vừa clone; mở bằng phiên bản **Unity `2022.3.62f2`**.
 3. Trong Unity Editor, mở scene khởi chạy chính **`Assets/Scenes/Boot.unity`** để chạy trọn vẹn luồng `Boot → MainMenu → Gameplay` *(hoặc mở trực tiếp `Assets/Scenes/MainMenu.unity` / `Assets/Scenes/Gameplay.unity` khi test nhanh; màn hình mặc định là Portrait `540×960` cửa sổ kéo giãn trên PC và khóa dọc trên Mobile)*.
-4. *(Tùy chọn)* Chạy nhanh bộ Unit Test lõi & kiểm định 18 màn ngoài Unity từ thư mục gốc repo:
+4. *(Tùy chọn)* Chạy nhanh bộ Unit Test lõi & kiểm định 30 màn ngoài Unity từ thư mục gốc repo:
    ```bash
    dotnet test Tools/CoreTests/CoreTests.csproj
    ```
@@ -91,32 +89,33 @@ Float Market/
 │  │  ├─ Core/              # Lõi mô phỏng & PathBoardEngine thuần C# (GheGame.Core, noEngineReferences: true)
 │  │  ├─ Data/              # DTO & nạp JSON màn chơi (GheGame.Data)
 │  │  ├─ Game/              # View, Audio, Board 3D Portrait, Camera, Gameplay, Localization, UI (GheGame.Game)
-│  │  ├─ Editor/            # Sync Audio, Radio Prefab Builder & Portrait Migration Editor (GheGame.Editor)
+│  │  ├─ Editor/            # FloatMarketToolWindow, LevelGen/ (ChapterConfig & solver/generator thuần C#), Mechanics/Audio/Shop/Portrait/Radio tools (GheGame.Editor)
 │  │  ├─ Tests/EditMode/    # Bộ NUnit EditMode tests (GheGame.Tests.EditMode)
 │  │  ├─ Art/               # Models 3D, Materials, Fonts, Portrait Sprites/UI và 3 Shaders URP 14
 │  │  ├─ Prefabs/           # Radio Prefabs (Radio_SystemUI, RadioSlot_Item)
-│  │  └─ Resources/         # Levels (w1-01..18.json), AudioLibrary.asset, Prefabs & Sprites động
-│  ├─ Audio/                # 4 file nhạc nền (Music/) và 11 hiệu ứng âm thanh (SFX/)
+│  │  └─ Resources/         # Levels (w1-01..18.json, w2-01..12.json), AudioLibrary.asset, Prefabs & Sprites động
+│  ├─ Audio/                # 4 file nhạc nền (Music/) và 15 hiệu ứng âm thanh (SFX/)
 │  ├─ Plugins/Android/      # Java Android SAF Plugin (FloatMarketAudioPickerFragment.java)
-│  ├─ Scenes/               # 3 scene chính: Boot.unity, MainMenu.unity, Gameplay.unity (Portrait)
+│  ├─ Scenes/               # 4 scene chính: Boot.unity, MainMenu.unity, Shop.unity, Gameplay.unity (Portrait)
 │  ├─ Settings/             # Cấu hình URP Asset & Renderer
 │  └─ TextMesh Pro/         # Tài nguyên và shader mặc định của TextMeshPro
 ├─ Packages/                # manifest.json & packages-lock.json (Unity 2022.3.62f2, URP 14.0.12)
 ├─ ProjectSettings/         # Thiết lập Portrait (540x960 / Android), Build Settings, Graphics Settings, Tags/Layers
-├─ Tools/                   # CoreTests.csproj (dotnet test 37 tests) & script Python (xử lý sprite/model)
-└─ docs/                    # Tài liệu thiết kế (chỉ theo dõi docs/GDD.md và docs/images/ trên Git)
+├─ Tools/                   # CoreTests.csproj & script Python (boat_gen, mechanics_gen, level_gen)
+└─ docs/                    # Tài liệu thiết kế (docs/GDD.md, docs/LevelGeneration.md, docs/images/)
 ```
 
 ---
 
 ## Roadmap
 
-- **Phase 1 (`v0.1.0` — Đã hoàn thành):** Lõi mô phỏng tất định + vẽ đường mượt LinkedIn Zip, đồ họa 3D Low-Poly Toon + URP shaders, hiệu ứng VFX/Haptic, Sổ tay 3 Tab, đa ngôn ngữ Việt/Anh, âm thanh bản quyền và Đài Radio nổi 8 kênh đa nền tảng.
-- **Portrait & Chapter 1 Expansion (Hiện tại):**
-  - Chuyển đổi toàn bộ dự án sang bố cục **Portrait**, bổ sung `PortraitCameraController` (Pinch-Zoom, Pan đa chế độ, Auto-Focus khi chạy), tối ưu `BoardBuilder3D` (cache `_boatBadges`, tỉa rừng dừa biên dọc), `CloudTransition` mây 3 tầng phủ kín 100%, chuyển cảnh thắng mượt không giật ngược camera.
-  - Làm mới & mở rộng Chương 1 lên **18 màn (`w1-01..w1-18`)** có độ khó cao hơn cùng **37/37** Unit Tests vượt qua `Validator` & `Simulation`.
-- **Phase 2 trở đi *(xem chi tiết tại `docs/GDD.md`)*:**
-  - Cơ chế mới: **Ngã 3 chuyển hướng xen kẽ (`SwitchOut`)**, **Cửa cống điều tiết thủy triều**, **Dòng nước xiết (`Current Boost`)** và **Trạm gom hàng giữa sông**.
+- **Phase 1 (`v0.1.0–v0.2.0` — Đã hoàn thành):** Lõi mô phỏng tất định + vẽ đường mượt LinkedIn Zip, đồ họa 3D Low-Poly Toon + URP shaders, bố cục Portrait + Camera Cramer `2×2` + `CloudTransition`, Interactive Tutorial, Shop `Shop.unity` & Daily Rewards, Đài Radio nổi 8 kênh đa nền tảng.
+- **Mechanics Overhaul & Level Tool (`v0.3.0` — Hiện tại):**
+  - Gỡ bỏ hoàn toàn hệ thống Thủy triều cũ (`Shoal`/`Bridge`); hoàn thiện 6 cơ chế gồm bãi bèo `Hyacinth.obj` dạt rộng hai bên rồi chìm & thu nhỏ biến mất, sửa lỗi vẽ cua cạnh `<`/`-` tạo ngã ba giả trong `PathBoardEngine`, làm bật hiệu ứng lao vút `Current` & dòng hồi lưu `<`.
+  - Triển khai đầy đủ 30 màn lưới mở kiểu Railbound qua 2 Chương (`w1-01..w1-18` & `w2-01..w2-12`): **Phao Chuông & Cổng đá 2 cánh (`Bell & Gate`: `p P`, `d D`)**, **Cống Chui Rừng Dừa (`Culvert`: `O`)**, popup hoàn thành chương, thanh chọn tab 2 Chương trong `MainMenuController`, 9 chuỗi Tutorial, 15 SFX và **`117/117`** Unit Tests pass.
+  - Hợp nhất toàn bộ công cụ Unity Editor về một cửa sổ duy nhất **`Float Market -> Float Market Tool`** tích hợp engine sinh/kiểm định level thuần C# (`ChapterConfig`, SAW, SA, A\*, Branch & Bound, Greedy, Ablation, Điểm độ khó) và tài liệu `docs/LevelGeneration.md`.
+- **Lộ trình tiếp theo (`v0.4.0`+ — xem `docs/GDD.md`):**
+  - Ngã 3 chuyển hướng xen kẽ (`SwitchOut`) và Trạm gom hàng giữa sông.
   - Bổ sung World 2 (*Phố cổ Hội An*), World 3 (*Vịnh Hạ Long*), chấm **1–3 Sao theo Par Budget**, **GUI Level Editor**, dữ liệu hóa Tutorial/Localization, công tắc Haptic trên UI và tối ưu APK (`SpriteAtlas`, nén texture Tripo, GPU Instancing `Bank_Palm`, dọn package thừa trong `manifest.json`).
 
 ---
@@ -125,13 +124,14 @@ Float Market/
 
 - **Quy ước commit:** Sử dụng tiền tố rõ ràng theo loại thay đổi (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`), mô tả ngắn gọn phạm vi sửa.
 - **Quy ước branch:** Nhánh chính `master`; các tính năng hoặc bản sửa mới nên tách từ `master` theo mẫu `feat/<mo-ta>`, `fix/<mo-ta>`, `docs/<mo-ta>`.
-- **Kiểm tra trước khi commit:** Nếu có chỉnh sửa logic hoặc level trong `Assets/_Game/Core/` hay `Assets/_Game/Resources/Levels/`, bắt buộc chạy `dotnet test Tools/CoreTests/CoreTests.csproj` đảm bảo **`37/37` test pass** và giữ `GheGame.Core` không tham chiếu `UnityEngine`/`UnityEditor`.
+- **Kiểm tra trước khi commit:** Nếu có chỉnh sửa logic hoặc level trong `Assets/_Game/Core/` hay `Assets/_Game/Resources/Levels/`, bắt buộc chạy `dotnet test Tools/CoreTests/CoreTests.csproj --no-restore` đảm bảo **`117/117` test pass** và giữ `GheGame.Core` không tham chiếu `UnityEngine`/`UnityEditor`.
 
 ---
 
 ## Tài liệu
 
 - [Game Design Document (GDD)](docs/GDD.md)
+- [Thuật toán sinh & kiểm định level](docs/LevelGeneration.md)
 - [Credits & Giấy phép âm thanh bên thứ ba](CREDITS.md)
 
 ---

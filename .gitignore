@@ -62,9 +62,13 @@ PROJECT_SPEC.md
 Float_Market_GDD.docx
 docs/
 
-# Docs: chỉ theo dõi GDD, phần còn lại là tài liệu cá nhân
+# Docs: chỉ theo dõi GDD và LevelGeneration, phần còn lại là tài liệu cá nhân
 !docs/
 docs/*
 !docs/GDD.md
+!docs/LevelGeneration.md
 !docs/images/
+
+# Backup tạo tự động khi lưu level đè từ Float Market Tool
+Backups/
 

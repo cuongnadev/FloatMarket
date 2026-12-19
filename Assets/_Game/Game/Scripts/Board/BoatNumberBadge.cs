@@ -152,6 +152,15 @@ namespace GheGame.Game.Board
       }
     }
 
+    /// <summary>Shows or hides the boat number badge (e.g. while submerged inside a Culvert tunnel).</summary>
+    public void SetVisible(bool visible)
+    {
+      if (gameObject.activeSelf != visible)
+      {
+        gameObject.SetActive(visible);
+      }
+    }
+
     private void LateUpdate()
     {
       if (!_mainCamLookedUp && _mainCam == null)

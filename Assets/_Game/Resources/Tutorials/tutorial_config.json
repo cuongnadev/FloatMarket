@@ -15,14 +15,14 @@
             "kind": "corridor",
             "path": [
               "boat_1",
-              "water_3_1"
+              "water_4_5"
             ],
             "shape": "rect"
           },
           "demo": {
             "path": [
               "boat_1",
-              "water_3_1"
+              "water_4_5"
             ],
             "loop": true
           },
@@ -75,7 +75,8 @@
             "kind": "corridor",
             "path": [
               "boat_1",
-              "water_3_1",
+              "water_6_5",
+              "water_6_2",
               "goal"
             ],
             "shape": "rect"
@@ -206,60 +207,23 @@
       ]
     },
     {
-      "id": "tide_shoal",
+      "id": "hyacinth",
       "trigger": {
-        "tag": "tide_shoal"
+        "tag": "hyacinth"
       },
       "priority": 4,
       "steps": [
         {
-          "id": "tide_shoal_1_gauge",
-          "type": "info",
-          "target": {
-            "kind": "ui",
-            "id": "panel_tide",
-            "shape": "rect",
-            "pulse": true
-          },
-          "demo": null,
-          "text_key": "tut_tide_shoal_1",
-          "next_button": true,
-          "allowed": []
-        },
-        {
-          "id": "tide_shoal_2_obstacle",
+          "id": "hyacinth_1_obstacle",
           "type": "info",
           "target": {
             "kind": "tile_kind",
-            "id": "Shoal",
+            "id": "Hyacinth",
             "shape": "rect",
             "pulse": true
           },
           "demo": null,
-          "text_key": "tut_tide_shoal_2",
-          "next_button": true,
-          "allowed": []
-        }
-      ]
-    },
-    {
-      "id": "tide_bridge",
-      "trigger": {
-        "tag": "tide_bridge"
-      },
-      "priority": 5,
-      "steps": [
-        {
-          "id": "tide_bridge_1_obstacle",
-          "type": "info",
-          "target": {
-            "kind": "tile_kind",
-            "id": "Bridge",
-            "shape": "rect",
-            "pulse": true
-          },
-          "demo": null,
-          "text_key": "tut_tide_bridge_1",
+          "text_key": "tut_hyacinth_1",
           "next_button": true,
           "allowed": []
         }
@@ -270,7 +234,7 @@
       "trigger": {
         "tag": "anchor"
       },
-      "priority": 6,
+      "priority": 5,
       "steps": [
         {
           "id": "anchor_1_draw_lane",
@@ -278,23 +242,25 @@
           "target": {
             "kind": "corridor",
             "path": [
-              "boat_1",
-              "water_2_2",
-              "tile_kind:Shoal"
+              "boat_2",
+              "water_4_1",
+              "water_4_2",
+              "tile_kind:Hyacinth"
             ],
             "shape": "rect"
           },
           "demo": {
             "path": [
-              "boat_1",
-              "water_2_2"
+              "boat_2",
+              "water_4_1",
+              "water_4_2"
             ],
             "loop": true
           },
           "text_key": "tut_anchor_1",
           "next_button": false,
           "allowed": [
-            "boat_1"
+            "boat_2"
           ],
           "complete": {
             "event": "anchor_slot_ready"
@@ -350,7 +316,7 @@
       "trigger": {
         "tag": "fixed_merge"
       },
-      "priority": 7,
+      "priority": 6,
       "steps": [
         {
           "id": "fixed_merge_1_info",
@@ -369,23 +335,83 @@
       ]
     },
     {
-      "id": "asymmetric_tide",
+      "id": "current",
       "trigger": {
-        "tag": "asymmetric_tide"
+        "tag": "current"
       },
-      "priority": 8,
+      "priority": 7,
       "steps": [
         {
-          "id": "asym_tide_1_info",
+          "id": "current_1_obstacle",
           "type": "info",
           "target": {
-            "kind": "ui",
-            "id": "panel_tide",
+            "kind": "tile_kind",
+            "id": "Current",
             "shape": "rect",
             "pulse": true
           },
           "demo": null,
-          "text_key": "tut_asym_tide_1",
+          "text_key": "tut_current_1",
+          "next_button": true,
+          "allowed": []
+        }
+      ]
+    },
+    {
+      "id": "gate_bell",
+      "trigger": {
+        "tag": "gate_bell"
+      },
+      "priority": 8,
+      "steps": [
+        {
+          "id": "gate_bell_1_bell",
+          "type": "info",
+          "target": {
+            "kind": "tile_kind",
+            "id": "Bell",
+            "shape": "rect",
+            "pulse": true
+          },
+          "demo": null,
+          "text_key": "tut_gate_bell_1",
+          "next_button": true,
+          "allowed": []
+        },
+        {
+          "id": "gate_bell_2_gate",
+          "type": "info",
+          "target": {
+            "kind": "tile_kind",
+            "id": "Gate",
+            "shape": "rect",
+            "pulse": true
+          },
+          "demo": null,
+          "text_key": "tut_gate_bell_2",
+          "next_button": true,
+          "allowed": []
+        }
+      ]
+    },
+    {
+      "id": "culvert",
+      "trigger": {
+        "tag": "culvert"
+      },
+      "priority": 9,
+      "steps": [
+        {
+          "id": "culvert_1_portal",
+          "type": "info",
+          "target": {
+            "kind": "tile_kind",
+            "id": "Culvert",
+            "shape": "rect",
+            "pulse": true
+          },
+          "demo": null,
+          "text_key": "tut_culvert_1",
           "next_button": true,
           "allowed": []
         }

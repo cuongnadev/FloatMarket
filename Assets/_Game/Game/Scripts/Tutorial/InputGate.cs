@@ -228,11 +228,17 @@ namespace GheGame.Game.Tutorial
         return k != TileKind.Bank && k != TileKind.Mother;
       }
 
-      // Anchor drop step: permit straight cells eligible for anchor, or boat_1 on empty cold resume
+      // Anchor drop step: permit straight cells eligible for anchor, or any boat on empty cold resume
       if (HasAllowedToken("anchor_cell") && pathDrawer != null)
       {
         if (pathDrawer.CanPlaceAnchorAt(cell)) return true;
-        if (pathDrawer.TotalUsed == 0 && IsCellOwnedByBoatStartOrNeighbor(cell, level, 1)) return true;
+        if (pathDrawer.TotalUsed == 0 && level.Boats != null)
+        {
+          for (int i = 0; i < level.Boats.Count; i++)
+          {
+            if (IsCellOwnedByBoatStartOrNeighbor(cell, level, level.Boats[i].N)) return true;
+          }
+        }
       }
 
       // Retract step: allow touching any placed waterway tile, or Boat 1 start if resumed empty

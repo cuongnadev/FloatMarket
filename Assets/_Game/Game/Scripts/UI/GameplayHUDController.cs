@@ -16,7 +16,7 @@ namespace GheGame.Game.UI
   /// <summary>
   /// Manages all 4 HUD corners in Railbound style (event-driven, zero per-frame Update polling),
   /// including wooden slot button backing, active tool halo, Undo/Redo, visual Hint Booster,
-  /// Play button tutorial pulse hook, Tide countdown badge, and Chapter 1 Victory Screen.
+  /// Play button tutorial pulse hook, and Chapter 1 Victory Screen.
   /// </summary>
   public class GameplayHUDController : MonoBehaviour
   {
@@ -39,11 +39,6 @@ namespace GheGame.Game.UI
     [SerializeField] private TMP_Text txtLevelId;
     [SerializeField] private Button btnHint;
     [SerializeField] private TMP_Text txtHintBadge;
-
-    [Header("Tide Gauge (Auto-shown on Bridge/Shoal levels)")]
-    [SerializeField] private GameObject panelTideGauge;
-    [SerializeField] private TMP_Text txtTide;
-    [SerializeField] private TideProgressBarView tideProgressBar;
 
     [Header("Bottom-Left Group (Budget & Place/Erase Modes)")]
     [SerializeField] private GameObject panelBudgetBar;
@@ -114,8 +109,6 @@ namespace GheGame.Game.UI
 
     private static readonly Color ColorTextNormal = new Color(0.176f, 0.129f, 0.094f, 1f); // #2D2118
     private static readonly Color ColorTextEmpty = new Color(0.851f, 0.220f, 0.161f, 1f); // #D93829
-    private static readonly Color ColorTideHigh = new Color(0.102f, 0.420f, 0.471f, 1f); // #1A6B78
-    private static readonly Color ColorTideLow = new Color(0.761f, 0.400f, 0.110f, 1f); // #C2661C
 
     private static readonly Color ColorActive = Color.white;
     private static readonly Color ColorInactiveMode = new Color(0.84f, 0.80f, 0.75f, 0.86f);
@@ -143,8 +136,6 @@ namespace GheGame.Game.UI
     private RectTransform _anchorRect;
     private Vector2 _anchorBasePos;
 
-    private Coroutine _tidePopRoutine;
-    private int _lastTideTick;
     private Coroutine _playPulseRoutine;
     private GameObject _playPulseHalo;
     private Image _playPulseHaloImg;
@@ -153,7 +144,6 @@ namespace GheGame.Game.UI
     private GameObject _hintPulseHalo;
     private Image _hintPulseHaloImg;
     private bool _hintPulseActive;
-    private bool? _lastTideHigh;
     private bool _isToastAnimating;
     private Coroutine _winCoinRoutine;
     private Camera _cachedMainCam;
@@ -168,6 +158,7 @@ namespace GheGame.Game.UI
       victoryStars,
       txtVictoryRibbon,
       txtVictoryBody,
+      btnVictoryReplay,
       txtVictoryReplayLabel,
       txtVictoryMenuLabel);
 
@@ -241,15 +232,6 @@ namespace GheGame.Game.UI
       // Add subtle drop shadows beneath main HUD bars and Play compass button
       EnsureDropShadow(panelBudgetBar, -6f);
       EnsureDropShadow(panelAnchorBar, -6f);
-      EnsureDropShadow(panelTideGauge, -5f);
-      if (tideProgressBar == null && panelTideGauge != null)
-      {
-        tideProgressBar = TideProgressBarView.EnsureAttached(panelTideGauge, txtTide);
-      }
-      else if (tideProgressBar != null)
-      {
-        tideProgressBar.InitializeUi(txtTide);
-      }
       if (txtLevelId != null && txtLevelId.transform.parent != null)
         EnsureDropShadow(txtLevelId.transform.parent.gameObject, -5f);
       if (btnPlayStop != null)
@@ -306,8 +288,6 @@ namespace GheGame.Game.UI
         runner.OnFastForwardChanged += RefreshFastForward;
         runner.OnRunFinished += HandleRunFinished;
         runner.OnLevelLoaded += RefreshAll;
-        runner.OnTideChanged += RefreshTide;
-        runner.OnTideTimelineUpdated += RefreshTideTimeline;
         runner.OnChapterCompleted += ShowChapterVictoryPopup;
       }
       if (hintController != null) hintController.OnHintStateChanged += RefreshHintBadge;
@@ -335,8 +315,6 @@ namespace GheGame.Game.UI
         runner.OnFastForwardChanged -= RefreshFastForward;
         runner.OnRunFinished -= HandleRunFinished;
         runner.OnLevelLoaded -= RefreshAll;
-        runner.OnTideChanged -= RefreshTide;
-        runner.OnTideTimelineUpdated -= RefreshTideTimeline;
         runner.OnChapterCompleted -= ShowChapterVictoryPopup;
       }
       if (hintController != null) hintController.OnHintStateChanged -= RefreshHintBadge;
@@ -392,17 +370,6 @@ namespace GheGame.Game.UI
       RefreshRunState(runner != null && runner.IsRunning);
       RefreshFastForward(runner != null && runner.IsFastForward);
 
-      bool showTide = board != null && board.HasTideObstacles;
-      if (panelTideGauge != null) panelTideGauge.SetActive(showTide);
-      _lastTideHigh = null;
-      if (showTide && board.CurrentLevel != null)
-      {
-        tideProgressBar?.Configure(board.CurrentLevel.TidePeriod, board.CurrentLevel.TideHigh);
-        bool startHigh = Simulation.IsHighTide(0, board.CurrentLevel.TidePeriod, board.CurrentLevel.TideHigh);
-        RefreshTide(0, startHigh);
-        RefreshTideTimeline(0, 0f, true);
-      }
-
       VictoryPopup.Hide();
       SetPlayButtonPulse(false);
       SetHintButtonHighlight(false);
@@ -413,10 +380,6 @@ namespace GheGame.Game.UI
     private void RefreshLocalizedLabels()
     {
       RefreshHintBadge();
-      if (panelTideGauge != null && panelTideGauge.activeSelf && _lastTideHigh.HasValue)
-      {
-        RefreshTide(_lastTideTick, _lastTideHigh.Value);
-      }
       VictoryPopup.RefreshLocalizationIfOpen();
     }
 
@@ -490,51 +453,6 @@ namespace GheGame.Game.UI
       _budgetPopRoutine = null;
     }
 
-    private void RefreshTide(int tick, bool isHighTide)
-    {
-      _lastTideTick = tick;
-      if (txtTide == null || board == null || board.CurrentLevel == null) return;
-      if (panelTideGauge != null && !panelTideGauge.activeSelf) return;
-
-      int period = Mathf.Max(1, board.CurrentLevel.TidePeriod);
-      int high = Mathf.Clamp(board.CurrentLevel.TideHigh, 0, period);
-      int phase = tick % period;
-      int ticksLeft = isHighTide ? (high - phase) : (period - phase);
-
-      LocalizationUtils.ApplyFormat(txtTide, isHighTide ? LocKey.HudTideHigh : LocKey.HudTideLow, ticksLeft);
-      txtTide.color = isHighTide ? ColorTideHigh : ColorTideLow;
-
-      if (_lastTideHigh.HasValue && _lastTideHigh.Value != isHighTide && panelTideGauge != null && panelTideGauge.activeInHierarchy)
-      {
-        if (_tidePopRoutine != null) StopCoroutine(_tidePopRoutine);
-        _tidePopRoutine = StartCoroutine(PopTideGaugeRoutine());
-      }
-      _lastTideHigh = isHighTide;
-    }
-
-    private void RefreshTideTimeline(int activeTick, float subTickProgress, bool isIdle)
-    {
-      if (tideProgressBar == null || panelTideGauge == null || !panelTideGauge.activeSelf) return;
-      tideProgressBar.SetTimeline(activeTick, subTickProgress, isIdle);
-    }
-
-    private IEnumerator PopTideGaugeRoutine()
-    {
-      Transform tr = panelTideGauge.transform;
-      float duration = 0.22f;
-      float elapsed = 0f;
-      while (elapsed < duration)
-      {
-        elapsed += Time.unscaledDeltaTime;
-        float t = Mathf.Clamp01(elapsed / duration);
-        float s = 1f + Mathf.Sin(t * Mathf.PI) * 0.12f;
-        tr.localScale = Vector3.one * s;
-        yield return null;
-      }
-      tr.localScale = Vector3.one;
-      _tidePopRoutine = null;
-    }
-
     private void RefreshToolMode(EditToolMode mode)
     {
       SetModeButtonHighlight(btnModePlace, mode == EditToolMode.Place);
@@ -594,17 +512,19 @@ namespace GheGame.Game.UI
       if (result.Outcome == Outcome.Won)
       {
         Economy.LevelCoinRewardResult coins = runner != null ? runner.LastWinCoinReward : default;
+        bool isChapterEnd = GameSession.IsLastLevelOfCurrentChapter;
+        string chapterTitle = LocalizationUtils.Get(GameSession.CurrentChapter == 1 ? LocKey.Chapter1Tab : LocKey.Chapter2Tab);
         if (coins.TotalCoins > 0 && panelWinCoinBanner != null)
         {
           ShowWinCoinBannerAndBurst(coins);
-          if (!GameSession.HasNextLevel)
+          if (isChapterEnd)
           {
-            ShowStatus(LocalizationUtils.Get(LocKey.HudWinChapterToast), 4f);
+            ShowStatus(LocalizationUtils.Format(LocKey.HudWinChapterToast, chapterTitle), 4f);
           }
         }
-        else if (!GameSession.HasNextLevel)
+        else if (isChapterEnd)
         {
-          string chapterMsg = LocalizationUtils.Get(LocKey.HudWinChapterToast);
+          string chapterMsg = LocalizationUtils.Format(LocKey.HudWinChapterToast, chapterTitle);
           if (coins.TotalCoins > 0)
             chapterMsg += $"\n+{coins.TotalCoins} {LocalizationUtils.Get(LocKey.CoinUnit)}";
           ShowStatus(chapterMsg, 4f);
@@ -813,7 +733,6 @@ namespace GheGame.Game.UI
         case "btn_mode_anchor": rect = btnModeAnchor != null ? btnModeAnchor.GetComponent<RectTransform>() : null; return rect != null;
         case "btn_mode_place": rect = btnModePlace != null ? btnModePlace.GetComponent<RectTransform>() : null; return rect != null;
         case "btn_mode_erase": rect = btnModeErase != null ? btnModeErase.GetComponent<RectTransform>() : null; return rect != null;
-        case "panel_tide": rect = panelTideGauge != null ? panelTideGauge.GetComponent<RectTransform>() : null; return rect != null;
         case "panel_budget": rect = panelBudgetBar != null ? panelBudgetBar.GetComponent<RectTransform>() : null; return rect != null;
         case "panel_anchor": rect = panelAnchorBar != null ? panelAnchorBar.GetComponent<RectTransform>() : null; return rect != null;
         case "btn_hint": rect = BtnHintRect; return rect != null;
@@ -918,6 +837,7 @@ namespace GheGame.Game.UI
     {
       if (CheckLocked(TutorialAction.SystemNav, "btn_home")) return;
       if (CloudTransition.IsTransitioning) return;
+      AudioManager.SetMusicDucked(false);
       CloudTransition.TransitionToScene(mainMenuSceneName);
     }
 
@@ -932,8 +852,16 @@ namespace GheGame.Game.UI
     private void OnVictoryReplayClicked()
     {
       if (CloudTransition.IsTransitioning || runner == null) return;
-      GameSession.SelectLevel(0);
-      CloudTransition.TransitionAction(() => runner.LoadLevel(GameSession.CurrentLevelId));
+      AudioManager.SetMusicDucked(false);
+      if (GameSession.TryGetNextChapterFirstIndex(out int nextIdx))
+      {
+        GameSession.SelectLevel(nextIdx);
+        CloudTransition.TransitionAction(() => runner.LoadLevel(GameSession.CurrentLevelId));
+      }
+      else
+      {
+        CloudTransition.TransitionToScene(mainMenuSceneName);
+      }
     }
 
     private void ShowStatus(string message, float duration = -1f)

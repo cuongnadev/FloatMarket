@@ -21,4 +21,4 @@ Dat 4 file nhac (dinh dang .mp3, .ogg, hoac .wav) vao dung thu muc nay theo ten 
 
 Khi copy xong vao thu muc nay trong Unity Editor:
 - Script AudioAssetSetupEditor tu dong cau hinh Load Type = Streaming, Vorbis 65% (Android 60%), Preload Audio Data = Off.
-- Tu dong tao & cap nhat Assets/_Game/Resources/AudioLibrary.asset (hoac bam menu: Float Market -> Audio -> Sync Audio Library).
+- Tu dong tao & cap nhat Assets/_Game/Resources/AudioLibrary.asset (hoac mo: Float Market -> Float Market Tool -> Audio -> Sync Audio Library).

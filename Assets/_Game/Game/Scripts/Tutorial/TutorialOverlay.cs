@@ -14,7 +14,7 @@ namespace GheGame.Game.Tutorial
 {
   /// <summary>
   /// Non-blocking NextStep.js-inspired tutorial overlay powered by shared TutorialTargetResolver &amp; ProceduralUiSprites:
-  /// - Docks the sleek progress card strictly inside Top/Bottom Safe Strips away from HUD, Play, Anchor/Tide bars, and the active river.
+  /// - Docks the sleek progress card strictly inside Top/Bottom Safe Strips away from HUD, Play, Anchor bar, and the active river.
   /// - Supports arbitrary whitelisted HUD buttons via InputGate.AllowedTokens without hardcoding UI button names.
   /// - Preserves sibling isolation under Panel_TutorialOverlay so buttons never inherit DimBackdrop's ICanvasRaycastFilter.
   /// </summary>
@@ -402,8 +402,6 @@ namespace GheGame.Game.Tutorial
         IncludeHudTop(_hud.BtnPlayStopRect, sh, canvasH, ref bottomHudTopCanvasY);
         if (_hud.TryGetTutorialTargetRect("panel_anchor", out RectTransform anchorBar))
           IncludeHudTop(anchorBar, sh, canvasH, ref bottomHudTopCanvasY);
-        if (_hud.TryGetTutorialTargetRect("panel_tide", out RectTransform tideBar))
-          IncludeHudTop(tideBar, sh, canvasH, ref bottomHudTopCanvasY);
       }
 
       float rightMargin = 48f;

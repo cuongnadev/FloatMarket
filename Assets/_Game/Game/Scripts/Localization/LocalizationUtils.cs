@@ -32,6 +32,8 @@ namespace GheGame.Game.Localization
       [LocKey.MenuLevels] = "CHỌN MÀN",
       [LocKey.LevelsTitle] = "CHỌN MÀN CHƠI",
       [LocKey.LevelsLocked] = "KHÓA",
+      [LocKey.Chapter1Tab] = "Chương 1: Chợ Nổi",
+      [LocKey.Chapter2Tab] = "Chương 2: Rừng Dừa",
       [LocKey.CommonClose] = "Đóng",
       [LocKey.CommonCloseUpper] = "ĐÓNG",
 
@@ -45,13 +47,11 @@ namespace GheGame.Game.Localization
       [LocKey.SettingsResetConfirm] = "Chắc chắn xóa?",
       [LocKey.SettingsResetDone] = "Đã về 1-1!",
 
-      // HUD & Tides
+      // HUD
       [LocKey.BoardGoalBadge] = "ĐÍCH",
       [LocKey.HudHintFree] = "FREE",
-      [LocKey.HudTideHigh] = "Nước Lớn ({0})",
-      [LocKey.HudTideLow] = "Nước Ròng ({0})",
       [LocKey.HudWinDelivery] = "Hoàn thành chuyến hàng!",
-      [LocKey.HudWinChapterToast] = "Chúc mừng! Bạn đã hoàn thành Chương 1!",
+      [LocKey.HudWinChapterToast] = "Chúc mừng! Bạn đã hoàn thành {0}!",
 
       // Interactive Tutorial
       [LocKey.TutorialSkip] = "Bỏ qua hướng dẫn",
@@ -70,14 +70,15 @@ namespace GheGame.Game.Localization
       [LocKey.TutBasicPlay] = "Bấm Play để thuyền chạy.",
       [LocKey.TutMultiAction] = "Nối ghe theo thứ tự 1 → 2 → 3 tới ĐÍCH.",
       [LocKey.TutMergeAction] = "Kéo luồng ghe 2 chạm luồng 1 để gộp.",
-      [LocKey.TutTideShoal1] = "Thanh thủy triều báo nhịp Nước Lớn và Nước Ròng.",
-      [LocKey.TutTideShoal2] = "Bãi nông chỉ qua được lúc Nước Lớn. Hãy canh nhịp!",
-      [LocKey.TutTideBridge1] = "Gầm cầu chỉ chui được lúc Nước Ròng.",
-      [LocKey.TutAnchor1] = "Nối luồng thẳng qua bãi nông trước khi thả Neo.",
+      [LocKey.TutHyacinth1] = "Ghe đầu dọn bèo sẽ chậm 1 nhịp; ghe sau qua mượt.",
+      [LocKey.TutAnchor1] = "Nối luồng thẳng cho ghe 2 trước khi thả Neo.",
       [LocKey.TutAnchor2] = "Bấm nút Mỏ Neo để chọn công cụ thả Neo.",
       [LocKey.TutAnchor3] = "Chạm luồng thẳng để thả Neo đợi 2 nhịp.",
       [LocKey.TutFixedMerge1] = "Ngã 3 cố định đã chốt hướng ra.",
-      [LocKey.TutAsymTide1] = "Chu kỳ nước đổi nhịp. Hãy nhìn số nhịp!",
+      [LocKey.TutCurrent1] = "Dòng nước xiết chỉ đi xuôi mũi tên, đẩy nhanh gấp đôi.",
+      [LocKey.TutGateBell1] = "Ghe chạm Phao Chuông sẽ đóng hoặc mở Cổng cùng màu.",
+      [LocKey.TutGateBell2] = "Đưa ghe rung Chuông trước để mở Cổng cho ghe sau.",
+      [LocKey.TutCulvert1] = "Cống chui nối hai cửa cùng màu, mất 1 nhịp ngầm.",
 
       [LocKey.TutBasic1] = "Đây là ghe 1. Ghe cần tới ĐÍCH.",
       [LocKey.TutBasic2] = "Xem mẫu: chạm giữ ghe 1 rồi kéo để vẽ luồng.",
@@ -94,8 +95,10 @@ namespace GheGame.Game.Localization
 
       // Chapter Victory
       [LocKey.VictoryRibbon] = "CHIẾN THẮNG!",
-      [LocKey.VictoryBody] = "Bạn đã hoàn thành trọn vẹn {0}/{0} màn\nChương 1: Chợ Nổi Miền Tây!",
+      [LocKey.VictoryBody] = "Bạn đã hoàn thành trọn vẹn {0}/{0} màn\nChương 1 & Chương 2: Chợ Nổi & Rừng Dừa!",
+      [LocKey.VictoryChapterBody] = "Bạn đã hoàn thành trọn vẹn {0}/{0} màn\n{1}!",
       [LocKey.VictoryReplay] = "Chơi lại",
+      [LocKey.VictoryNextChapter] = "Tiếp theo",
       [LocKey.VictoryMenu] = "Về Menu",
 
       // Hint Booster
@@ -105,30 +108,44 @@ namespace GheGame.Game.Localization
       [LocKey.HintDefault] = "Gợi ý: Nối các ghe về bến Ghe Sỉ theo đúng thứ tự 1 → 2 → 3!",
 
       // 18 Chapter 1 Level Hints
-      [LocKey.HintW101] = "Gợi ý: Kéo nối thẳng luồng từ ghe đến bến Ghe Sỉ!",
-      [LocKey.HintW102] = "Gợi ý: Kéo luồng lượn chữ S vòng qua hai cù lao dừa!",
-      [LocKey.HintW103] = "Gợi ý: Kéo nhánh Ghe 2 đâm lên nhập vào luồng Ghe 1 để tạo Ngã 3!",
-      [LocKey.HintW104] = "Gợi ý: Ghe Đỏ (1) từ trên đi thẳng qua; hãy cho Ghe Vàng (2) vòng xuống phía dưới để nối đuôi!",
-      [LocKey.HintW105] = "Gợi ý: Ghe Đỏ đi thẳng, Ghe Vàng nhập từ trên, còn Ghe Xanh (3) vòng qua cù lao dưới nối đuôi cuối!",
-      [LocKey.HintW106] = "Gợi ý: Bãi nông chỉ qua được lúc NƯỚC LỚN! Hãy vòng thêm 2 ô bên dưới để canh con nước.",
-      [LocKey.HintW107] = "Gợi ý: Gầm cầu chỉ chui được lúc NƯỚC RÒNG! Cho Ghe 1 vòng nhẹ 2 ô rồi Ghe 2 nối đuôi qua chung nhịp Ròng.",
-      [LocKey.HintW108] = "Gợi ý: Chọn chế độ Mỏ Neo và thả lên ô luồng thẳng trước bãi nông để đợi Nước Lớn!",
-      [LocKey.HintW109] = "Gợi ý: Thả Mỏ Neo trước Ghe Vàng (2) để nhường Ghe Đỏ (1) nhập Ngã 3 cố định trước!",
-      [LocKey.HintW110] = "Gợi ý: Ghe Đỏ (1) đi vòng vượt bãi nông dọc; Ghe Vàng (2) chui cầu Nước Ròng rồi thả Mỏ Neo nhường đường!",
-      [LocKey.HintW111] = "Gợi ý: Dùng cả 2 Mỏ Neo ở hai nhánh trước khi hợp lưu để cả hai ghe vượt Bãi Nông lúc Lớn và Cầu lúc Ròng!",
-      [LocKey.HintW112] = "Gợi ý: Dùng 2 Mỏ Neo cho Ghe Đỏ & Ghe Vàng, còn Ghe Xanh (3) đi vòng qua cù lao dưới đợi nhịp cầu Ròng kế tiếp!",
-      [LocKey.HintW113] = "Gợi ý: Ghe Đỏ (1) từ trên đi xuống cần 1 Mỏ Neo để qua cầu Nước Ròng; Ghe Vàng (2) lội ngược sang trái rồi vòng lên nối đuôi!",
-      [LocKey.HintW114] = "Gợi ý: Cả Ghe Đỏ (1) và Ghe Xanh (3) dùng CHUNG 1 Mỏ Neo! Ghe Vàng (2) vòng đường trên xen giữa vượt bãi nông.",
-      [LocKey.HintW115] = "Gợi ý: Con nước lệch pha (2 Lớn / 4 Ròng)! Dùng 2 Mỏ Neo cùng vòng cua phía dưới để Ghe 2 đón nhịp Lớn thứ hai.",
-      [LocKey.HintW116] = "Gợi ý: Đặt 2 Mỏ Neo cho Ghe 1 và Ghe 2; Ghe 3 vòng cua qua cù lao dưới cùng vượt cầu dọc và bãi nông nối đuôi!",
-      [LocKey.HintW117] = "Gợi ý: Ghe Xanh (3) vòng qua góc cua dưới nhập trước Bãi Nông sau Ghe Đỏ (1); Ghe Vàng (2) thả Neo trên góc phải để vào giữa!",
-      [LocKey.HintW118] = "Gợi ý: Con nước 3/6! Đặt đủ 3 Mỏ Neo trên 3 nhánh, cho Ghe 2 vòng trên qua cầu dọc và Ghe 3 vòng dưới về hợp lưu!",
+      [LocKey.HintW101] = "Gợi ý: Đừng nối thẳng — kéo vòng lên đi qua mảnh dọc cố định (|) ở (6,3) để về Đích!",
+      [LocKey.HintW102] = "Gợi ý: Uốn luồng đi qua đủ hai mảnh cố định (|) ở (4,3) và (-) ở (5,1) trước khi cập bến!",
+      [LocKey.HintW103] = "Gợi ý: Ghe Vàng (2) xuất phát gần hơn — vòng ghe 2 nối sau Ghe Đỏ (1) để giữ đúng thứ tự 1→2!",
+      [LocKey.HintW104] = "Gợi ý: Ghe Đỏ (1) ở xa hơn nên phải đi đường ngắn nhất; cho Ghe Vàng (2) đi vòng nhập đuôi sau!",
+      [LocKey.HintW105] = "Gợi ý: Ba ghe đứng ngược thứ tự — ưu tiên đường thẳng cho Ghe 1, vòng Ghe 2 rồi Ghe 3 nối đuôi 1→2→3!",
+      [LocKey.HintW106] = "Gợi ý: Ghe Vàng (2) xuất phát trước — dẫn qua đám bèo dọc (H) ở (5,2) để chậm 1 nhịp nhường Ghe Đỏ (1)!",
+      [LocKey.HintW107] = "Gợi ý: Cho Ghe Vàng (2) băng qua cả hai đám bèo h(5,1) và H(6,2) để Ghe Đỏ (1) về bến trước!",
+      [LocKey.HintW108] = "Gợi ý: Gộp hai ghe trước đám bèo h(6,3), rồi thả Mỏ Neo tại (4,2) trên nhánh Ghe Vàng (2)!",
+      [LocKey.HintW109] = "Gợi ý: Đưa cả hai ghe vào Ngã 3 cố định (┴) ở (6,3) và thả Mỏ Neo tại (5,2) chặn Ghe Vàng (2)!",
+      [LocKey.HintW110] = "Gợi ý: Đưa Ghe Đỏ (1) lướt dòng nước xiết (>) ở (3,1) để vượt trước Ghe Vàng (2)!",
+      [LocKey.HintW111] = "Gợi ý: Ghe Vàng (2) quay Tây cưỡi dòng hồi lưu (<) ở (6,1) và thả Neo tại (5,2) nhường Ghe Đỏ (1)!",
+      [LocKey.HintW112] = "Gợi ý: Ghe Đỏ (1) lướt dòng xiết (>) ở (3,1); thả Neo tại (5,2) rồi gom cả 3 ghe qua Ngã 3 cố định (6,3)!",
+      [LocKey.HintW113] = "Gợi ý: Dẫn Ghe Đỏ (1) lướt hai dòng xiết tách rời ở (3,1) và (5,1); thả Neo tại (5,4) giữ Ghe Vàng (2)!",
+      [LocKey.HintW114] = "Gợi ý: Ghe Đỏ (1) vọt lên theo dòng xiết (^); Ghe Vàng (2) dọn bèo H(5,2) mở lối mượt cho Ghe Xanh (3)!",
+      [LocKey.HintW115] = "Gợi ý: Ghe 1 lướt (>) và dọn bèo h(6,3); Ghe 3 cưỡi dòng hồi lưu (<) ở (5,5); thả Neo tại (4,2)!",
+      [LocKey.HintW116] = "Gợi ý: Ghe 1 vượt (>) và bèo h(5,1); thả Neo tại (4,2) và dẫn cả 3 ghe qua Ngã 3 cố định (6,3)!",
+      [LocKey.HintW117] = "Gợi ý: Ghe 1 lướt (>) về bến đầu; thả đủ 2 Mỏ Neo tại (4,2) và (4,4) trước đám bèo h(6,3)!",
+      [LocKey.HintW118] = "Gợi ý: Chung kết Chợ Nổi! Ghe 1 lướt (>); thả 2 Neo tại (4,2) & (4,4) rồi qua bèo h(6,3) và Ngã 3 cố định (7,3)!",
+
+      // 12 Chapter 2 Level Hints
+      [LocKey.HintW201] = "Gợi ý: Dẫn Ghe Đỏ (1) chạm Phao Chuông cam (4,1) để mở Cổng (6,3) trước khi cả hai cập bến!",
+      [LocKey.HintW202] = "Gợi ý: Cổng (7,3) mở sẵn nhưng Ghe 1 chạm 2 Chuông cam (đóng rồi mở lại); thả Neo tại (5,3) để Ghe 2 qua đúng nhịp!",
+      [LocKey.HintW203] = "Gợi ý: Ghe 1 rung Chuông cam (3,2) mở đường cho Ghe 2, còn Ghe 2 rung Chuông tím (6,4) mở Cổng cho Ghe 1!",
+      [LocKey.HintW204] = "Gợi ý: Ghe 1 lướt (>) qua Chuông cam (5,1) mở Cổng (7,3); thả Mỏ Neo tại (2,2) để đúng thứ tự 1→2→3!",
+      [LocKey.HintW205] = "Gợi ý: Vòng xuống cửa Cống (5,6) để chui ngầm trồi lên cửa (8,1) ngay sát bến Đích!",
+      [LocKey.HintW206] = "Gợi ý: Nhập nhánh Ghe Vàng (2) sau Ghe Đỏ (1) để cả hai cùng chui qua cặp Cống (5,1) → (6,4)!",
+      [LocKey.HintW207] = "Gợi ý: Nối liên hoàn hai cặp Cống (3,1)→(5,1) và (7,1)→(7,2) trước khi qua đám bèo h(8,3)!",
+      [LocKey.HintW208] = "Gợi ý: Cho Ghe Đỏ (1) lướt dòng xiết (>) vào Cống (5,1) → (6,3) để dẫn đầu trước Ghe Vàng (2)!",
+      [LocKey.HintW209] = "Gợi ý: Ghe 1 trồi từ Cống (3,3) chạm ngay Chuông cam (4,3) mở Cổng (7,3); thả Neo tại (5,5) cho Ghe 2!",
+      [LocKey.HintW210] = "Gợi ý: Ghe 1 lướt (>) chui Cống qua bèo h(6,3); gộp Ghe 2 & Ghe 3 nối đuôi phía sau!",
+      [LocKey.HintW211] = "Gợi ý: Ghe 1 rung Chuông cam (3,1) và chui Cống; mở Cổng cam (4,5), rung Chuông tím (5,5) để mở Cổng bến (7,3)!",
+      [LocKey.HintW212] = "Gợi ý: Chung kết Rừng Dừa! Kết hợp dòng xiết (>), Cống, 2 cặp Chuông/Cổng, Ngã 3 cố định (6,3) và bèo h(7,3) để về đích 1→2→3!",
 
       // Fail Reasons
       [LocKey.FailBrokenChannel] = "Đứt luồng nước!",
       [LocKey.FailWrongSide] = "Ghe đi ngược chiều bến!",
-      [LocKey.FailRanAground] = "Ghe mắc cạn ở bãi nông!",
-      [LocKey.FailHitBridge] = "Ghe đụng gầm cầu!",
+      [LocKey.FailAgainstCurrent] = "Ghe đi ngược hoặc cắt ngang dòng nước xiết!",
+      [LocKey.FailHitClosedGate] = "Ghe đâm vào Cổng đang đóng!",
       [LocKey.FailCollision] = "Hai ghe va chạm nhau!",
       [LocKey.FailWrongOrder] = "Sai thứ tự đơn hàng!",
       [LocKey.FailTimeout] = "Ghe đi vòng quá lâu!",
@@ -201,8 +218,6 @@ namespace GheGame.Game.Localization
       [LocKey.ShopBtnStackFull] = "Đã đầy {0}/{0}",
       [LocKey.ShopOwnedCount] = "Đang có: {0}/{1}",
       [LocKey.ShopPreviewing] = "Xem thử: {0}",
-      [LocKey.ShopTideHighBtn] = "Nước Lớn",
-      [LocKey.ShopTideLowBtn] = "Nước Ròng",
       [LocKey.ShopExclusiveDay7] = "Quà Ngày 7",
       [LocKey.ShopToastBought] = "Đã mở khóa & trang bị {0}!",
       [LocKey.ShopToastEquipped] = "Đã trang bị {0}.",
@@ -216,7 +231,7 @@ namespace GheGame.Game.Localization
       ["shop.item.river_sunset.name"] = "Hoàng Hôn Sông Hậu",
       ["shop.item.river_sunset.desc"] = "Mặt sông tím ấm ánh nắng chiều vàng hồng rực rỡ.",
       ["shop.item.river_alluvial.name"] = "Mùa Nước Nổi Phù Sa",
-      ["shop.item.river_alluvial.desc"] = "Nước phù sa nâu mật đậm đà bên bờ cỏ xanh ngát mùa nước nổi.",
+      ["shop.item.river_alluvial.desc"] = "Nước phù sa nâu mật đậm đà bên bờ cỏ xanh ngát.",
       ["shop.item.river_lantern_night.name"] = "Đêm Hoa Đăng",
       ["shop.item.river_lantern_night.desc"] = "Dòng sông đêm lam thẫm phản chiếu ánh đèn hoa đăng ấm áp.",
 
@@ -302,6 +317,8 @@ namespace GheGame.Game.Localization
       [LocKey.MenuLevels] = "LEVELS",
       [LocKey.LevelsTitle] = "SELECT LEVEL",
       [LocKey.LevelsLocked] = "LOCK",
+      [LocKey.Chapter1Tab] = "Ch. 1: Floating Market",
+      [LocKey.Chapter2Tab] = "Ch. 2: Coconut Forest",
       [LocKey.CommonClose] = "Close",
       [LocKey.CommonCloseUpper] = "CLOSE",
 
@@ -315,13 +332,11 @@ namespace GheGame.Game.Localization
       [LocKey.SettingsResetConfirm] = "Confirm Reset?",
       [LocKey.SettingsResetDone] = "Reset to 1-1!",
 
-      // HUD & Tide
+      // HUD
       [LocKey.BoardGoalBadge] = "GOAL",
       [LocKey.HudHintFree] = "FREE",
-      [LocKey.HudTideHigh] = "High Tide ({0})",
-      [LocKey.HudTideLow] = "Low Tide ({0})",
       [LocKey.HudWinDelivery] = "Delivery Complete!",
-      [LocKey.HudWinChapterToast] = "Congratulations! Chapter 1 Complete!",
+      [LocKey.HudWinChapterToast] = "Congratulations! {0} Complete!",
 
       // Interactive Tutorial
       [LocKey.TutorialSkip] = "Skip tutorial",
@@ -340,14 +355,15 @@ namespace GheGame.Game.Localization
       [LocKey.TutBasicPlay] = "Press Play to launch the boat.",
       [LocKey.TutMultiAction] = "Connect boats in order 1 → 2 → 3 to GOAL.",
       [LocKey.TutMergeAction] = "Drag Boat 2 into lane 1 to merge.",
-      [LocKey.TutTideShoal1] = "The tide gauge tracks High and Low Tide.",
-      [LocKey.TutTideShoal2] = "Boats cross shoals only during High Tide.",
-      [LocKey.TutTideBridge1] = "Boats pass under bridges only at Low Tide.",
-      [LocKey.TutAnchor1] = "Draw a straight lane before dropping an Anchor.",
+      [LocKey.TutHyacinth1] = "First boat clears the hyacinth (1 wait); next boat glides free.",
+      [LocKey.TutAnchor1] = "Draw a straight lane for Boat 2 before dropping an Anchor.",
       [LocKey.TutAnchor2] = "Tap the Anchor button to select Anchor mode.",
       [LocKey.TutAnchor3] = "Tap a straight lane to drop the Anchor.",
       [LocKey.TutFixedMerge1] = "Fixed T-junctions lock the exit direction.",
-      [LocKey.TutAsymTide1] = "Tide cycle changed here. Watch the count!",
+      [LocKey.TutCurrent1] = "Swift current flows one way only, boosting boats 2 tiles.",
+      [LocKey.TutGateBell1] = "Touching a Buoy Bell toggles all Gates of the same color.",
+      [LocKey.TutGateBell2] = "Ring the Bell first so the following boat passes safely.",
+      [LocKey.TutCulvert1] = "Paired Culverts link matching mouths with 1 tick underground.",
 
       [LocKey.TutBasic1] = "This is Boat 1. Reach the GOAL.",
       [LocKey.TutBasic2] = "Demo: hold Boat 1 and drag to draw.",
@@ -364,8 +380,10 @@ namespace GheGame.Game.Localization
 
       // Chapter Victory
       [LocKey.VictoryRibbon] = "VICTORY!",
-      [LocKey.VictoryBody] = "You completed all {0}/{0} levels\nChapter 1: Mekong Floating Market!",
+      [LocKey.VictoryBody] = "You completed all {0}/{0} levels\nChapters 1 & 2: Floating Market & Coconut Forest!",
+      [LocKey.VictoryChapterBody] = "You completed all {0}/{0} levels\n{1}!",
       [LocKey.VictoryReplay] = "Replay",
+      [LocKey.VictoryNextChapter] = "Next Chapter",
       [LocKey.VictoryMenu] = "Main Menu",
 
       // Hint Booster
@@ -375,30 +393,44 @@ namespace GheGame.Game.Localization
       [LocKey.HintDefault] = "Hint: Guide all boats to the Mother Boat in order 1 → 2 → 3!",
 
       // 18 Chapter 1 Level Hints
-      [LocKey.HintW101] = "Hint: Drag a straight channel from the boat to the Mother Boat!",
-      [LocKey.HintW102] = "Hint: Weave an S-curve waterway around both palm islands!",
-      [LocKey.HintW103] = "Hint: Merge Boat 2's lane up into Boat 1's trunk to form a T-junction!",
-      [LocKey.HintW104] = "Hint: Red Boat (1) takes the fast route from the north; loop Yellow Boat (2) south to follow behind!",
-      [LocKey.HintW105] = "Hint: Lead with Red (1), merge Yellow (2) from north, and loop Blue (3) around the southern island!",
-      [LocKey.HintW106] = "Hint: Shoals need HIGH TIDE! Loop 2 extra tiles south to catch the High Tide window.",
-      [LocKey.HintW107] = "Hint: Bridges need LOW TIDE! Loop Boat 1 by 2 tiles so both boats share the Low Tide window!",
-      [LocKey.HintW108] = "Hint: Select Anchor mode and drop it before the shoal to wait 2 ticks for High Tide!",
-      [LocKey.HintW109] = "Hint: Drop an Anchor ahead of Yellow Boat (2) so Red Boat (1) clears the fixed merge first!",
-      [LocKey.HintW110] = "Hint: Route Red (1) over the vertical shoal; pass Yellow (2) under the Low Tide bridge, then Anchor before merging!",
-      [LocKey.HintW111] = "Hint: Drop both Anchors on the two approach branches so both boats hit the shoal High and bridge Low!",
-      [LocKey.HintW112] = "Hint: Anchor Red (1) and Yellow (2), then loop Blue (3) around the southern palm to catch the next Low Tide under the bridge!",
-      [LocKey.HintW113] = "Hint: Anchor Red (1) from the north to clear the Low Tide bridge; sail Yellow (2) west and curve around behind Red!",
-      [LocKey.HintW114] = "Hint: Both Red (1) and Blue (3) share ONE Anchor! Route Yellow (2) through the northern detour to cross between them.",
-      [LocKey.HintW115] = "Hint: Asymmetric 2/6 tide! Use both Anchors and the lower bend so Boat 2 catches the second High Tide window.",
-      [LocKey.HintW116] = "Hint: Anchor Boat 1 and Boat 2, then loop Boat 3 around the south corner to follow through the vertical bridge and shoal!",
-      [LocKey.HintW117] = "Hint: Loop Blue (3) via the bottom fixed curve behind Red (1), and Anchor Yellow (2) on the top branch to merge cleanly!",
-      [LocKey.HintW118] = "Hint: 3/6 Tide Finale! Place all 3 Anchors on the 3 branches, routing Boat 2 north and Boat 3 south to merge before the final shoal!",
+      [LocKey.HintW101] = "Hint: Detour north through the fixed vertical segment (|) at (6,3) to reach GOAL!",
+      [LocKey.HintW102] = "Hint: Route through both fixed tiles — (|) at (4,3) and (-) at (5,1) — on the way to GOAL!",
+      [LocKey.HintW103] = "Hint: Yellow (2) starts closer — loop it behind Red (1) to merge in 1→2 order!",
+      [LocKey.HintW104] = "Hint: Red (1) starts farther, so give it the shortest line and loop Yellow (2) behind!",
+      [LocKey.HintW105] = "Hint: Boats start reversed — keep Red (1) direct and loop Yellow (2) and Blue (3) behind in 1→2→3 order!",
+      [LocKey.HintW106] = "Hint: Yellow (2) starts ahead — steer it through vertical hyacinth (H) at (5,2) to delay 1 tick!",
+      [LocKey.HintW107] = "Hint: Send Yellow (2) across both hyacinths h(5,1) and H(6,2) so Red (1) docks first!",
+      [LocKey.HintW108] = "Hint: Merge both boats before hyacinth h(6,3), then drop an Anchor at (4,2) on Yellow (2)'s branch!",
+      [LocKey.HintW109] = "Hint: Feed both boats into fixed merge (┴) at (6,3) and drop an Anchor at (5,2) for Yellow (2)!",
+      [LocKey.HintW110] = "Hint: Send Red (1) through Swift Current (>) at (3,1) to overtake Yellow (2)!",
+      [LocKey.HintW111] = "Hint: Ride Yellow (2) westward along counter-current (<) at (6,1) and Anchor at (5,2) to yield to Red (1)!",
+      [LocKey.HintW112] = "Hint: Boost Red (1) over (>) at (3,1), Anchor at (5,2), and merge all 3 through fixed (┴) at (6,3)!",
+      [LocKey.HintW113] = "Hint: Send Red (1) through both separated currents at (3,1) and (5,1); Anchor Yellow (2) at (5,4)!",
+      [LocKey.HintW114] = "Hint: Boost Red (1) up current (^); let Yellow (2) clear H(5,2) so Blue (3) glides through!",
+      [LocKey.HintW115] = "Hint: Boost Red (1) over (>) and h(6,3); ride Blue (3) westward on <(5,5); drop Anchor at (4,2)!",
+      [LocKey.HintW116] = "Hint: Boost Red (1) over (>) and h(5,1); Anchor at (4,2) and feed all 3 through fixed merge (6,3)!",
+      [LocKey.HintW117] = "Hint: Boost Red (1) over (>) to lead; drop both Anchors at (4,2) and (4,4) ahead of hyacinth h(6,3)!",
+      [LocKey.HintW118] = "Hint: Chapter 1 Finale! Boost Red (1) over (>); place Anchors at (4,2) & (4,4) before h(6,3) and fixed merge (7,3)!",
+
+      // 12 Chapter 2 Level Hints
+      [LocKey.HintW201] = "Hint: Send Red (1) through Orange Bell (4,1) to open Gate (6,3) before both boats dock!",
+      [LocKey.HintW202] = "Hint: Gate (7,3) starts open while Red (1) toggles 2 Orange Bells; Anchor Yellow (2) at (5,3) to time the crossing!",
+      [LocKey.HintW203] = "Hint: Red (1) rings Orange Bell (3,2) for Yellow (2), while Yellow rings Purple Bell (6,4) to unlock Red's Gate!",
+      [LocKey.HintW204] = "Hint: Boost Red (1) over (>) and Orange Bell (5,1) to open Gate (7,3); Anchor at (2,2) for 1→2→3!",
+      [LocKey.HintW205] = "Hint: Loop down into Culvert (5,6) to emerge at (8,1) right beside GOAL!",
+      [LocKey.HintW206] = "Hint: Merge Yellow (2) behind Red (1) so both boats share Culvert pair (5,1) → (6,4)!",
+      [LocKey.HintW207] = "Hint: Chain through both Culvert pairs (3,1)→(5,1) and (7,1)→(7,2) before passing hyacinth h(8,3)!",
+      [LocKey.HintW208] = "Hint: Boost Red (1) over (>) into Culvert (5,1) → (6,3) to emerge ahead of Yellow (2)!",
+      [LocKey.HintW209] = "Hint: Red (1) exits Culvert (3,3) onto Orange Bell (4,3) opening Gate (7,3); Anchor Yellow (2) at (5,5)!",
+      [LocKey.HintW210] = "Hint: Boost Red (1) through the Culvert and hyacinth h(6,3); merge Boats 2 & 3 behind!",
+      [LocKey.HintW211] = "Hint: Boat 1 rings Orange (3,1) and dives into the Culvert; pass Gate (4,5) and ring Purple (5,5) to open main Gate (7,3)!",
+      [LocKey.HintW212] = "Hint: Coconut Forest Finale! Combine (>), Culvert, both Bell/Gate pairs, fixed merge (6,3), and hyacinth h(7,3) for 1→2→3!",
 
       // Fail Reasons
       [LocKey.FailBrokenChannel] = "Broken waterway!",
       [LocKey.FailWrongSide] = "Wrong dock direction!",
-      [LocKey.FailRanAground] = "Boat ran aground on a shoal!",
-      [LocKey.FailHitBridge] = "Boat hit the low bridge!",
+      [LocKey.FailAgainstCurrent] = "A boat entered a swift current from the wrong side!",
+      [LocKey.FailHitClosedGate] = "A boat hit a closed gate!",
       [LocKey.FailCollision] = "Boats collided!",
       [LocKey.FailWrongOrder] = "Wrong docking order!",
       [LocKey.FailTimeout] = "Boats took too long!",
@@ -471,8 +503,6 @@ namespace GheGame.Game.Localization
       [LocKey.ShopBtnStackFull] = "Full {0}/{0}",
       [LocKey.ShopOwnedCount] = "Owned: {0}/{1}",
       [LocKey.ShopPreviewing] = "Preview: {0}",
-      [LocKey.ShopTideHighBtn] = "High Tide",
-      [LocKey.ShopTideLowBtn] = "Low Tide",
       [LocKey.ShopExclusiveDay7] = "Day 7 Gift",
       [LocKey.ShopToastBought] = "Unlocked & equipped {0}!",
       [LocKey.ShopToastEquipped] = "Equipped {0}.",
@@ -486,7 +516,7 @@ namespace GheGame.Game.Localization
       ["shop.item.river_sunset.name"] = "Hau River Sunset",
       ["shop.item.river_sunset.desc"] = "Warm violet twilight river bathed in golden rose sunset light.",
       ["shop.item.river_alluvial.name"] = "Alluvial Flood Season",
-      ["shop.item.river_alluvial.desc"] = "Warm golden-brown Mekong silt river framed by lush emerald delta banks.",
+      ["shop.item.river_alluvial.desc"] = "Rich golden-brown Mekong silt framed by lush emerald banks.",
       ["shop.item.river_lantern_night.name"] = "Lantern Night",
       ["shop.item.river_lantern_night.desc"] = "Deep indigo night river reflecting warm floating lantern glints.",
 
@@ -647,8 +677,8 @@ namespace GheGame.Game.Localization
       {
         case FailReason.BrokenChannel: return Get(LocKey.FailBrokenChannel);
         case FailReason.WrongSide: return Get(LocKey.FailWrongSide);
-        case FailReason.RanAground: return Get(LocKey.FailRanAground);
-        case FailReason.HitBridge: return Get(LocKey.FailHitBridge);
+        case FailReason.AgainstCurrent: return Get(LocKey.FailAgainstCurrent);
+        case FailReason.HitClosedGate: return Get(LocKey.FailHitClosedGate);
         case FailReason.Collision: return Get(LocKey.FailCollision);
         case FailReason.WrongOrder: return Get(LocKey.FailWrongOrder);
         case FailReason.Timeout: return Get(LocKey.FailTimeout);

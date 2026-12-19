@@ -67,7 +67,8 @@ namespace GheGame.Editor
       if (!needsSync &&
           (lib.sfxClick == null || lib.sfxPlace == null || lib.sfxErase == null || lib.sfxBudgetEmpty == null ||
            lib.sfxAnchorDrop == null || lib.sfxDock == null || lib.sfxVictory == null || lib.sfxFail == null ||
-           lib.sfxCloudWhoosh == null || lib.sfxTideHigh == null || lib.sfxTideLow == null || lib.sfxCoin == null))
+           lib.sfxCloudWhoosh == null || lib.sfxCurrent == null || lib.sfxHyacinth == null ||
+           lib.sfxBell == null || lib.sfxGate == null || lib.sfxCulvert == null || lib.sfxCoin == null))
       {
         needsSync = true;
       }
@@ -179,13 +180,11 @@ namespace GheGame.Editor
       importer.SetOverrideSampleSettings("Android", defSettings);
     }
 
-    [MenuItem("Float Market/Audio/Sync Audio Library")]
     public static void SyncAudioLibraryMenu()
     {
       SyncAudioLibrary(verbose: true);
     }
 
-    [MenuItem("Float Market/Audio/Reimport All Audio Optimal")]
     public static void ReimportAllAudioMenu()
     {
       ReimportFolder(MusicFolder);
@@ -260,8 +259,11 @@ namespace GheGame.Editor
       lib.sfxVictory = ResolveSfx("sfx_victory", "sfx_victory", "Game SFX - Victory Sound");
       lib.sfxFail = ResolveSfx("sfx_fail", "sfx_fail", "Wrong Answer Buzzer");
       lib.sfxCloudWhoosh = ResolveSfx("sfx_cloud", "sfx_cloud", "cloud", "wind", "breeze", "whoosh", "swoosh", "575836", "open_003", "scroll_003");
-      lib.sfxTideHigh = ResolveSfx("sfx_tide_high", "sfx_tide_high", "tide_high", "wavesound", "alkaibeach", "VistulaShort");
-      lib.sfxTideLow = ResolveSfx("sfx_tide_low", "sfx_tide_low", "tide_low", "alkaibeach", "wavesound", "VistulaShort");
+      lib.sfxCurrent = ResolveSfx("sfx_current", "sfx_current");
+      lib.sfxHyacinth = ResolveSfx("sfx_hyacinth", "sfx_hyacinth");
+      lib.sfxBell = ResolveSfx("sfx_bell", "sfx_bell");
+      lib.sfxGate = ResolveSfx("sfx_gate", "sfx_gate");
+      lib.sfxCulvert = ResolveSfx("sfx_culvert", "sfx_culvert");
       lib.sfxCoin = ResolveSfx("sfx_coin", "sfx_coin", "handleCoins", "handleCoins2", "coin", "chipsStack");
 
       EditorUtility.SetDirty(lib);
@@ -269,7 +271,7 @@ namespace GheGame.Editor
 
       if (verbose)
       {
-        Debug.Log($"[AudioAssetSetupEditor] Synced AudioLibrary (Music: {linkedMusic}/4, SFX: {linkedSfx}/12).");
+        Debug.Log($"[AudioAssetSetupEditor] Synced AudioLibrary (Music: {linkedMusic}/4, SFX: {linkedSfx}/15).");
         if (missingSfx.Count > 0)
         {
           Debug.LogWarning($"[AudioAssetSetupEditor] Missing SFX in {SfxFolder}: {string.Join(", ", missingSfx)}");

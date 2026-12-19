@@ -1,0 +1,335 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 875820bc263052544b49c8d7002dcace, type: 3}
+  m_Name: Chapter2_Config
+  m_EditorClassIdentifier: 
+  settings:
+    chapterNumber: 2
+    chapterName: "R\u1EEBng D\u1EEBa"
+    baseSeed: 20261229
+    validationTimeoutMs: 2000
+    sawMinLength: 5
+    sawMaxLength: 16
+    sawTurnProbability: 0.35
+    sawMaxBacktracks: 140
+    saInitialTemp: 14
+    saCoolingRate: 0.995
+    saMaxSteps: 75
+    saRestarts: 3
+    maxSolutionCount: 10
+    weights:
+      w1: 1.5
+      w2: 3
+      w3: 2
+      w4: 0.5
+    levels:
+    - levelId: w2-01
+      levelName: "Phao Chu\xF4ng M\u1EDF L\u1ED1i"
+      width: 10
+      height: 7
+      boatCount: 2
+      maxTicks: 44
+      allowedMechanics:
+      - merge
+      - bell
+      - gate
+      introMechanics:
+      - bell
+      - gate
+      tutorialTags:
+      - gate_bell
+      anchorBudget: 0
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 40
+      maxSolutions: 10
+      minDifficulty: 16
+      maxDifficulty: 58
+      allowedDropFromPrev: 3
+      progressionNote: "Gi\u1EDBi thi\u1EC7u Chu\xF4ng & C\u1ED5ng 2 c\xE1nh"
+    - levelId: w2-02
+      levelName: "Hai Nh\u1ECBp Chu\xF4ng \u0110\u1ED3ng"
+      width: 11
+      height: 7
+      boatCount: 2
+      maxTicks: 44
+      allowedMechanics:
+      - merge
+      - bell
+      - gate
+      - anchor
+      introMechanics:
+      - bell
+      - gate
+      - anchor
+      tutorialTags: []
+      anchorBudget: 1
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 50
+      maxSolutions: 10
+      minDifficulty: 19
+      maxDifficulty: 62
+      allowedDropFromPrev: 2
+      progressionNote: "C\u1ED5ng m\u1EDF s\u1EB5n + 2 chu\xF4ng \u0111\u1EA3o tr\u1EA1ng
+        th\xE1i + Neo"
+    - levelId: w2-03
+      levelName: "Song K\xEAnh Cam T\xEDm"
+      width: 12
+      height: 7
+      boatCount: 2
+      maxTicks: 48
+      allowedMechanics:
+      - merge
+      - bell
+      - gate
+      introMechanics:
+      - bell
+      - gate
+      tutorialTags: []
+      anchorBudget: 0
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 60
+      maxSolutions: 10
+      minDifficulty: 19
+      maxDifficulty: 62
+      allowedDropFromPrev: 3
+      progressionNote: "M\u1EDF kh\xF3a ch\xE9o 2 k\xEAnh m\xE0u Cam/T\xEDm"
+    - levelId: w2-04
+      levelName: "Chu\xF4ng Reo N\u01B0\u1EDBc Xi\u1EBFt"
+      width: 12
+      height: 8
+      boatCount: 3
+      maxTicks: 52
+      allowedMechanics:
+      - merge
+      - current
+      - bell
+      - gate
+      - anchor
+      introMechanics:
+      - current
+      - bell
+      - gate
+      - anchor
+      tutorialTags: []
+      anchorBudget: 1
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 60
+      maxSolutions: 10
+      minDifficulty: 22
+      maxDifficulty: 70
+      allowedDropFromPrev: 2
+      progressionNote: "3 ghe k\u1EBFt h\u1EE3p D\xF2ng xi\u1EBFt + Chu\xF4ng/C\u1ED5ng
+        + Neo"
+    - levelId: w2-05
+      levelName: "C\u1ED1ng Chui R\u1EEBng D\u1EEBa"
+      width: 11
+      height: 8
+      boatCount: 1
+      maxTicks: 40
+      allowedMechanics:
+      - culvert
+      introMechanics:
+      - culvert
+      tutorialTags:
+      - culvert
+      anchorBudget: 0
+      minShortestLen: 5
+      minDrawnPct: 60
+      minStatesExplored: 10
+      maxSolutions: 10
+      minDifficulty: 8
+      maxDifficulty: 35
+      allowedDropFromPrev: 25
+      progressionNote: "M\xE0n 1-ghe gi\u1EDBi thi\u1EC7u C\u1ED1ng Chui (h\u1EA1
+        nh\u1ECBp c\xF3 ch\u1EE7 \u0111\xEDch sau w2-04)"
+    - levelId: w2-06
+      levelName: "Chung M\u1ED9t C\u1EEDa C\u1ED1ng"
+      width: 11
+      height: 7
+      boatCount: 2
+      maxTicks: 36
+      allowedMechanics:
+      - merge
+      - culvert
+      introMechanics:
+      - culvert
+      tutorialTags: []
+      anchorBudget: 0
+      minShortestLen: 6
+      minDrawnPct: 60
+      minStatesExplored: 40
+      maxSolutions: 10
+      minDifficulty: 15
+      maxDifficulty: 55
+      allowedDropFromPrev: 2
+      progressionNote: "Hai ghe d\xF9ng chung c\u1EB7p c\u1ED1ng"
+    - levelId: w2-07
+      levelName: "Song C\u1ED1ng R\u1EBD B\xE8o"
+      width: 12
+      height: 8
+      boatCount: 2
+      maxTicks: 48
+      allowedMechanics:
+      - merge
+      - culvert
+      - hyacinth
+      introMechanics:
+      - culvert
+      - hyacinth
+      tutorialTags: []
+      anchorBudget: 0
+      minShortestLen: 6
+      minDrawnPct: 60
+      minStatesExplored: 45
+      maxSolutions: 10
+      minDifficulty: 17
+      maxDifficulty: 60
+      allowedDropFromPrev: 2
+      progressionNote: "Hai c\u1EB7p c\u1ED1ng n\u1ED1i ti\u1EBFp tr\u01B0\u1EDBc
+        \u0111\xE1m b\xE8o"
+    - levelId: w2-08
+      levelName: "L\u01B0\u1EDBt Xi\u1EBFt Chui C\u1ED1ng"
+      width: 11
+      height: 7
+      boatCount: 2
+      maxTicks: 40
+      allowedMechanics:
+      - merge
+      - current
+      - culvert
+      introMechanics:
+      - current
+      - culvert
+      tutorialTags: []
+      anchorBudget: 0
+      minShortestLen: 6
+      minDrawnPct: 60
+      minStatesExplored: 45
+      maxSolutions: 10
+      minDifficulty: 17
+      maxDifficulty: 60
+      allowedDropFromPrev: 2
+      progressionNote: "D\xF2ng xi\u1EBFt lao th\u1EB3ng v\xE0o c\u1EEDa c\u1ED1ng"
+    - levelId: w2-09
+      levelName: "Tr\u1ED3i C\u1ED1ng Rung Chu\xF4ng"
+      width: 11
+      height: 7
+      boatCount: 2
+      maxTicks: 44
+      allowedMechanics:
+      - merge
+      - culvert
+      - bell
+      - gate
+      - anchor
+      introMechanics:
+      - culvert
+      - bell
+      - gate
+      - anchor
+      tutorialTags: []
+      anchorBudget: 1
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 60
+      maxSolutions: 10
+      minDifficulty: 22
+      maxDifficulty: 68
+      allowedDropFromPrev: 2
+      progressionNote: "C\u1ED1ng + Chu\xF4ng/C\u1ED5ng + Neo"
+    - levelId: w2-10
+      levelName: "Ba Ghe Xuy\xEAn R\u1EEBng D\u1EEBa"
+      width: 11
+      height: 8
+      boatCount: 3
+      maxTicks: 48
+      allowedMechanics:
+      - merge
+      - current
+      - culvert
+      - hyacinth
+      introMechanics:
+      - current
+      - culvert
+      - hyacinth
+      tutorialTags: []
+      anchorBudget: 0
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 60
+      maxSolutions: 10
+      minDifficulty: 21
+      maxDifficulty: 68
+      allowedDropFromPrev: 3
+      progressionNote: "3 ghe v\u01B0\u1EE3t d\xF2ng xi\u1EBFt, c\u1ED1ng & b\xE8o"
+    - levelId: w2-11
+      levelName: "B\u1EBFn \u0110\xF2 Chu\xF4ng C\u1ED1ng"
+      width: 12
+      height: 8
+      boatCount: 3
+      maxTicks: 52
+      allowedMechanics:
+      - merge
+      - culvert
+      - bell
+      - gate
+      introMechanics:
+      - culvert
+      - bell
+      - gate
+      tutorialTags: []
+      anchorBudget: 0
+      minShortestLen: 8
+      minDrawnPct: 60
+      minStatesExplored: 80
+      maxSolutions: 10
+      minDifficulty: 24
+      maxDifficulty: 75
+      allowedDropFromPrev: 2
+      progressionNote: "3 ghe qua 2 k\xEAnh Chu\xF4ng/C\u1ED5ng & C\u1ED1ng (0 Neo)"
+    - levelId: w2-12
+      levelName: "Huy\u1EC1n Tho\u1EA1i R\u1EEBng D\u1EEBa"
+      width: 13
+      height: 8
+      boatCount: 3
+      maxTicks: 60
+      allowedMechanics:
+      - merge
+      - current
+      - culvert
+      - bell
+      - gate
+      - hyacinth
+      - fixed_merge
+      introMechanics:
+      - current
+      - culvert
+      - bell
+      - gate
+      - hyacinth
+      - fixed_merge
+      tutorialTags: []
+      anchorBudget: 0
+      minShortestLen: 8
+      minDrawnPct: 60
+      minStatesExplored: 80
+      maxSolutions: 10
+      minDifficulty: 28
+      maxDifficulty: 85
+      allowedDropFromPrev: 2
+      progressionNote: "Chung k\u1EBFt Ch\u01B0\u01A1ng 2 \u2014 t\u1ED5ng h\u1EE3p
+        6 c\u01A1 ch\u1EBF (0 Neo)"
+  lastResults: []

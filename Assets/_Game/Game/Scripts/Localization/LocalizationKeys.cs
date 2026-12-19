@@ -12,6 +12,8 @@ namespace GheGame.Game.Localization
     public const string MenuStreakBadge = "menu.streak_badge";
     public const string LevelsTitle = "levels.title";
     public const string LevelsLocked = "levels.locked";
+    public const string Chapter1Tab = "levels.chapter_1";
+    public const string Chapter2Tab = "levels.chapter_2";
     public const string CommonClose = "common.close";
     public const string CommonCloseUpper = "common.close_upper";
 
@@ -25,11 +27,9 @@ namespace GheGame.Game.Localization
     public const string SettingsResetConfirm = "settings.reset_confirm";
     public const string SettingsResetDone = "settings.reset_done";
 
-    // ---- Gameplay HUD & Tides ----
+    // ---- Gameplay HUD ----
     public const string BoardGoalBadge = "board.goal_badge";
     public const string HudHintFree = "hud.hint_free";
-    public const string HudTideHigh = "hud.tide_high";
-    public const string HudTideLow = "hud.tide_low";
     public const string HudWinDelivery = "hud.win_delivery";
     public const string HudWinChapterToast = "hud.win_chapter_toast";
 
@@ -50,14 +50,15 @@ namespace GheGame.Game.Localization
     public const string TutBasicPlay = "tut_basic_play";
     public const string TutMultiAction = "tut_multi_action";
     public const string TutMergeAction = "tut_merge_action";
-    public const string TutTideShoal1 = "tut_tide_shoal_1";
-    public const string TutTideShoal2 = "tut_tide_shoal_2";
-    public const string TutTideBridge1 = "tut_tide_bridge_1";
+    public const string TutHyacinth1 = "tut_hyacinth_1";
     public const string TutAnchor1 = "tut_anchor_1";
     public const string TutAnchor2 = "tut_anchor_2";
     public const string TutAnchor3 = "tut_anchor_3";
     public const string TutFixedMerge1 = "tut_fixed_merge_1";
-    public const string TutAsymTide1 = "tut_asym_tide_1";
+    public const string TutCurrent1 = "tut_current_1";
+    public const string TutGateBell1 = "tut_gate_bell_1";
+    public const string TutGateBell2 = "tut_gate_bell_2";
+    public const string TutCulvert1 = "tut_culvert_1";
 
     public const string TutBasic1 = "tut_basic_1";
     public const string TutBasic2 = "tut_basic_2";
@@ -72,10 +73,12 @@ namespace GheGame.Game.Localization
     public const string TutMerge1 = "tut_merge_1";
     public const string TutMerge2 = "tut_merge_2";
 
-    // ---- Chapter 1 Victory Screen ----
+    // ---- Chapter Victory Screen ----
     public const string VictoryRibbon = "victory.ribbon";
     public const string VictoryBody = "victory.body";
+    public const string VictoryChapterBody = "victory.chapter_body";
     public const string VictoryReplay = "victory.replay";
+    public const string VictoryNextChapter = "victory.next_chapter";
     public const string VictoryMenu = "victory.menu";
 
     // ---- Hint Booster Status Messages ----
@@ -104,11 +107,25 @@ namespace GheGame.Game.Localization
     public const string HintW117 = "hint.w1-17";
     public const string HintW118 = "hint.w1-18";
 
+    // ---- 12 Chapter 2 Level Hints ----
+    public const string HintW201 = "hint.w2-01";
+    public const string HintW202 = "hint.w2-02";
+    public const string HintW203 = "hint.w2-03";
+    public const string HintW204 = "hint.w2-04";
+    public const string HintW205 = "hint.w2-05";
+    public const string HintW206 = "hint.w2-06";
+    public const string HintW207 = "hint.w2-07";
+    public const string HintW208 = "hint.w2-08";
+    public const string HintW209 = "hint.w2-09";
+    public const string HintW210 = "hint.w2-10";
+    public const string HintW211 = "hint.w2-11";
+    public const string HintW212 = "hint.w2-12";
+
     // ---- Fail Reasons (FailReason) ----
     public const string FailBrokenChannel = "fail.broken_channel";
     public const string FailWrongSide = "fail.wrong_side";
-    public const string FailRanAground = "fail.ran_aground";
-    public const string FailHitBridge = "fail.hit_bridge";
+    public const string FailAgainstCurrent = "fail.against_current";
+    public const string FailHitClosedGate = "fail.hit_closed_gate";
     public const string FailCollision = "fail.collision";
     public const string FailWrongOrder = "fail.wrong_order";
     public const string FailTimeout = "fail.timeout";
@@ -181,8 +198,6 @@ namespace GheGame.Game.Localization
     public const string ShopBtnStackFull = "shop.btn.stack_full";
     public const string ShopOwnedCount = "shop.owned_count";
     public const string ShopPreviewing = "shop.previewing";
-    public const string ShopTideHighBtn = "shop.tide_high";
-    public const string ShopTideLowBtn = "shop.tide_low";
     public const string ShopExclusiveDay7 = "shop.tag.day7";
     public const string ShopToastBought = "shop.toast.bought";
     public const string ShopToastEquipped = "shop.toast.equipped";

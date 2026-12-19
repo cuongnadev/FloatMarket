@@ -24,19 +24,15 @@ namespace GheGame.Game.Shop
     [SerializeField] private float bottomOverlayFrac = 0.54f;
     [SerializeField] private float topBarFrac = 0.085f;
 
-    public bool IsHighTide { get; private set; } = true;
-
     private Camera _cam;
     private Light _dirLight;
     private Transform _stageRoot;
     private Transform _motherTransform;
     private readonly Transform[] _smallBoats = new Transform[3];
     private readonly Vector3[] _smallBoatBasePos = new Vector3[3];
-    private Transform _shoalSand;
     private readonly Transform[] _palms = new Transform[4];
     private readonly Vector3[] _palmBaseScale = new Vector3[4];
 
-    private static readonly int PropTideLerp = Shader.PropertyToID("_TideLerp");
     private static readonly int PropBaseColor = Shader.PropertyToID("_BaseColor");
     private static readonly int PropShadowTint = Shader.PropertyToID("_ShadowTint");
     private static readonly int PropUseTexture = Shader.PropertyToID("_UseTexture");
@@ -44,7 +40,6 @@ namespace GheGame.Game.Shop
 
     private Material _matWater;
     private Material _matWaterLane;
-    private Material _matShoal;
     private Material _matBankSand;
 
     private GameObject _prefabPoleWatermelon;
@@ -59,8 +54,6 @@ namespace GheGame.Game.Shop
     private WakeVfxSpec _currentVfx;
     private Color _bgColor = new Color(0.165f, 0.420f, 0.455f, 1f);
 
-    private float _currentTideLerp = 1f;
-    private float _targetTideLerp = 1f;
     private float _wakeTimer;
     private float _sparkTimer;
     private bool _showAmbientSparkles;
@@ -84,7 +77,6 @@ namespace GheGame.Game.Shop
     {
       if (_matWater != null) Destroy(_matWater);
       if (_matWaterLane != null) Destroy(_matWaterLane);
-      if (_matShoal != null) Destroy(_matShoal);
       if (_matBankSand != null) Destroy(_matBankSand);
     }
 
@@ -122,12 +114,6 @@ namespace GheGame.Game.Shop
         _palms[i].localRotation = Quaternion.Euler(sway, 40f * i, sway * 0.5f);
       }
 
-      if (!Mathf.Approximately(_currentTideLerp, _targetTideLerp))
-      {
-        _currentTideLerp = Mathf.MoveTowards(_currentTideLerp, _targetTideLerp, Time.unscaledDeltaTime * 3.0f);
-        ApplyTideLerp(_currentTideLerp);
-      }
-
       _wakeTimer += Time.unscaledDeltaTime;
       if (_wakeTimer >= 0.48f)
       {
@@ -156,7 +142,6 @@ namespace GheGame.Game.Shop
       InitMaterials();
       BuildDiorama();
       FrameCamera();
-      ApplyTideLerp(1f);
     }
 
     public void PreviewLoadout(
@@ -179,7 +164,6 @@ namespace GheGame.Game.Shop
       CosmeticThemeApplier.ApplyRiverTheme(
         _currentRiver,
         _matWater,
-        _matShoal,
         _matBankSand,
         _cam,
         _dirLight,
@@ -194,19 +178,6 @@ namespace GheGame.Game.Shop
     public void SetShowAmbientVfx(bool enabled)
     {
       _showAmbientSparkles = enabled;
-    }
-
-    public void SetHighTide(bool highTide)
-    {
-      EnsureBuilt();
-      IsHighTide = highTide;
-      _targetTideLerp = highTide ? 1f : 0f;
-    }
-
-    public bool ToggleTide()
-    {
-      SetHighTide(!IsHighTide);
-      return IsHighTide;
     }
 
     public void TriggerPreviewCelebration()
@@ -230,7 +201,6 @@ namespace GheGame.Game.Shop
       Shader laneShader = Shader.Find("FloatMarket/WaterLane");
       if (laneShader != null) _matWaterLane = new Material(laneShader);
 
-      _matShoal = CreateToonMat(toonShader, "#E5C38E", "#C4A06C");
       _matBankSand = CreateToonMat(toonShader, "#E5C38E", "#C8A46E");
 
       _prefabPoleWatermelon = Resources.Load<GameObject>("Prefabs/Pole_Watermelon");
@@ -254,16 +224,6 @@ namespace GheGame.Game.Shop
       // Left and right warm sand banks framing the river channel
       SpawnBankSlab("StageBank_Left", new Vector3(-2.65f, -0.02f, 0.2f), new Vector3(2.8f, 0.14f, 18f));
       SpawnBankSlab("StageBank_Right", new Vector3(2.55f, -0.02f, 0.2f), new Vector3(2.8f, 0.14f, 18f));
-
-      // Shoal patch so High/Low Tide preview shows both water shimmer & emerging sand bar
-      GameObject shoal = GameObject.CreatePrimitive(PrimitiveType.Cube);
-      shoal.name = "StageShoal";
-      shoal.transform.SetParent(_stageRoot, false);
-      shoal.transform.position = new Vector3(0.75f, -0.0645f, 0.72f);
-      shoal.transform.localScale = new Vector3(0.95f, 0.004f, 0.95f);
-      shoal.GetComponent<Renderer>().sharedMaterial = _matShoal;
-      Destroy(shoal.GetComponent<Collider>());
-      _shoalSand = shoal.transform;
 
       // Subtle guide waterway lanes aligned North-South behind Mother Boat (matching BoardBuilder3D Y=90)
       if (_sprWaterLane != null)
@@ -393,21 +353,6 @@ namespace GheGame.Game.Shop
         Transform tr = _smallBoats[i];
         if (tr == null) continue;
         GameplayVFX.SpawnAmbientBurst(tr.position + Vector3.up * 0.20f, 2);
-      }
-    }
-
-    private void ApplyTideLerp(float lerp)
-    {
-      if (_matWater != null && _matWater.HasProperty(PropTideLerp))
-      {
-        _matWater.SetFloat(PropTideLerp, lerp);
-      }
-      if (_shoalSand != null)
-      {
-        float y = Mathf.Lerp(-0.0425f, -0.0645f, lerp);
-        Vector3 p = _shoalSand.position;
-        p.y = y;
-        _shoalSand.position = p;
       }
     }
 

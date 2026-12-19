@@ -12,7 +12,7 @@ namespace GheGame.Game.Gameplay
   /// <summary>
   /// Smooth LinkedIn Zip-style waterway &amp; Anchor input controller backed by GheGame.Core.PathBoardEngine:
   /// - Backtracking smoothly retracts consecutive cells without stalling after 1 tile or spawning wrong 3-way merges.
-  /// - BFS interpolation avoids Bank islands, Mother Boat, and perpendicularly oriented bridges/fixed lanes.
+  /// - BFS interpolation avoids Bank islands, Mother Boat, and perpendicularly oriented fixed channels.
   /// - Auto-curves tips cleanly into open dock entries upon release next to fixed channels.
   /// - Glowing active tip ring + directional arrow and cell-border hysteresis to prevent edge jitter.
   /// - Clean per-stroke Undo/Redo and pitch-stepped audio feedback.
@@ -1080,5 +1080,28 @@ namespace GheGame.Game.Gameplay
       }
       return EventSystem.current.IsPointerOverGameObject();
     }
+
+#if UNITY_EDITOR
+    public void EditorBeginStroke(Cell startCell)
+    {
+      SyncBoardIfNeeded();
+      _engine.SetMode(EditToolMode.Place);
+      _engine.BeginStroke(startCell, isErase: false);
+    }
+
+    public bool EditorStepStroke(Cell from, Cell to)
+    {
+      SyncBoardIfNeeded();
+      PathEditDiff diff = _engine.StepPlace(from, to);
+      ApplyEditDiff(diff);
+      return diff.Moved;
+    }
+
+    public void EditorEndStroke()
+    {
+      ApplyEditDiff(_engine.EndStroke());
+      OnStrokeEnded?.Invoke();
+    }
+#endif
   }
 }

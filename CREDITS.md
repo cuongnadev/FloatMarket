@@ -38,8 +38,12 @@ http://creativecommons.org/licenses/by/4.0/
 | `sfx_victory.wav` | Thắng màn chơi (`PlayVictory`) | **Game SFX - Victory Sound** (ID `776041`) | `hushless` (Freesound) | https://freesound.org/s/776041/ | WAV · `~0:03.45` | **CC0 1.0 Universal** | Không bắt buộc |
 | `sfx_fail.wav` | Mắc cạn / đụng cầu / va chạm (`PlayFail`) | **Wrong Answer Buzzer** (ID `650842`) | `-Andreas` (Freesound) | https://freesound.org/s/650842/ | WAV · `~0:00.27` | **CC0 1.0 Universal** | Không bắt buộc |
 | `sfx_cloud.wav` *(hoặc `.ogg`)* | Mây chuyển Scene / màn chơi (`PlayCloudWhoosh`) | **swoosh.wav** (ID `575836`) *(hoặc `open_003.ogg` từ Kenney Interface Sounds đã tải)* | `Garysguff` (Freesound) / Kenney | https://freesound.org/people/Garysguff/sounds/575836/ *(hoặc https://kenney.nl/assets/interface-sounds)* | WAV · `~0:04.4` *(hoặc OGG `<0.5s`)* | **CC0 1.0 Universal** | Không bắt buộc |
-| `sfx_tide_high.wav` | Thủy triều dâng Nước Lớn (`PlayTideShift(true)`) | **Sea and river wave sounds** (`VistulaShort.mp3` — quét nở êm lên) | `RandomMind` (OpenGameArt) | https://opengameart.org/content/sea-and-river-wave-sounds | WAV · `0:00.52` | **CC0 1.0 Universal** | Không bắt buộc |
-| `sfx_tide_low.wav` | Thủy triều rút Nước Ròng (`PlayTideShift(false)`) | **Sea and river wave sounds** (`VistulaShort.mp3` — quét rút êm xuống) | `RandomMind` (OpenGameArt) | https://opengameart.org/content/sea-and-river-wave-sounds | WAV · `0:00.52` | **CC0 1.0 Universal** | Không bắt buộc |
+| `sfx_current.wav` | Dòng chảy xiết (`Current`) | Procedural (sinh bởi `Tools/mechanics_gen/`) | Dự án Float Market | Nội bộ | WAV | Dự án nội bộ | Không |
+| `sfx_hyacinth.wav` | Dọn bãi bèo lục bình (`Hyacinth`) | Procedural (sinh bởi `Tools/mechanics_gen/`) | Dự án Float Market | Nội bộ | WAV | Dự án nội bộ | Không |
+| `sfx_bell.wav` | Chạm phao chuông (`Bell`) | Procedural (sinh bởi `Tools/mechanics_gen/`) | Dự án Float Market | Nội bộ | WAV | Dự án nội bộ | Không |
+| `sfx_gate.wav` | Đóng/mở cổng hai cánh (`Gate`) | Procedural (sinh bởi `Tools/mechanics_gen/`) | Dự án Float Market | Nội bộ | WAV | Dự án nội bộ | Không |
+| `sfx_culvert.wav` | Chui qua cống (`Culvert`) | Procedural (sinh bởi `Tools/mechanics_gen/`) | Dự án Float Market | Nội bộ | WAV | Dự án nội bộ | Không |
+| `sfx_coin.wav` | Nhận xu (Daily Rewards, thắng màn, mua Shop) | Kenney RPG/Casino Audio / tương đương | Kenney | https://kenney.nl/assets/ | WAV/OGG | **CC0 1.0 Universal** | Không bắt buộc |
 
 ---
 
@@ -49,4 +53,4 @@ http://creativecommons.org/licenses/by/4.0/
 2. Đổi tên theo đúng cột **Đích trong dự án** và copy vào `Assets/Audio/Music/` và `Assets/Audio/SFX/`.
 3. Quay lại cửa sổ Unity Editor:
    - `AudioAssetSetupEditor` tự động chạy cấu hình Import (`Streaming` cho Music, `Mono + Preload` cho SFX) và tự gắn toàn bộ clip vào `Assets/_Game/Resources/AudioLibrary.asset`.
-   - Có thể chạy thủ công từ menu thanh trên: **`Float Market → Audio → Sync Audio Library`**.
+   - Có thể chạy thủ công từ cửa sổ: **`Float Market → Float Market Tool → Audio → Sync Audio Library`**.

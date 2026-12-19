@@ -43,9 +43,6 @@ namespace GheGame.Game.Board
 
     private static readonly int PropHighDeepColor = Shader.PropertyToID("_HighDeepColor");
     private static readonly int PropHighShallowColor = Shader.PropertyToID("_HighShallowColor");
-    private static readonly int PropLowDeepColor = Shader.PropertyToID("_LowDeepColor");
-    private static readonly int PropLowShallowColor = Shader.PropertyToID("_LowShallowColor");
-    private static readonly int PropSandBedColor = Shader.PropertyToID("_SandBedColor");
     private static readonly int PropRippleColor = Shader.PropertyToID("_RippleColor");
     private static readonly int PropSparkleColor = Shader.PropertyToID("_SparkleColor");
     private static readonly int PropShadowTint = Shader.PropertyToID("_ShadowTint");
@@ -62,7 +59,6 @@ namespace GheGame.Game.Board
     public static void ApplyRiverTheme(
       RiverThemeSpec spec,
       Material matWater,
-      Material matShoal,
       Material matBankSand,
       Camera cam,
       Light dirLight,
@@ -80,18 +76,9 @@ namespace GheGame.Game.Board
       {
         SetColorIfHas(matWater, PropHighDeepColor, ParseColor(spec.highDeepHex, new Color(0.105f, 0.355f, 0.405f, 1f)));
         SetColorIfHas(matWater, PropHighShallowColor, ParseColor(spec.highShallowHex, new Color(0.148f, 0.448f, 0.498f, 1f)));
-        SetColorIfHas(matWater, PropLowDeepColor, ParseColor(spec.lowDeepHex, new Color(0.215f, 0.520f, 0.490f, 1f)));
-        SetColorIfHas(matWater, PropLowShallowColor, ParseColor(spec.lowShallowHex, new Color(0.315f, 0.640f, 0.575f, 1f)));
-        SetColorIfHas(matWater, PropSandBedColor, ParseColor(spec.sandBedHex, new Color(0.785f, 0.695f, 0.485f, 1f)));
         SetColorIfHas(matWater, PropRippleColor, ParseColor(spec.rippleHex, new Color(0.780f, 0.955f, 0.960f, 1f)));
         SetColorIfHas(matWater, PropSparkleColor, ParseColor(spec.sparkleHex, new Color(0.980f, 0.990f, 0.920f, 1f)));
         SetColorIfHas(matWater, PropShadowTint, ParseColor(spec.shadowTintHex, new Color(0.600f, 0.720f, 0.760f, 1f)));
-      }
-
-      if (matShoal != null)
-      {
-        SetColorIfHas(matShoal, PropBaseColor, ParseColor(spec.shoalBaseHex, new Color(0.898f, 0.765f, 0.557f, 1f)));
-        SetColorIfHas(matShoal, PropShadowTint, ParseColor(spec.shoalShadowHex, new Color(0.769f, 0.627f, 0.424f, 1f)));
       }
 
       if (matBankSand != null)
