@@ -20,6 +20,7 @@ namespace GheGame.Game.UI
     private readonly Image[] _victoryStars;
     private readonly TMP_Text _txtVictoryRibbon;
     private readonly TMP_Text _txtVictoryBody;
+    private readonly Button _btnNextChapter;
     private readonly TMP_Text _txtVictoryReplayLabel;
     private readonly TMP_Text _txtVictoryMenuLabel;
 
@@ -36,6 +37,7 @@ namespace GheGame.Game.UI
       Image[] victoryStars,
       TMP_Text txtVictoryRibbon,
       TMP_Text txtVictoryBody,
+      Button btnNextChapter,
       TMP_Text txtVictoryReplayLabel,
       TMP_Text txtVictoryMenuLabel)
     {
@@ -45,6 +47,7 @@ namespace GheGame.Game.UI
       _victoryStars = victoryStars;
       _txtVictoryRibbon = txtVictoryRibbon;
       _txtVictoryBody = txtVictoryBody;
+      _btnNextChapter = btnNextChapter;
       _txtVictoryReplayLabel = txtVictoryReplayLabel;
       _txtVictoryMenuLabel = txtVictoryMenuLabel;
     }
@@ -109,9 +112,15 @@ namespace GheGame.Game.UI
 
     private void ApplyLocalization()
     {
+      int chapter = GameSession.CurrentChapter;
+      int chapterCount = GameSession.GetChapterLevelCount(chapter);
+      string chapterTitle = LocalizationUtils.Get(chapter == 1 ? LocKey.Chapter1Tab : LocKey.Chapter2Tab);
+      bool hasNextChapter = GameSession.TryGetNextChapterFirstIndex(out _);
+
       LocalizationUtils.Apply(_txtVictoryRibbon, LocKey.VictoryRibbon);
-      LocalizationUtils.ApplyFormat(_txtVictoryBody, LocKey.VictoryBody, GameSession.TotalLevels);
-      LocalizationUtils.Apply(_txtVictoryReplayLabel, LocKey.VictoryReplay);
+      LocalizationUtils.ApplyFormat(_txtVictoryBody, LocKey.VictoryChapterBody, chapterCount, chapterTitle);
+      if (_btnNextChapter != null) _btnNextChapter.gameObject.SetActive(hasNextChapter);
+      LocalizationUtils.Apply(_txtVictoryReplayLabel, LocKey.VictoryNextChapter);
       LocalizationUtils.Apply(_txtVictoryMenuLabel, LocKey.VictoryMenu);
     }
 

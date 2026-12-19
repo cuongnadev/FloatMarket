@@ -1,0 +1,462 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 875820bc263052544b49c8d7002dcace, type: 3}
+  m_Name: Chapter1_Config
+  m_EditorClassIdentifier: 
+  settings:
+    chapterNumber: 1
+    chapterName: "Ch\u1EE3 N\u1ED5i"
+    baseSeed: 20261219
+    validationTimeoutMs: 2000
+    sawMinLength: 5
+    sawMaxLength: 14
+    sawTurnProbability: 0.35
+    sawMaxBacktracks: 120
+    saInitialTemp: 12
+    saCoolingRate: 0.995
+    saMaxSteps: 70
+    saRestarts: 3
+    maxSolutionCount: 10
+    weights:
+      w1: 1.5
+      w2: 3
+      w3: 2
+      w4: 0.5
+    levels:
+    - levelId: w1-01
+      levelName: "Chuy\u1EBFn Ghe \u0110\u1EA7u Ti\xEAn"
+      width: 10
+      height: 7
+      boatCount: 1
+      maxTicks: 24
+      allowedMechanics:
+      - fixed
+      introMechanics: []
+      tutorialTags:
+      - tutorial_basic
+      anchorBudget: 0
+      minShortestLen: 5
+      minDrawnPct: 60
+      minStatesExplored: 10
+      maxSolutions: 10
+      minDifficulty: 5
+      maxDifficulty: 25
+      allowedDropFromPrev: 2
+      progressionNote: "M\xE0n 1 kh\xF4ng c\u01A1 ch\u1EBF, 1 m\u1EA3nh r\xE0ng bu\u1ED9c
+        (|) t\u1EA1o quy\u1EBFt \u0111\u1ECBnh r\u1EBD"
+    - levelId: w1-02
+      levelName: "Kh\xFAc Cua \u0110\xF4i Nh\u1ECBp"
+      width: 9
+      height: 7
+      boatCount: 1
+      maxTicks: 28
+      allowedMechanics:
+      - fixed
+      introMechanics: []
+      tutorialTags: []
+      anchorBudget: 0
+      minShortestLen: 5
+      minDrawnPct: 60
+      minStatesExplored: 10
+      maxSolutions: 10
+      minDifficulty: 5
+      maxDifficulty: 28
+      allowedDropFromPrev: 2
+      progressionNote: "Hai m\u1EA3nh c\u1ED1 \u0111\u1ECBnh r\u1EDDi nhau t\u1EA1o
+        \u0111\u01B0\u1EDDng v\xF2ng"
+    - levelId: w1-03
+      levelName: "Ng\xE3 Ba Nh\u01B0\u1EDDng L\u1ED1i"
+      width: 9
+      height: 7
+      boatCount: 2
+      maxTicks: 36
+      allowedMechanics:
+      - merge
+      introMechanics:
+      - merge
+      tutorialTags:
+      - merge
+      anchorBudget: 0
+      minShortestLen: 6
+      minDrawnPct: 60
+      minStatesExplored: 20
+      maxSolutions: 10
+      minDifficulty: 10
+      maxDifficulty: 40
+      allowedDropFromPrev: 2
+      progressionNote: "Gi\u1EDBi thi\u1EC7u h\u1EE3p l\u01B0u 2 ghe \u0111\u1EA3o
+        ng\u01B0\u1EE3c th\u1EE9 t\u1EF1"
+    - levelId: w1-04
+      levelName: "V\xF2ng Kh\xFAc \u0110\xF3n B\u1EBFn"
+      width: 9
+      height: 7
+      boatCount: 2
+      maxTicks: 36
+      allowedMechanics:
+      - merge
+      introMechanics:
+      - merge
+      tutorialTags: []
+      anchorBudget: 0
+      minShortestLen: 6
+      minDrawnPct: 60
+      minStatesExplored: 25
+      maxSolutions: 10
+      minDifficulty: 10
+      maxDifficulty: 42
+      allowedDropFromPrev: 2
+      progressionNote: "T\u0103ng chi\u1EC1u s\xE2u \u0111\u1EA3o th\u1EE9 t\u1EF1
+        2 ghe"
+    - levelId: w1-05
+      levelName: "\u0110o\xE0n Ghe Ba Chi\u1EBFc"
+      width: 9
+      height: 7
+      boatCount: 3
+      maxTicks: 40
+      allowedMechanics:
+      - merge
+      introMechanics:
+      - merge
+      tutorialTags:
+      - multi_boat
+      anchorBudget: 0
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 30
+      maxSolutions: 10
+      minDifficulty: 14
+      maxDifficulty: 50
+      allowedDropFromPrev: 2
+      progressionNote: "Gi\u1EDBi thi\u1EC7u 3 ghe ph\u1ED1i h\u1EE3p kh\xF4ng d\xF9ng
+        Neo"
+    - levelId: w1-06
+      levelName: "\u0110\xE1m B\xE8o Ch\u1EB7n B\u1EBFn"
+      width: 10
+      height: 7
+      boatCount: 2
+      maxTicks: 36
+      allowedMechanics:
+      - merge
+      - hyacinth
+      introMechanics:
+      - hyacinth
+      tutorialTags:
+      - hyacinth
+      anchorBudget: 0
+      minShortestLen: 6
+      minDrawnPct: 60
+      minStatesExplored: 25
+      maxSolutions: 10
+      minDifficulty: 12
+      maxDifficulty: 48
+      allowedDropFromPrev: 3
+      progressionNote: "Gi\u1EDBi thi\u1EC7u B\xE8o L\u1EE5c B\xECnh l\xE0m ch\u1EADm
+        ghe \u0111\u1EA7u 1 nh\u1ECBp"
+    - levelId: w1-07
+      levelName: "V\u01B0\u1EE3t B\xE3i B\xE8o \u0110\xF4i"
+      width: 11
+      height: 7
+      boatCount: 2
+      maxTicks: 40
+      allowedMechanics:
+      - merge
+      - hyacinth
+      introMechanics:
+      - hyacinth
+      tutorialTags: []
+      anchorBudget: 0
+      minShortestLen: 6
+      minDrawnPct: 60
+      minStatesExplored: 30
+      maxSolutions: 10
+      minDifficulty: 13
+      maxDifficulty: 50
+      allowedDropFromPrev: 2
+      progressionNote: "K\u1EBFt h\u1EE3p hai c\u1EE5m b\xE8o h/H"
+    - levelId: w1-08
+      levelName: "M\u1ECF Neo Nh\u01B0\u1EDDng B\xE8o"
+      width: 10
+      height: 7
+      boatCount: 2
+      maxTicks: 40
+      allowedMechanics:
+      - merge
+      - hyacinth
+      - anchor
+      introMechanics:
+      - anchor
+      - hyacinth
+      tutorialTags:
+      - anchor
+      anchorBudget: 1
+      minShortestLen: 6
+      minDrawnPct: 60
+      minStatesExplored: 25
+      maxSolutions: 10
+      minDifficulty: 14
+      maxDifficulty: 52
+      allowedDropFromPrev: 2
+      progressionNote: "Gi\u1EDBi thi\u1EC7u M\u1ECF Neo ch\u1EDD 2 nh\u1ECBp tr\u01B0\u1EDBc
+        \u0111\xE1m b\xE8o"
+    - levelId: w1-09
+      levelName: "Ng\xE3 Ba C\u1ED1 \u0110\u1ECBnh"
+      width: 10
+      height: 7
+      boatCount: 2
+      maxTicks: 40
+      allowedMechanics:
+      - merge
+      - fixed_merge
+      - anchor
+      introMechanics:
+      - fixed_merge
+      - anchor
+      tutorialTags:
+      - fixed_merge
+      anchorBudget: 1
+      minShortestLen: 6
+      minDrawnPct: 60
+      minStatesExplored: 25
+      maxSolutions: 10
+      minDifficulty: 14
+      maxDifficulty: 52
+      allowedDropFromPrev: 2
+      progressionNote: "Gi\u1EDBi thi\u1EC7u Ng\xE3 3 c\u1ED1 \u0111\u1ECBnh (\u2534)
+        \u1EDF c\u1ED5 chai b\u1EBFn"
+    - levelId: w1-10
+      levelName: "D\xF2ng N\u01B0\u1EDBc Xi\u1EBFt"
+      width: 10
+      height: 7
+      boatCount: 2
+      maxTicks: 40
+      allowedMechanics:
+      - merge
+      - current
+      introMechanics:
+      - current
+      tutorialTags:
+      - current
+      anchorBudget: 0
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 40
+      maxSolutions: 10
+      minDifficulty: 15
+      maxDifficulty: 55
+      allowedDropFromPrev: 3
+      progressionNote: "Gi\u1EDBi thi\u1EC7u D\xF2ng Ch\u1EA3y Xi\u1EBFt (>) \u0111\u1EA9y
+        +1 \xF4 sub-step B"
+    - levelId: w1-11
+      levelName: "V\xF2ng D\xF2ng H\u1ED3i L\u01B0u"
+      width: 11
+      height: 7
+      boatCount: 2
+      maxTicks: 44
+      allowedMechanics:
+      - merge
+      - current
+      - counter_current
+      - anchor
+      introMechanics:
+      - counter_current
+      - anchor
+      tutorialTags: []
+      anchorBudget: 1
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 45
+      maxSolutions: 10
+      minDifficulty: 17
+      maxDifficulty: 58
+      allowedDropFromPrev: 2
+      progressionNote: "C\u01B0\u1EE1i d\xF2ng h\u1ED3i l\u01B0u (<) h\u01B0\u1EDBng
+        T\xE2y \u0111\u1EA3o th\u1EE9 t\u1EF1"
+    - levelId: w1-12
+      levelName: "H\u1EE3p L\u01B0u N\u01B0\u1EDBc Xi\u1EBFt"
+      width: 11
+      height: 8
+      boatCount: 3
+      maxTicks: 44
+      allowedMechanics:
+      - merge
+      - current
+      - fixed_merge
+      - anchor
+      introMechanics:
+      - current
+      - fixed_merge
+      - anchor
+      tutorialTags: []
+      anchorBudget: 1
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 50
+      maxSolutions: 10
+      minDifficulty: 20
+      maxDifficulty: 65
+      allowedDropFromPrev: 2
+      progressionNote: "3 ghe v\u1EDBi D\xF2ng xi\u1EBFt + Ng\xE3 3 c\u1ED1 \u0111\u1ECBnh
+        + Neo"
+    - levelId: w1-13
+      levelName: "Th\xE1c \u0110\xF4i R\u1EBD S\xF3ng"
+      width: 10
+      height: 7
+      boatCount: 2
+      maxTicks: 40
+      allowedMechanics:
+      - merge
+      - current
+      - anchor
+      introMechanics:
+      - current
+      - anchor
+      tutorialTags: []
+      anchorBudget: 1
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 50
+      maxSolutions: 10
+      minDifficulty: 18
+      maxDifficulty: 62
+      allowedDropFromPrev: 4
+      progressionNote: "Hai d\xF2ng xi\u1EBFt t\xE1ch r\u1EDDi + 1 Neo"
+    - levelId: w1-14
+      levelName: "Ng\u01B0\u1EE3c Gi\xF3 B\u0103ng B\xE8o"
+      width: 10
+      height: 7
+      boatCount: 3
+      maxTicks: 44
+      allowedMechanics:
+      - merge
+      - current
+      - hyacinth
+      introMechanics:
+      - current
+      - hyacinth
+      tutorialTags: []
+      anchorBudget: 0
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 50
+      maxSolutions: 10
+      minDifficulty: 18
+      maxDifficulty: 62
+      allowedDropFromPrev: 2
+      progressionNote: "D\xF2ng xi\u1EBFt d\u1ECDc (^) + B\xE8o H + 3 ghe"
+    - levelId: w1-15
+      levelName: "B\xE8o \u0110\xF4i & D\xF2ng H\u1ED3i L\u01B0u"
+      width: 11
+      height: 7
+      boatCount: 3
+      maxTicks: 48
+      allowedMechanics:
+      - merge
+      - current
+      - counter_current
+      - hyacinth
+      - anchor
+      introMechanics:
+      - counter_current
+      - hyacinth
+      - anchor
+      tutorialTags: []
+      anchorBudget: 1
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 60
+      maxSolutions: 10
+      minDifficulty: 22
+      maxDifficulty: 68
+      allowedDropFromPrev: 2
+      progressionNote: "T\u1ED5ng h\u1EE3p d\xF2ng h\u1ED3i l\u01B0u (<) + b\xE8o
+        + Neo"
+    - levelId: w1-16
+      levelName: "Kh\xFAc Quanh B\u1EBFn L\u1EDBn"
+      width: 11
+      height: 8
+      boatCount: 3
+      maxTicks: 48
+      allowedMechanics:
+      - merge
+      - current
+      - hyacinth
+      - fixed_merge
+      - anchor
+      introMechanics:
+      - current
+      - hyacinth
+      - fixed_merge
+      - anchor
+      tutorialTags: []
+      anchorBudget: 1
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 60
+      maxSolutions: 10
+      minDifficulty: 23
+      maxDifficulty: 70
+      allowedDropFromPrev: 2
+      progressionNote: "3 ghe k\u1EBFt h\u1EE3p 4 c\u01A1 ch\u1EBF"
+    - levelId: w1-17
+      levelName: "Song Neo V\u01B0\u1EE3t B\xE8o"
+      width: 11
+      height: 8
+      boatCount: 3
+      maxTicks: 48
+      allowedMechanics:
+      - merge
+      - current
+      - hyacinth
+      - anchor
+      introMechanics:
+      - current
+      - hyacinth
+      - anchor
+      tutorialTags: []
+      anchorBudget: 2
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 60
+      maxSolutions: 10
+      minDifficulty: 22
+      maxDifficulty: 70
+      allowedDropFromPrev: 3
+      progressionNote: "Hai M\u1ECF Neo ph\u1ED1i h\u1EE3p qua b\xE8o & d\xF2ng xi\u1EBFt"
+    - levelId: w1-18
+      levelName: "Chung K\u1EBFt Ch\u1EE3 N\u1ED5i"
+      width: 12
+      height: 8
+      boatCount: 3
+      maxTicks: 52
+      allowedMechanics:
+      - merge
+      - current
+      - hyacinth
+      - fixed_merge
+      - anchor
+      introMechanics:
+      - current
+      - hyacinth
+      - fixed_merge
+      - anchor
+      tutorialTags: []
+      anchorBudget: 2
+      minShortestLen: 7
+      minDrawnPct: 60
+      minStatesExplored: 60
+      maxSolutions: 10
+      minDifficulty: 24
+      maxDifficulty: 75
+      allowedDropFromPrev: 2
+      progressionNote: "Chung k\u1EBFt Ch\u01B0\u01A1ng 1 \u2014 t\u1ED5ng h\u1EE3p
+        m\u1ECDi c\u01A1 ch\u1EBF Ch\u1EE3 N\u1ED5i"
+  lastResults: []

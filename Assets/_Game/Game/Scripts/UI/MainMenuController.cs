@@ -86,9 +86,15 @@ namespace GheGame.Game.UI
       public TMP_Text Label;
       public Image StarIcon;
       public Image LockIcon;
+      public int World;
     }
 
     private readonly List<LevelButtonSlot> _spawnedSlots = new List<LevelButtonSlot>();
+    private int _activeChapter = 1;
+    private TMP_Text _txtTabCh1;
+    private TMP_Text _txtTabCh2;
+    private Image _imgTabCh1;
+    private Image _imgTabCh2;
     private Vector2 _logoBasePos;
     private Coroutine _popupRoutine;
     private Coroutine _settingsRoutine;
@@ -200,23 +206,31 @@ namespace GheGame.Game.UI
       levelButtonTemplate.gameObject.SetActive(false);
 
       string[] ids = GameSession.LevelIds;
-      if (ids.Length > 12)
+      bool hasMultipleChapters = false;
+      for (int i = 0; i < ids.Length; i++)
       {
-        if (levelsContainer is RectTransform gridRt)
-        {
-          gridRt.anchoredPosition = new Vector2(0f, -45f);
-          gridRt.sizeDelta = new Vector2(860f, 1180f);
-        }
+        if (ParseWorldFromId(ids[i]) > 1) { hasMultipleChapters = true; break; }
+      }
 
-        GridLayoutGroup grid = levelsContainer.GetComponent<GridLayoutGroup>();
-        if (grid != null)
-        {
-          grid.cellSize = new Vector2(226f, 152f);
-          grid.spacing = new Vector2(36f, 24f);
-          grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-          grid.constraintCount = 3;
-          grid.childAlignment = TextAnchor.MiddleCenter;
-        }
+      if (levelsContainer is RectTransform gridRt)
+      {
+        gridRt.anchoredPosition = hasMultipleChapters ? new Vector2(0f, -78f) : new Vector2(0f, -45f);
+        gridRt.sizeDelta = hasMultipleChapters ? new Vector2(860f, 1080f) : new Vector2(860f, 1180f);
+      }
+
+      GridLayoutGroup grid = levelsContainer.GetComponent<GridLayoutGroup>();
+      if (grid != null)
+      {
+        grid.cellSize = hasMultipleChapters ? new Vector2(226f, 146f) : new Vector2(226f, 152f);
+        grid.spacing = hasMultipleChapters ? new Vector2(36f, 20f) : new Vector2(36f, 24f);
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = 3;
+        grid.childAlignment = TextAnchor.MiddleCenter;
+      }
+
+      if (hasMultipleChapters && levelsContainer.parent != null)
+      {
+        BuildChapterTabBar(levelsContainer.parent);
       }
 
       for (int i = 0; i < ids.Length; i++)
@@ -235,10 +249,137 @@ namespace GheGame.Game.UI
           Button = btn,
           Label = btn.GetComponentInChildren<TMP_Text>(),
           StarIcon = CreateCornerStar(btn.transform),
-          LockIcon = CreateCenterLock(btn.transform)
+          LockIcon = CreateCenterLock(btn.transform),
+          World = ParseWorldFromId(ids[i])
         };
         _spawnedSlots.Add(slot);
       }
+
+      ApplyChapterFilter();
+    }
+
+    private void BuildChapterTabBar(Transform parent)
+    {
+      var barGo = new GameObject("ChapterTabBar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+      barGo.transform.SetParent(parent, false);
+      var barRt = barGo.GetComponent<RectTransform>();
+      barRt.anchorMin = new Vector2(0.5f, 0.5f);
+      barRt.anchorMax = new Vector2(0.5f, 0.5f);
+      barRt.pivot = new Vector2(0.5f, 0.5f);
+      barRt.anchoredPosition = new Vector2(0f, 512f);
+      barRt.sizeDelta = new Vector2(780f, 84f);
+
+      var hlg = barGo.GetComponent<HorizontalLayoutGroup>();
+      hlg.spacing = 24f;
+      hlg.childAlignment = TextAnchor.MiddleCenter;
+      hlg.childControlWidth = true;
+      hlg.childControlHeight = true;
+      hlg.childForceExpandWidth = true;
+      hlg.childForceExpandHeight = true;
+
+      CreateChapterTabButton(barGo.transform, "Btn_Chapter_1", 1, out _imgTabCh1, out _txtTabCh1);
+      CreateChapterTabButton(barGo.transform, "Btn_Chapter_2", 2, out _imgTabCh2, out _txtTabCh2);
+      UpdateChapterTabVisuals();
+    }
+
+    private void CreateChapterTabButton(Transform parent, string name, int chapter, out Image bgImg, out TMP_Text label)
+    {
+      var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+      go.transform.SetParent(parent, false);
+
+      bgImg = go.GetComponent<Image>();
+      Image templateImg = levelButtonTemplate != null ? levelButtonTemplate.image : null;
+      if (templateImg != null && templateImg.sprite != null)
+      {
+        bgImg.sprite = templateImg.sprite;
+        bgImg.type = templateImg.type;
+        bgImg.pixelsPerUnitMultiplier = templateImg.pixelsPerUnitMultiplier;
+      }
+      else
+      {
+        bgImg.sprite = ProceduralUiSprites.RoundedPill;
+        bgImg.type = Image.Type.Sliced;
+      }
+      bgImg.raycastTarget = true;
+
+      Button btn = go.GetComponent<Button>();
+      btn.targetGraphic = bgImg;
+      EnsurePunch(btn);
+      int targetChapter = chapter;
+      btn.onClick.AddListener(() => SelectChapter(targetChapter));
+
+      var txtGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+      txtGo.transform.SetParent(go.transform, false);
+      var txtRt = txtGo.GetComponent<RectTransform>();
+      txtRt.anchorMin = Vector2.zero;
+      txtRt.anchorMax = Vector2.one;
+      txtRt.offsetMin = new Vector2(14f, 4f);
+      txtRt.offsetMax = new Vector2(-14f, -4f);
+
+      label = txtGo.GetComponent<TextMeshProUGUI>();
+      if (txtLevelsTitle != null && txtLevelsTitle.font != null)
+      {
+        label.font = txtLevelsTitle.font;
+      }
+      label.fontSize = 30f;
+      label.fontStyle = FontStyles.Bold;
+      label.alignment = TextAlignmentOptions.Center;
+      label.enableAutoSizing = true;
+      label.fontSizeMin = 20f;
+      label.fontSizeMax = 30f;
+      label.raycastTarget = false;
+    }
+
+    private void SelectChapter(int chapter)
+    {
+      if (_activeChapter == chapter) return;
+      AudioManager.PlayButtonClick();
+      _activeChapter = chapter;
+      ApplyChapterFilter();
+      RefreshLevelButtons();
+    }
+
+    private void ApplyChapterFilter()
+    {
+      for (int i = 0; i < _spawnedSlots.Count; i++)
+      {
+        LevelButtonSlot slot = _spawnedSlots[i];
+        slot.Button.gameObject.SetActive(slot.World == _activeChapter);
+      }
+      UpdateChapterTabVisuals();
+    }
+
+    private void UpdateChapterTabVisuals()
+    {
+      Color activeBg = new Color(1.00f, 0.94f, 0.72f, 1.00f);
+      Color inactiveBg = new Color(0.76f, 0.73f, 0.68f, 0.88f);
+      Color activeText = new Color(0.176f, 0.129f, 0.094f, 1f);  // #2D2118
+      Color inactiveText = new Color(0.322f, 0.255f, 0.204f, 1f); // #524134
+
+      if (_imgTabCh1 != null)
+      {
+        _imgTabCh1.color = _activeChapter == 1 ? activeBg : inactiveBg;
+        _imgTabCh1.transform.localScale = Vector3.one * (_activeChapter == 1 ? 1.03f : 0.96f);
+      }
+      if (_txtTabCh1 != null) _txtTabCh1.color = _activeChapter == 1 ? activeText : inactiveText;
+      if (_imgTabCh2 != null)
+      {
+        _imgTabCh2.color = _activeChapter == 2 ? activeBg : inactiveBg;
+        _imgTabCh2.transform.localScale = Vector3.one * (_activeChapter == 2 ? 1.03f : 0.96f);
+      }
+      if (_txtTabCh2 != null) _txtTabCh2.color = _activeChapter == 2 ? activeText : inactiveText;
+    }
+
+    private static int ParseWorldFromId(string levelId)
+    {
+      if (string.IsNullOrEmpty(levelId)) return 1;
+      string clean = levelId.TrimStart('w', 'W');
+      int dash = clean.IndexOf('-');
+      if (dash > 0 && int.TryParse(clean.Substring(0, dash), out int world) && world > 0)
+      {
+        return world;
+      }
+      return 1;
     }
 
     private Image CreateCornerStar(Transform parent)
@@ -290,6 +431,8 @@ namespace GheGame.Game.UI
       LocalizationUtils.Apply(txtDailyLabel, LocKey.MenuDaily);
       LocalizationUtils.Apply(txtLevelsTitle, LocKey.LevelsTitle);
       LocalizationUtils.Apply(txtCloseLevelsLabel, LocKey.CommonCloseUpper);
+      LocalizationUtils.Apply(_txtTabCh1, LocKey.Chapter1Tab);
+      LocalizationUtils.Apply(_txtTabCh2, LocKey.Chapter2Tab);
 
       LocalizationUtils.Apply(txtSettingsTitle, LocKey.SettingsTitle);
       LocalizationUtils.Apply(txtBgmLabel, LocKey.SettingsMusic);
@@ -445,6 +588,13 @@ namespace GheGame.Game.UI
     private void OpenLevelSelect()
     {
       if (panelLevelSelect == null || CloudTransition.IsTransitioning) return;
+      string[] ids = GameSession.LevelIds;
+      if (ids.Length > 0)
+      {
+        int latestIdx = Mathf.Clamp(GameSession.UnlockedCount - 1, 0, ids.Length - 1);
+        _activeChapter = ParseWorldFromId(ids[latestIdx]);
+      }
+      ApplyChapterFilter();
       RefreshLevelButtons();
 
       if (_popupRoutine != null) StopCoroutine(_popupRoutine);
@@ -475,6 +625,7 @@ namespace GheGame.Game.UI
       for (int i = 0; i < _spawnedSlots.Count; i++)
       {
         Button btn = _spawnedSlots[i].Button;
+        if (!btn.gameObject.activeSelf) continue;
         if (btn.TryGetComponent(out UIButtonPunch punch)) punch.enabled = false;
         btn.transform.localScale = Vector3.zero;
       }
@@ -499,9 +650,12 @@ namespace GheGame.Game.UI
       }
       if (panelRt != null) panelRt.localScale = Vector3.one;
 
+      int visibleIdx = 0;
       for (int i = 0; i < _spawnedSlots.Count; i++)
       {
-        StartCoroutine(PopSingleButtonRoutine(_spawnedSlots[i].Button.transform, delay: i * 0.04f));
+        if (!_spawnedSlots[i].Button.gameObject.activeSelf) continue;
+        StartCoroutine(PopSingleButtonRoutine(_spawnedSlots[i].Button.transform, delay: visibleIdx * 0.04f));
+        visibleIdx++;
       }
 
       _popupRoutine = null;
@@ -752,5 +906,31 @@ namespace GheGame.Game.UI
         btn.gameObject.AddComponent<UIButtonPunch>();
       }
     }
+
+#if UNITY_EDITOR
+    public void EditorDismissDailyPopup()
+    {
+      if (dailyPopup != null && dailyPopup.gameObject.activeSelf)
+      {
+        dailyPopup.gameObject.SetActive(false);
+      }
+      if (panelSettings != null && panelSettings.activeSelf)
+      {
+        panelSettings.SetActive(false);
+      }
+    }
+
+    public void EditorOpenLevelSelectChapter(int chapter)
+    {
+      EditorDismissDailyPopup();
+      if (panelLevelSelect == null) return;
+      _activeChapter = chapter;
+      ApplyChapterFilter();
+      RefreshLevelButtons();
+
+      if (_popupRoutine != null) StopCoroutine(_popupRoutine);
+      _popupRoutine = StartCoroutine(OpenPopupRoutine());
+    }
+#endif
   }
 }

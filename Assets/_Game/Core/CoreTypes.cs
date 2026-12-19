@@ -7,10 +7,10 @@ namespace GheGame.Core
     public enum Dir { N, E, S, W }
 
     /// <summary>Grid cell tile kind.</summary>
-    public enum TileKind { Bank, Empty, Channel, Shoal, Bridge, Merge, Mother }
+    public enum TileKind { Bank, Empty, Channel, Merge, Mother, Hyacinth, Current, Bell, Gate, Culvert }
 
     /// <summary>Failure reason returned by a simulation run.</summary>
-    public enum FailReason { None, BrokenChannel, WrongSide, RanAground, HitBridge, Collision, WrongOrder, Timeout }
+    public enum FailReason { None, BrokenChannel, WrongSide, AgainstCurrent, HitClosedGate, Collision, WrongOrder, Timeout }
 
     /// <summary>Overall outcome of a simulation run.</summary>
     public enum Outcome { Won, Failed }
@@ -97,15 +97,35 @@ namespace GheGame.Core
         public Dir[] Sides;
         public Dir? MergeOut;
         public Dir? SwitchOut;
+        public Dir? FlowDir;
+        public int ChannelId;
+        public bool InitialOpen;
+        public int PairId;
+        public Dir? OpenSide;
         public bool IsFixed;
 
-        public Tile(TileKind kind, Dir[] sides, bool isFixed, Dir? mergeOut = null, Dir? switchOut = null)
+        public Tile(
+            TileKind kind,
+            Dir[] sides,
+            bool isFixed,
+            Dir? mergeOut = null,
+            Dir? switchOut = null,
+            Dir? flowDir = null,
+            int channelId = 0,
+            bool initialOpen = false,
+            int pairId = 0,
+            Dir? openSide = null)
         {
             Kind = kind;
             Sides = sides ?? Array.Empty<Dir>();
             IsFixed = isFixed;
             MergeOut = mergeOut;
             SwitchOut = switchOut;
+            FlowDir = flowDir;
+            ChannelId = channelId;
+            InitialOpen = initialOpen;
+            PairId = pairId;
+            OpenSide = openSide;
         }
 
         public bool HasSide(Dir dir)
@@ -121,7 +141,7 @@ namespace GheGame.Core
         {
             var sidesCopy = new Dir[Sides.Length];
             Array.Copy(Sides, sidesCopy, Sides.Length);
-            return new Tile(Kind, sidesCopy, IsFixed, MergeOut, SwitchOut);
+            return new Tile(Kind, sidesCopy, IsFixed, MergeOut, SwitchOut, FlowDir, ChannelId, InitialOpen, PairId, OpenSide);
         }
     }
 
@@ -209,6 +229,49 @@ namespace GheGame.Core
         }
     }
 
+    /// <summary>Definition of a Bell buoy tile linked to a Gate channel (0 or 1).</summary>
+    public sealed class BellDef
+    {
+        public Cell Pos;
+        public int ChannelId;
+
+        public BellDef(Cell pos, int channelId)
+        {
+            Pos = pos;
+            ChannelId = channelId;
+        }
+    }
+
+    /// <summary>Definition of a Gate barrier tile linked to a Bell channel (0 or 1).</summary>
+    public sealed class GateDef
+    {
+        public Cell Pos;
+        public int ChannelId;
+        public bool InitialOpen;
+
+        public GateDef(Cell pos, int channelId, bool initialOpen = false)
+        {
+            Pos = pos;
+            ChannelId = channelId;
+            InitialOpen = initialOpen;
+        }
+    }
+
+    /// <summary>Definition of a single-opening Culvert tunnel door linked by PairId (0 or 1).</summary>
+    public sealed class CulvertDef
+    {
+        public Cell Pos;
+        public Dir OpenSide;
+        public int PairId;
+
+        public CulvertDef(Cell pos, Dir openSide, int pairId)
+        {
+            Pos = pos;
+            OpenSide = openSide;
+            PairId = pairId;
+        }
+    }
+
     /// <summary>Complete runtime data structure representing a level.</summary>
     public sealed class Level
     {
@@ -218,8 +281,6 @@ namespace GheGame.Core
         public List<BoatDef> Boats = new List<BoatDef>();
         public Cell? Mother;
         public List<DockSlot> Slots = new List<DockSlot>();
-        public int TidePeriod = CoreConstants.DefaultTidePeriod;
-        public int TideHigh = CoreConstants.DefaultTideHigh;
         public Budget Budget = new Budget();
         public int MaxTicks = CoreConstants.DefaultMaxTicks;
         public Placement Solution;
@@ -242,14 +303,28 @@ namespace GheGame.Core
         public Dir Heading;
         public int Wait;
         public bool Docked;
+        public readonly Cell? MidPos;
+        public readonly bool JustClearedHyacinth;
+        public readonly bool InTunnel;
 
-        public BoatFrame(int n, Cell pos, Dir heading, int wait, bool docked)
+        public BoatFrame(
+            int n,
+            Cell pos,
+            Dir heading,
+            int wait,
+            bool docked,
+            Cell? midPos = null,
+            bool justClearedHyacinth = false,
+            bool inTunnel = false)
         {
             N = n;
             Pos = pos;
             Heading = heading;
             Wait = wait;
             Docked = docked;
+            MidPos = midPos;
+            JustClearedHyacinth = justClearedHyacinth;
+            InTunnel = inTunnel;
         }
     }
 
@@ -257,14 +332,23 @@ namespace GheGame.Core
     public sealed class Frame
     {
         public int Tick;
-        public bool HighTide;
         public BoatFrame[] Boats;
+        public readonly Cell[] ClearedHyacinths;
+        public readonly bool[] GateOpenByChannel;
+        public readonly Cell[] RungBells;
 
-        public Frame(int tick, bool highTide, BoatFrame[] boats)
+        public Frame(
+            int tick,
+            BoatFrame[] boats,
+            Cell[] clearedHyacinths = null,
+            bool[] gateOpenByChannel = null,
+            Cell[] rungBells = null)
         {
             Tick = tick;
-            HighTide = highTide;
             Boats = boats;
+            ClearedHyacinths = clearedHyacinths ?? Array.Empty<Cell>();
+            GateOpenByChannel = gateOpenByChannel;
+            RungBells = rungBells ?? Array.Empty<Cell>();
         }
     }
 

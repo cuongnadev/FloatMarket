@@ -32,12 +32,10 @@ namespace GheGame.Editor
     private const string LevelSelectPortraitArtPath = "Assets/_Game/Art/Sprites/UI/LevelSelect_Map_Portrait.png";
     private const string SpotlightShaderPath = "Assets/_Game/Art/Shaders/TutorialSpotlight.shader";
     private const string HandSpritePath = "Assets/_Game/Art/Sprites/UI/Sliced/tutorial_hand.png";
-    private const string CaptureSessionKey = "FloatMarket_PendingScreenshot11";
 
     private static readonly Vector2 PortraitReferenceRes = new Vector2(1080f, 1920f);
     private const int UiLayer = 5;
 
-    [MenuItem("Float Market/Portrait/1. Apply Portrait Layout (All Scenes & Prefabs)", priority = 100)]
     public static void ApplyPortraitMigrationMenu()
     {
       if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -66,7 +64,6 @@ namespace GheGame.Editor
       Debug.Log("[PortraitMigrationEditor] Completed Portrait migration for ProjectSettings, Boot, MainMenu, Gameplay, and Radio UI!");
     }
 
-    [MenuItem("Float Market/Portrait/2. Build PC (Windows) & Android APK", priority = 101)]
     public static void BuildPcAndAndroidMenu()
     {
       List<string> scenes = new List<string>();
@@ -482,22 +479,6 @@ namespace GheGame.Editor
         SetChildRect(anchorPanelRt, anchorPanelRt, "Btn_ModeAnchor", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(46f, 0f), new Vector2(80f, 80f));
       }
 
-      SetChildRect(safeRt, bottomBar, "Panel_TideGauge", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(239f, 225f), new Vector2(454f, 134f));
-      Transform tidePanelTr = FindDescendant(bottomBar, "Panel_TideGauge");
-      TideProgressBarView tideBarView = null;
-      if (tidePanelTr is RectTransform tidePanelRt)
-      {
-        if (tidePanelRt.TryGetComponent(out Image tideBgImg))
-        {
-          tideBgImg.type = Image.Type.Sliced;
-          tideBgImg.pixelsPerUnitMultiplier = 2.45f;
-          EditorUtility.SetDirty(tideBgImg);
-        }
-        SetChildRect(tidePanelRt, tidePanelRt, "Icon_Tide", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(50f, -48f), new Vector2(38f, 38f));
-        SetChildRect(tidePanelRt, tidePanelRt, "Txt_Tide", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(-23f, -28f), new Vector2(-200f, 40f));
-        tideBarView = tidePanelRt.GetComponent<TideProgressBarView>() ?? tidePanelRt.gameObject.AddComponent<TideProgressBarView>();
-        EditorUtility.SetDirty(tidePanelRt.gameObject);
-      }
       SetChildRect(safeRt, bottomBar, "Btn_PlayStop", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-156f, 152f), new Vector2(280f, 280f));
       SetChildRect(safeRt, bottomBar, "Btn_FastForward", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-371f, 225f), new Vector2(118f, 112f));
 
@@ -581,7 +562,6 @@ namespace GheGame.Editor
         SetObjectProp(hudSo, "cameraController", camCtrl);
         SetObjectProp(hudSo, "btnResetCamera", resetCamBtn);
         SetObjectProp(hudSo, "btnPanCamera", panCamBtn);
-        if (tideBarView != null) SetObjectProp(hudSo, "tideProgressBar", tideBarView);
         hudSo.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(hudCtrl);
       }
@@ -608,61 +588,6 @@ namespace GheGame.Editor
 
       EditorSceneManager.MarkSceneDirty(scene);
       EditorSceneManager.SaveScene(scene);
-    }
-
-    [InitializeOnLoadMethod]
-    private static void RegisterScreenshotHook()
-    {
-      EditorApplication.playModeStateChanged -= HandlePlayModeStateChanged;
-      EditorApplication.playModeStateChanged += HandlePlayModeStateChanged;
-    }
-
-    [MenuItem("Float Market/Visual/Capture Level 1-1 Screenshot", priority = 120)]
-    public static void CaptureLevel11ScreenshotMenu()
-    {
-      Directory.CreateDirectory("docs/images");
-      string outPath = Path.GetFullPath("docs/images/shadow_after_1-1.png");
-
-      if (EditorApplication.isPlaying)
-      {
-        ScreenCapture.CaptureScreenshot(outPath);
-        Debug.Log($"[FloatMarket] Captured Play Mode screenshot to: {outPath}");
-        return;
-      }
-
-      if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
-        return;
-
-      if (SceneManager.GetActiveScene().path != GameplayScenePath)
-      {
-        EditorSceneManager.OpenScene(GameplayScenePath, OpenSceneMode.Single);
-      }
-
-      GameSession.SelectLevel(0);
-      SessionState.SetBool(CaptureSessionKey, true);
-      EditorApplication.isPlaying = true;
-    }
-
-    private static void HandlePlayModeStateChanged(PlayModeStateChange state)
-    {
-      if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(CaptureSessionKey, false))
-      {
-        SessionState.SetBool(CaptureSessionKey, false);
-        double triggerAt = EditorApplication.timeSinceStartup + 1.25;
-        EditorApplication.CallbackFunction waitAndCapture = null;
-        waitAndCapture = () =>
-        {
-          if (!EditorApplication.isPlaying || EditorApplication.timeSinceStartup < triggerAt)
-            return;
-
-          EditorApplication.update -= waitAndCapture;
-          Directory.CreateDirectory("docs/images");
-          string outPath = Path.GetFullPath("docs/images/shadow_after_1-1.png");
-          ScreenCapture.CaptureScreenshot(outPath);
-          Debug.Log($"[FloatMarket] Captured Level 1-1 visual comparison screenshot: {outPath}");
-        };
-        EditorApplication.update += waitAndCapture;
-      }
     }
 
     private static void RemoveLegacyComponentByName(GameObject go, string typeName)

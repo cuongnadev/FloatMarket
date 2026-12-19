@@ -16,7 +16,7 @@ namespace GheGame.Game.Tutorial
   /// <summary>
   /// Pluggable Registry + Two-Tier Matcher that triggers mechanic tutorials strictly on first encounter:
   /// - Tier 0 prioritizes explicit "mechanics" tags declared in level JSON (ensuring direct stage jumps trigger flagship tutorials).
-  /// - Tier 1 evaluates structural IMechanicRule detectors across tiles, boats, budgets, and tide rhythms for automatic extensibility.
+  /// - Tier 1 evaluates structural IMechanicRule detectors across tiles, boats, and budgets for automatic extensibility.
   /// - Never triggers "tutorial_basic" at Level 2+.
   /// </summary>
   public static class TutorialMechanicDetector
@@ -24,22 +24,25 @@ namespace GheGame.Game.Tutorial
     public const string TagTutorialBasic = "tutorial_basic";
     public const string TagMerge = "merge";
     public const string TagMultiBoat = "multi_boat";
-    public const string TagTideShoal = "tide_shoal";
-    public const string TagTideBridge = "tide_bridge";
+    public const string TagHyacinth = "hyacinth";
     public const string TagAnchor = "anchor";
     public const string TagFixedMerge = "fixed_merge";
-    public const string TagAsymmetricTide = "asymmetric_tide";
+    public const string TagCurrent = "current";
+    public const string TagGateBell = "gate_bell";
+    public const string TagCulvert = "culvert";
 
     private static readonly List<IMechanicRule> Rules = new List<IMechanicRule>
     {
       new BasicLevel1Rule(),
       new PlayerMergeRule(),
       new MultiBoatRule(),
-      new TileObstacleRule(TileKind.Shoal, TagTideShoal),
-      new TileObstacleRule(TileKind.Bridge, TagTideBridge),
+      new TileObstacleRule(TileKind.Hyacinth, TagHyacinth),
       new AnchorBudgetRule(),
       new TileObstacleRule(TileKind.Merge, TagFixedMerge),
-      new AsymmetricTideRule()
+      new TileObstacleRule(TileKind.Current, TagCurrent),
+      new TileObstacleRule(TileKind.Bell, TagGateBell),
+      new TileObstacleRule(TileKind.Gate, TagGateBell),
+      new TileObstacleRule(TileKind.Culvert, TagCulvert)
     };
 
     public static void RegisterRule(IMechanicRule rule)
@@ -50,15 +53,24 @@ namespace GheGame.Game.Tutorial
       }
     }
 
-    /// <summary>Extracts 1-based stage number from "w1-06" -> 6, falling back to 1.</summary>
+    /// <summary>Extracts global 1-based stage number ("w1-06" -> 6, "w2-01" -> 19), falling back to 1.</summary>
     public static int ParseLevelNumber(string levelId)
     {
       if (string.IsNullOrWhiteSpace(levelId)) return 1;
 
-      int dash = levelId.LastIndexOf('-');
-      if (dash >= 0 && dash + 1 < levelId.Length)
+      string clean = levelId.Trim().TrimStart('w', 'W');
+      int dash = clean.LastIndexOf('-');
+      if (dash > 0 && dash + 1 < clean.Length)
       {
-        if (int.TryParse(levelId.Substring(dash + 1), out int n) && n > 0)
+        if (int.TryParse(clean.Substring(0, dash), out int world) && world > 0 &&
+            int.TryParse(clean.Substring(dash + 1), out int n) && n > 0)
+        {
+          return (world - 1) * 18 + n;
+        }
+      }
+      if (dash >= 0 && dash + 1 < clean.Length)
+      {
+        if (int.TryParse(clean.Substring(dash + 1), out int n) && n > 0)
         {
           return n;
         }
@@ -164,7 +176,7 @@ namespace GheGame.Game.Tutorial
         skipDesignScaffolds);
       if (explicitMatch != null) return explicitMatch;
 
-      // Tier 1: Structural IMechanicRule detection across obstacles, boats, budgets, and tides
+      // Tier 1: Structural IMechanicRule detection across obstacles, boats, and budgets
       HashSet<string> allTags = ExtractTags(level, levelNumber1Based);
       return SelectBestMatchingChain(
         config,
@@ -286,29 +298,6 @@ namespace GheGame.Game.Tutorial
         if (level.Budget != null && level.Budget.Anchor > 0)
         {
           tags.Add(TagAnchor);
-        }
-      }
-    }
-
-    private sealed class AsymmetricTideRule : IMechanicRule
-    {
-      public void CollectTags(Level level, int levelNumber1Based, ISet<string> tags)
-      {
-        if (level.Grid == null) return;
-        if (level.TidePeriod == CoreConstants.DefaultTidePeriod && level.TideHigh == CoreConstants.DefaultTideHigh)
-          return;
-
-        for (int y = 0; y < level.Height; y++)
-        {
-          for (int x = 0; x < level.Width; x++)
-          {
-            Tile t = level.Grid[x, y];
-            if (t != null && (t.Kind == TileKind.Shoal || t.Kind == TileKind.Bridge))
-            {
-              tags.Add(TagAsymmetricTide);
-              return;
-            }
-          }
         }
       }
     }

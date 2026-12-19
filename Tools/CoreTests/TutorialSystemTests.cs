@@ -30,7 +30,9 @@ namespace GheGame.CoreTests
             [JsonPropertyName("boats")] public List<JsonBoatDto> Boats { get; set; }
             [JsonPropertyName("dock")] public JsonDockDto Dock { get; set; }
             [JsonPropertyName("merges")] public List<JsonMergeDto> Merges { get; set; }
-            [JsonPropertyName("tide")] public JsonTideDto Tide { get; set; }
+            [JsonPropertyName("bells")] public List<JsonBellDto> Bells { get; set; }
+            [JsonPropertyName("gates")] public List<JsonGateDto> Gates { get; set; }
+            [JsonPropertyName("culverts")] public List<JsonCulvertDto> Culverts { get; set; }
             [JsonPropertyName("budget")] public JsonBudgetDto Budget { get; set; }
             [JsonPropertyName("maxTicks")] public int MaxTicks { get; set; }
             [JsonPropertyName("solution")] public JsonSolutionDto Solution { get; set; }
@@ -42,7 +44,9 @@ namespace GheGame.CoreTests
         private sealed class JsonDockSlotDto { [JsonPropertyName("x")] public int X { get; set; } [JsonPropertyName("y")] public int Y { get; set; } [JsonPropertyName("inDir")] public string InDir { get; set; } }
         private sealed class JsonDockDto { [JsonPropertyName("mother")] public JsonCellDto Mother { get; set; } [JsonPropertyName("slots")] public List<JsonDockSlotDto> Slots { get; set; } }
         private sealed class JsonMergeDto { [JsonPropertyName("x")] public int X { get; set; } [JsonPropertyName("y")] public int Y { get; set; } [JsonPropertyName("out")] public string Out { get; set; } }
-        private sealed class JsonTideDto { [JsonPropertyName("period")] public int Period { get; set; } [JsonPropertyName("high")] public int High { get; set; } }
+        private sealed class JsonBellDto { [JsonPropertyName("x")] public int X { get; set; } [JsonPropertyName("y")] public int Y { get; set; } [JsonPropertyName("channel")] public int Channel { get; set; } }
+        private sealed class JsonGateDto { [JsonPropertyName("x")] public int X { get; set; } [JsonPropertyName("y")] public int Y { get; set; } [JsonPropertyName("channel")] public int Channel { get; set; } [JsonPropertyName("initialOpen")] public bool InitialOpen { get; set; } }
+        private sealed class JsonCulvertDto { [JsonPropertyName("x")] public int X { get; set; } [JsonPropertyName("y")] public int Y { get; set; } [JsonPropertyName("openSide")] public string OpenSide { get; set; } [JsonPropertyName("pairId")] public int PairId { get; set; } }
         private sealed class JsonBudgetDto { [JsonPropertyName("straight")] public int Straight { get; set; } [JsonPropertyName("curve")] public int Curve { get; set; } [JsonPropertyName("anchor")] public int Anchor { get; set; } }
         private sealed class JsonPieceDto { [JsonPropertyName("x")] public int X { get; set; } [JsonPropertyName("y")] public int Y { get; set; } [JsonPropertyName("type")] public string Type { get; set; } [JsonPropertyName("sides")] public string Sides { get; set; } [JsonPropertyName("mergeOut")] public string MergeOut { get; set; } }
         private sealed class JsonSolutionDto { [JsonPropertyName("pieces")] public List<JsonPieceDto> Pieces { get; set; } [JsonPropertyName("anchors")] public List<JsonCellDto> Anchors { get; set; } }
@@ -51,7 +55,7 @@ namespace GheGame.CoreTests
         {
             public void CollectTags(Level level, int levelNumber1Based, ISet<string> tags)
             {
-                if (levelNumber1Based >= 19) tags.Add("new_whirlpool");
+                if (levelNumber1Based >= 31) tags.Add("new_whirlpool");
             }
         }
 
@@ -83,7 +87,16 @@ namespace GheGame.CoreTests
             var merges = (dto.Merges ?? new List<JsonMergeDto>())
                 .Select(m => new MergeDef(new Cell(m.X, m.Y), DirExtensions.Parse(m.Out)))
                 .ToList();
-            Tile[,] grid = AsciiGridParser.ParseGrid(dto.Grid, merges, out Cell? motherFromGrid);
+            var bells = (dto.Bells ?? new List<JsonBellDto>())
+                .Select(b => new BellDef(new Cell(b.X, b.Y), b.Channel))
+                .ToList();
+            var gates = (dto.Gates ?? new List<JsonGateDto>())
+                .Select(g => new GateDef(new Cell(g.X, g.Y), g.Channel, g.InitialOpen))
+                .ToList();
+            var culverts = (dto.Culverts ?? new List<JsonCulvertDto>())
+                .Select(c => new CulvertDef(new Cell(c.X, c.Y), DirExtensions.Parse(c.OpenSide), c.PairId))
+                .ToList();
+            Tile[,] grid = AsciiGridParser.ParseGrid(dto.Grid, merges, bells, gates, culverts, out Cell? motherFromGrid);
 
             var level = new Level
             {
@@ -91,8 +104,6 @@ namespace GheGame.CoreTests
                 Name = dto.Name,
                 Grid = grid,
                 Mother = motherFromGrid,
-                TidePeriod = dto.Tide != null && dto.Tide.Period > 0 ? dto.Tide.Period : CoreConstants.DefaultTidePeriod,
-                TideHigh = dto.Tide != null ? dto.Tide.High : CoreConstants.DefaultTideHigh,
                 Budget = new Budget(dto.Budget?.Straight ?? 0, dto.Budget?.Curve ?? 0, dto.Budget?.Anchor ?? 0),
                 Solution = new Placement()
             };
@@ -146,12 +157,12 @@ namespace GheGame.CoreTests
         }
 
         [Test]
-        public void TutorialConfig_ContainsAll8CompleteChains_ZeroDesignScaffolds()
+        public void TutorialConfig_ContainsAll9CompleteChains_ZeroDesignScaffolds()
         {
             TutorialConfigDto cfg = LoadRealConfig();
             Assert.IsNotNull(cfg);
             Assert.IsNotNull(cfg.chains);
-            Assert.AreEqual(8, cfg.chains.Count);
+            Assert.AreEqual(9, cfg.chains.Count);
 
             foreach (TutorialChainDto chain in cfg.chains)
             {
@@ -187,7 +198,7 @@ namespace GheGame.CoreTests
         }
 
         [Test]
-        public void Localization_CoversAll8Chains_WithMax12WordsVietnamese()
+        public void Localization_CoversAll9Chains_WithMax12WordsVietnamese()
         {
             TutorialConfigDto cfg = LoadRealConfig();
             Dictionary<string, string> viTable = ParseLocalizationTable("ViTable");
@@ -212,15 +223,18 @@ namespace GheGame.CoreTests
         }
 
         [Test]
-        public void MechanicDetector_TriggersOncePerFirstEncounterAcrossAll18Levels()
+        public void MechanicDetector_TriggersOncePerFirstEncounterAcrossAll30Levels()
         {
             TutorialConfigDto cfg = LoadRealConfig();
             var store = new TutorialProgressStore(new InMemoryTutorialStorage());
             var triggered = new Dictionary<string, string>();
 
-            for (int n = 1; n <= 18; n++)
+            var allIds = new List<string>(30);
+            for (int n = 1; n <= 18; n++) allIds.Add($"w1-{n:D2}");
+            for (int n = 1; n <= 12; n++) allIds.Add($"w2-{n:D2}");
+
+            foreach (string id in allIds)
             {
-                string id = $"w1-{n:D2}";
                 Level lvl = LoadRealLevel(id);
                 TutorialChainDto chain = TutorialMechanicDetector.SelectActiveChain(cfg, lvl, store);
                 if (chain != null)
@@ -233,12 +247,18 @@ namespace GheGame.CoreTests
             Assert.AreEqual("basic", triggered["w1-01"]);
             Assert.AreEqual("merge", triggered["w1-03"]);
             Assert.AreEqual("multi_boat", triggered["w1-05"]);
-            Assert.AreEqual("tide_shoal", triggered["w1-06"]);
-            Assert.AreEqual("tide_bridge", triggered["w1-07"]);
+            Assert.AreEqual("hyacinth", triggered["w1-06"]);
             Assert.AreEqual("anchor", triggered["w1-08"]);
             Assert.AreEqual("fixed_merge", triggered["w1-09"]);
-            Assert.AreEqual("asymmetric_tide", triggered["w1-15"]);
-            Assert.AreEqual(8, triggered.Count, "No duplicate mechanic tutorials should re-fire on later stages.");
+            Assert.AreEqual("current", triggered["w1-10"]);
+            Assert.AreEqual("gate_bell", triggered["w2-01"]);
+            Assert.AreEqual("culvert", triggered["w2-05"]);
+            Assert.AreEqual(9, triggered.Count, "No duplicate mechanic tutorials should re-fire on later stages.");
+
+            // Fresh store on w2-01 must NEVER trigger basic tutorial
+            var freshStore = new TutorialProgressStore(new InMemoryTutorialStorage());
+            TutorialChainDto w201 = TutorialMechanicDetector.SelectActiveChain(cfg, LoadRealLevel("w2-01"), freshStore);
+            Assert.AreEqual("gate_bell", w201?.id);
         }
 
         [Test]
@@ -269,13 +289,13 @@ namespace GheGame.CoreTests
 
             TutorialMechanicDetector.RegisterRule(new CustomRockRule());
             var store = new TutorialProgressStore(new InMemoryTutorialStorage());
-            var lvl19 = new Level
+            var lvl31 = new Level
             {
-                Id = "w2-01",
+                Id = "w3-01",
                 Grid = AsciiGridParser.ParseGrid(new[] { "....", "-.-G" }, new List<MergeDef>(), out _)
             };
 
-            TutorialChainDto picked = TutorialMechanicDetector.SelectActiveChain(cfg, lvl19, store, 19);
+            TutorialChainDto picked = TutorialMechanicDetector.SelectActiveChain(cfg, lvl31, store, 31);
             Assert.AreEqual("new_whirlpool", picked?.id);
         }
 
@@ -293,7 +313,7 @@ namespace GheGame.CoreTests
             reloaded.MarkChainSkipped("basic");
             var afterSkip = new TutorialProgressStore(storage);
             Assert.IsNull(TutorialMechanicDetector.SelectActiveChain(cfg, LoadRealLevel("w1-01"), afterSkip));
-            Assert.AreEqual("tide_shoal", TutorialMechanicDetector.SelectActiveChain(cfg, LoadRealLevel("w1-06"), afterSkip)?.id);
+            Assert.AreEqual("hyacinth", TutorialMechanicDetector.SelectActiveChain(cfg, LoadRealLevel("w1-06"), afterSkip)?.id);
             Assert.AreEqual("anchor", TutorialMechanicDetector.SelectActiveChain(cfg, LoadRealLevel("w1-08"), afterSkip)?.id);
         }
 
@@ -312,8 +332,8 @@ namespace GheGame.CoreTests
                 logger.RecordHintBulbUsed("anchor", "anchor_2_select_mode", "w1-08");
                 logger.RecordStepComplete("anchor", "anchor_2_select_mode", "w1-08", 42.0f);
 
-                logger.RecordChainStarted("tide_shoal", "w1-06", 0);
-                logger.RecordSkip("tide_shoal", "tide_shoal_1_gauge", "w1-06", 1.5f);
+                logger.RecordChainStarted("hyacinth", "w1-06", 0);
+                logger.RecordSkip("hyacinth", "hyacinth_1_obstacle", "w1-06", 1.5f);
 
                 string[] recordedTypes = logger.Data.recentEvents.Select(e => e.eventType).ToArray();
                 Assert.Contains("step_enter", recordedTypes);

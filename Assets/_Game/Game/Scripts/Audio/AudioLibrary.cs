@@ -31,8 +31,11 @@ namespace GheGame.Game.Audio
     public AudioClip sfxVictory;
     public AudioClip sfxFail;
     public AudioClip sfxCloudWhoosh;
-    public AudioClip sfxTideHigh;
-    public AudioClip sfxTideLow;
+    public AudioClip sfxCurrent;
+    public AudioClip sfxHyacinth;
+    public AudioClip sfxBell;
+    public AudioClip sfxGate;
+    public AudioClip sfxCulvert;
     public AudioClip sfxCoin;
 
     [Header("Master Mix Gains")]

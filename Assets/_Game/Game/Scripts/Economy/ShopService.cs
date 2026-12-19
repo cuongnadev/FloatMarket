@@ -252,10 +252,9 @@ namespace GheGame.Game.Economy
             priceCoins = 450,
             river = new RiverThemeSpec
             {
-              highDeepHex = "#59206B", highShallowHex = "#AD3B6E", lowDeepHex = "#8F2D5C",
-              lowShallowHex = "#E3685B", sandBedHex = "#F0AC7D", rippleHex = "#FFE07D",
-              sparkleHex = "#FFF5BA", shadowTintHex = "#6E3E69", shoalBaseHex = "#E88F6B",
-              shoalShadowHex = "#B35642", bankSandBaseHex = "#F5A472", bankSandShadowHex = "#BF604A",
+              highDeepHex = "#59206B", highShallowHex = "#AD3B6E", rippleHex = "#FFE07D",
+              sparkleHex = "#FFF5BA", shadowTintHex = "#6E3E69",
+              bankSandBaseHex = "#F5A472", bankSandShadowHex = "#BF604A",
               lightColorHex = "#FFD2A6", cameraBgHex = "#59206B"
             }
           },

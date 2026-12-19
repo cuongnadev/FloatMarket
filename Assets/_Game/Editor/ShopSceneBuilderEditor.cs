@@ -31,7 +31,6 @@ namespace GheGame.Editor
       ("Prop_DragonProw", "Mat_Prop_DragonProw")
     };
 
-    [MenuItem("Float Market/Shop/1. Bake 3D Prop Prefabs from OBJ", false, 200)]
     public static void BakePropPrefabs()
     {
       string propsDir = "Assets/_Game/Resources/Prefabs/Props";
@@ -77,7 +76,6 @@ namespace GheGame.Editor
       Debug.Log($"[ShopSceneBuilderEditor] Baked {bakedCount}/{PropSpecs.Length} 3D prop prefabs into {propsDir}");
     }
 
-    [MenuItem("Float Market/Shop/2. Verify Shop & Daily Prefab/Scene Wiring", false, 201)]
     public static void VerifyPrefabAndSceneWiring()
     {
       int issues = 0;
@@ -183,7 +181,7 @@ namespace GheGame.Editor
         else
         {
           SerializedObject so = new SerializedObject(shopCtrl);
-          issues += RequireObjectRef(so, ShopScenePath, "previewStage", "btnBack", "txtTitle", "txtCoins", "txtPreviewLabel", "btnToggleTide", "txtTideToggle", "scrollRect", "gridContent", "cardPrefab", "toastGo", "toastGroup", "txtToast", "sprBtnGreen", "sprBtnAmber", "sprBtnCream", "sprIconCoin", "sprIconCheck", "sprIconFallback");
+          issues += RequireObjectRef(so, ShopScenePath, "previewStage", "btnBack", "txtTitle", "txtCoins", "txtPreviewLabel", "scrollRect", "gridContent", "cardPrefab", "toastGo", "toastGroup", "txtToast", "sprBtnGreen", "sprBtnAmber", "sprBtnCream", "sprIconCoin", "sprIconCheck", "sprIconFallback");
           SerializedProperty iconsProp = so.FindProperty("itemIcons");
           if (iconsProp == null || iconsProp.arraySize < 18)
           {
@@ -251,7 +249,6 @@ namespace GheGame.Editor
       return errs;
     }
 
-    [MenuItem("Float Market/Shop/3. Verify Shop & MainMenu Build Setup", false, 202)]
     public static void VerifyBuildSettings()
     {
       EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;

@@ -58,7 +58,6 @@ namespace GheGame.Editor
 
     private static int _uiLayer = 5;
 
-    [MenuItem("Float Market/UI/Build Radio Prefabs & Attach To Scenes", priority = 10)]
     public static void BuildPrefabsAndAttachMenu()
     {
       if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -87,7 +86,6 @@ namespace GheGame.Editor
       Debug.Log("[RadioPrefabBuilderEditor] Done! Created RadioSlot_Item.prefab & Radio_SystemUI.prefab and attached to Gameplay + MainMenu.");
     }
 
-    [MenuItem("Float Market/UI/Rebuild Radio Prefabs Only", priority = 11)]
     public static void RebuildPrefabsOnlyMenu()
     {
       if (TryBuildBothPrefabs(out _))

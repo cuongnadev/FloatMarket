@@ -21,7 +21,7 @@ namespace GheGame.Game.Shop
   }
 
   /// <summary>
-  /// Coordinates Shop.unity: Scene-authored HUD &amp; tabs, Live 3D Stage preview + tide toggle,
+  /// Coordinates Shop.unity: Scene-authored HUD &amp; tabs, Live 3D Stage preview,
   /// Object-Pooled ShopItemCard.prefab instances, Try-Before-You-Buy preview,
   /// and atomic Soft Currency purchases &amp; auto-equip.
   /// </summary>
@@ -55,8 +55,6 @@ namespace GheGame.Game.Shop
     [SerializeField] private TMP_Text txtTitle;
     [SerializeField] private TMP_Text txtCoins;
     [SerializeField] private TMP_Text txtPreviewLabel;
-    [SerializeField] private Button btnToggleTide;
-    [SerializeField] private TMP_Text txtTideToggle;
 
     [Header("Category Tabs (Length 4)")]
     [SerializeField] private Button[] tabButtons = new Button[4];
@@ -125,7 +123,6 @@ namespace GheGame.Game.Shop
       }
 
       if (btnBack != null) btnBack.onClick.AddListener(OnBackClicked);
-      if (btnToggleTide != null) btnToggleTide.onClick.AddListener(OnToggleTideClicked);
 
       for (int i = 0; i < tabButtons.Length; i++)
       {
@@ -159,7 +156,6 @@ namespace GheGame.Game.Shop
     private void OnDestroy()
     {
       if (btnBack != null) btnBack.onClick.RemoveAllListeners();
-      if (btnToggleTide != null) btnToggleTide.onClick.RemoveAllListeners();
       if (tabButtons != null)
       {
         for (int i = 0; i < tabButtons.Length; i++)
@@ -391,16 +387,6 @@ namespace GheGame.Game.Shop
       }
     }
 
-    private void OnToggleTideClicked()
-    {
-      AudioManager.PlayButtonClick();
-      if (previewStage != null)
-      {
-        previewStage.ToggleTide();
-      }
-      UpdateTideButtonText();
-    }
-
     private void OnBackClicked()
     {
       if (CloudTransition.IsTransitioning) return;
@@ -472,16 +458,8 @@ namespace GheGame.Game.Shop
       {
         LocalizationUtils.Apply(tabTexts[i], TabLabelKeys[i]);
       }
-      UpdateTideButtonText();
       UpdatePreviewNameLabel();
       RebuildGridCards();
-    }
-
-    private void UpdateTideButtonText()
-    {
-      if (txtTideToggle == null) return;
-      bool high = previewStage == null || previewStage.IsHighTide;
-      LocalizationUtils.Apply(txtTideToggle, high ? LocKey.ShopTideHighBtn : LocKey.ShopTideLowBtn);
     }
 
     private void UpdatePreviewNameLabel()

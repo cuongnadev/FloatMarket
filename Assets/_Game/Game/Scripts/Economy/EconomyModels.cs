@@ -81,14 +81,9 @@ namespace GheGame.Game.Economy
   {
     public string highDeepHex = "#1B5B67";
     public string highShallowHex = "#26727F";
-    public string lowDeepHex = "#37857D";
-    public string lowShallowHex = "#50A393";
-    public string sandBedHex = "#C8B17C";
     public string rippleHex = "#C7F4F5";
     public string sparkleHex = "#FAFCEB";
     public string shadowTintHex = "#9BB5BD";
-    public string shoalBaseHex = "#E5C38E";
-    public string shoalShadowHex = "#C4A06C";
     public string bankSandBaseHex = "#E5C38E";
     public string bankSandShadowHex = "#C8A46E";
     public string lightColorHex = "#FFFDF7";

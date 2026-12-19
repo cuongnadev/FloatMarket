@@ -1,74 +1,105 @@
 {
   "id": "w1-08",
-  "name": "Thả Neo Đợi Nước",
+  "name": "Mỏ Neo Nhường Bèo",
   "mechanics": [
     "anchor"
   ],
   "grid": [
-    "########",
-    "#.####.#",
-    "-..s.b-G",
-    "#.####.#",
-    "########",
-    "########"
+    "##########",
+    "#..-.....#",
+    "#........#",
+    "#-....h--G",
+    "#........#",
+    "#........#",
+    "##########"
   ],
   "boats": [
     {
       "n": 1,
-      "x": 0,
-      "y": 2,
+      "x": 1,
+      "y": 3,
       "dir": "E",
       "goods": "watermelon"
+    },
+    {
+      "n": 2,
+      "x": 3,
+      "y": 1,
+      "dir": "E",
+      "goods": "pineapple"
     }
   ],
   "dock": {
     "mother": {
-      "x": 7,
-      "y": 2
+      "x": 9,
+      "y": 3
     },
     "slots": [
       {
-        "x": 6,
-        "y": 2,
+        "x": 8,
+        "y": 3,
+        "inDir": "E"
+      },
+      {
+        "x": 7,
+        "y": 3,
         "inDir": "E"
       }
     ]
   },
   "merges": [],
-  "tide": {
-    "period": 4,
-    "high": 2
-  },
+  "bells": [],
+  "gates": [],
+  "culverts": [],
   "budget": {
-    "straight": 3,
-    "curve": 0,
+    "straight": 5,
+    "curve": 1,
     "anchor": 1
   },
-  "maxTicks": 64,
+  "maxTicks": 40,
   "solution": {
     "pieces": [
       {
-        "x": 1,
-        "y": 2,
-        "type": "straight",
-        "sides": "WE"
-      },
-      {
-        "x": 2,
-        "y": 2,
-        "type": "straight",
-        "sides": "WE"
+        "x": 4,
+        "y": 1,
+        "type": "curve",
+        "sides": "SW"
       },
       {
         "x": 4,
         "y": 2,
         "type": "straight",
-        "sides": "WE"
+        "sides": "NS"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "type": "straight",
+        "sides": "EW"
+      },
+      {
+        "x": 3,
+        "y": 3,
+        "type": "straight",
+        "sides": "EW"
+      },
+      {
+        "x": 4,
+        "y": 3,
+        "type": "straight",
+        "sides": "ENW",
+        "mergeOut": "E"
+      },
+      {
+        "x": 5,
+        "y": 3,
+        "type": "straight",
+        "sides": "EW"
       }
     ],
     "anchors": [
       {
-        "x": 2,
+        "x": 4,
         "y": 2
       }
     ]

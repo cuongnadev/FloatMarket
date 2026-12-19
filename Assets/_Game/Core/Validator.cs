@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace GheGame.Core
@@ -25,6 +26,9 @@ namespace GheGame.Core
             // Verify a single Mother boat 'G' matching Level.Mother
             int motherCount = 0;
             Cell? foundMother = null;
+            var gateInitByChannel = new Dictionary<int, bool>();
+            var culvertCountByPair = new Dictionary<int, int>();
+
             for (int y = 0; y < level.Height; y++)
             {
                 for (int x = 0; x < level.Width; x++)
@@ -48,6 +52,71 @@ namespace GheGame.Core
                             errors.Add($"Merge tile at ({x},{y}) is missing a valid MergeOut side.");
                         }
                     }
+                    else if (t.Kind == TileKind.Hyacinth)
+                    {
+                        if (t.Sides.Length != 2 || t.Sides[0] != t.Sides[1].Opp())
+                        {
+                            errors.Add($"Hyacinth tile at ({x},{y}) must be a straight 2-way channel.");
+                        }
+                    }
+                    else if (t.Kind == TileKind.Current)
+                    {
+                        if (!t.FlowDir.HasValue || t.Sides.Length != 2 || !t.HasSide(t.FlowDir.Value) || !t.HasSide(t.FlowDir.Value.Opp()))
+                        {
+                            errors.Add($"Current tile at ({x},{y}) has invalid FlowDir or sides.");
+                        }
+                    }
+                    else if (t.Kind == TileKind.Bell)
+                    {
+                        if (t.ChannelId < 0 || t.ChannelId >= CoreConstants.MaxGateChannels)
+                        {
+                            errors.Add($"Bell tile at ({x},{y}) has invalid ChannelId {t.ChannelId}.");
+                        }
+                        if (t.Sides.Length != 2 || t.Sides[0] != t.Sides[1].Opp())
+                        {
+                            errors.Add($"Bell tile at ({x},{y}) must be a straight 2-way channel.");
+                        }
+                    }
+                    else if (t.Kind == TileKind.Gate)
+                    {
+                        if (t.ChannelId < 0 || t.ChannelId >= CoreConstants.MaxGateChannels)
+                        {
+                            errors.Add($"Gate tile at ({x},{y}) has invalid ChannelId {t.ChannelId}.");
+                        }
+                        else if (gateInitByChannel.TryGetValue(t.ChannelId, out bool prevInit) && prevInit != t.InitialOpen)
+                        {
+                            errors.Add($"Gate tiles on channel {t.ChannelId} disagree on InitialOpen.");
+                        }
+                        else
+                        {
+                            gateInitByChannel[t.ChannelId] = t.InitialOpen;
+                        }
+                        if (t.Sides.Length != 2 || t.Sides[0] != t.Sides[1].Opp())
+                        {
+                            errors.Add($"Gate tile at ({x},{y}) must be a straight 2-way channel.");
+                        }
+                    }
+                    else if (t.Kind == TileKind.Culvert)
+                    {
+                        if (t.PairId < 0 || t.PairId >= 2)
+                        {
+                            errors.Add($"Culvert tile at ({x},{y}) has invalid PairId {t.PairId}.");
+                        }
+                        if (!t.OpenSide.HasValue || t.Sides.Length != 1 || t.Sides[0] != t.OpenSide.Value)
+                        {
+                            errors.Add($"Culvert tile at ({x},{y}) must have exactly 1 side matching OpenSide.");
+                        }
+                        culvertCountByPair.TryGetValue(t.PairId, out int count);
+                        culvertCountByPair[t.PairId] = count + 1;
+                    }
+                }
+            }
+
+            foreach (KeyValuePair<int, int> kv in culvertCountByPair)
+            {
+                if (kv.Value != 2)
+                {
+                    errors.Add($"Culvert PairId {kv.Key} must appear on exactly 2 doors, found {kv.Value}.");
                 }
             }
 
@@ -59,16 +128,23 @@ namespace GheGame.Core
             {
                 errors.Add("Level.Mother does not match 'G' position in grid.");
             }
+            else
+            {
+                Cell mother = level.Mother.Value;
+                for (int y = 0; y < level.Height; y++)
+                {
+                    for (int x = 0; x < level.Width; x++)
+                    {
+                        Tile t = level.Grid[x, y];
+                        if (t != null && t.Kind == TileKind.Current && Math.Abs(x - mother.X) + Math.Abs(y - mother.Y) == 1)
+                        {
+                            errors.Add($"Current tile at ({x},{y}) cannot be placed adjacent to Mother at {mother}.");
+                        }
+                    }
+                }
+            }
 
-            // Validate tide parameters and maxTicks
-            if (level.TidePeriod < 1)
-            {
-                errors.Add("TidePeriod must be >= 1.");
-            }
-            if (level.TideHigh < 0 || level.TideHigh > level.TidePeriod)
-            {
-                errors.Add("TideHigh must be between 0 and TidePeriod.");
-            }
+            // Validate maxTicks
             if (level.MaxTicks < 1)
             {
                 errors.Add("MaxTicks must be >= 1.");

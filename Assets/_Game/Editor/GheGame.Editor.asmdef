@@ -2,6 +2,8 @@
     "name": "GheGame.Editor",
     "rootNamespace": "GheGame.Editor",
     "references": [
+        "GheGame.Core",
+        "GheGame.Data",
         "GheGame.Game",
         "Unity.TextMeshPro"
     ],

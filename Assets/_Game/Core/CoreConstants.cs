@@ -8,11 +8,14 @@ namespace GheGame.Core
         /// <summary>Number of ticks a boat waits after entering an anchored tile.</summary>
         public const int AnchorWaitTicks = 2;
 
-        /// <summary>Default tide cycle length in ticks.</summary>
-        public const int DefaultTidePeriod = 4;
+        /// <summary>Number of ticks the first boat waits when clearing a Water Hyacinth cluster.</summary>
+        public const int HyacinthSlowTicks = 1;
 
-        /// <summary>Default number of High Tide ticks at the start of each cycle.</summary>
-        public const int DefaultTideHigh = 2;
+        /// <summary>Maximum extra tiles a Swift Current can push a boat within a single tick.</summary>
+        public const int CurrentMaxExtraSteps = 1;
+
+        /// <summary>Maximum number of Bell/Gate channels reserved for Chapter 2.</summary>
+        public const int MaxGateChannels = 2;
 
         /// <summary>Default maximum tick limit before a level times out.</summary>
         public const int DefaultMaxTicks = 64;

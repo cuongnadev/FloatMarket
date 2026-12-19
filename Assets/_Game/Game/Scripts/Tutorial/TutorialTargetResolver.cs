@@ -82,7 +82,7 @@ namespace GheGame.Game.Tutorial
           Enum.TryParse(target.id, true, out TileKind tileKind) &&
           _board.TryGetFirstTileOfKind(tileKind, out Cell found))
       {
-        float yBias = tileKind == TileKind.Bridge ? 0.32f : 0.08f;
+        float yBias = tileKind == TileKind.Hyacinth ? 0.14f : 0.08f;
         worldPos = GridCoords.CellToWorld(found, yBias);
         return true;
       }
@@ -147,7 +147,7 @@ namespace GheGame.Game.Tutorial
       {
         if (Enum.TryParse(t.id, true, out TileKind tileKind) && _board.TryGetFirstTileOfKind(tileKind, out Cell found))
         {
-          float yBias = tileKind == TileKind.Bridge ? 0.32f : 0.08f;
+          float yBias = tileKind == TileKind.Hyacinth ? 0.14f : 0.08f;
           valid = TryComputeWorldBoundsScreenRect(GridCoords.CellToWorld(found, yBias), 0.72f, 0.72f, padPx, out rect);
         }
       }
@@ -468,7 +468,7 @@ namespace GheGame.Game.Tutorial
         string kindName = token.Substring(10);
         if (Enum.TryParse(kindName, true, out TileKind tileKind) && _board.TryGetFirstTileOfKind(tileKind, out Cell found))
         {
-          float yBias = tileKind == TileKind.Bridge ? 0.32f : 0.08f;
+          float yBias = tileKind == TileKind.Hyacinth ? 0.14f : 0.08f;
           return TryComputeWorldBoundsScreenRect(GridCoords.CellToWorld(found, yBias), 0.72f, 0.72f, padPx, out rect);
         }
         return false;
@@ -593,7 +593,7 @@ namespace GheGame.Game.Tutorial
         string kindName = token.Substring(10);
         if (Enum.TryParse(kindName, true, out TileKind tileKind) && _board.TryGetFirstTileOfKind(tileKind, out Cell found))
         {
-          float yBias = tileKind == TileKind.Bridge ? 0.32f : 0.06f;
+          float yBias = tileKind == TileKind.Hyacinth ? 0.14f : 0.06f;
           worldPos = GridCoords.CellToWorld(found, yBias);
           return true;
         }

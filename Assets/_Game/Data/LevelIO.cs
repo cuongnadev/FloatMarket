@@ -41,7 +41,7 @@ namespace GheGame.Data
 
     private static Level ToLevel(LevelDto dto)
     {
-      // 1. Parse fixed Merge outputs before converting the ASCII grid
+      // 1. Parse fixed Merge, Bell, Gate, and Culvert metadata before converting the ASCII grid
       var merges = new List<MergeDef>();
       if (dto.merges != null)
       {
@@ -52,8 +52,38 @@ namespace GheGame.Data
         }
       }
 
+      var bells = new List<BellDef>();
+      if (dto.bells != null)
+      {
+        for (int i = 0; i < dto.bells.Count; i++)
+        {
+          BellDto b = dto.bells[i];
+          bells.Add(new BellDef(new Cell(b.x, b.y), b.channel));
+        }
+      }
+
+      var gates = new List<GateDef>();
+      if (dto.gates != null)
+      {
+        for (int i = 0; i < dto.gates.Count; i++)
+        {
+          GateDto g = dto.gates[i];
+          gates.Add(new GateDef(new Cell(g.x, g.y), g.channel, g.initialOpen));
+        }
+      }
+
+      var culverts = new List<CulvertDef>();
+      if (dto.culverts != null)
+      {
+        for (int i = 0; i < dto.culverts.Count; i++)
+        {
+          CulvertDto c = dto.culverts[i];
+          culverts.Add(new CulvertDef(new Cell(c.x, c.y), DirExtensions.Parse(c.openSide), c.pairId));
+        }
+      }
+
       // 2. Use AsciiGridParser in Core to convert ASCII rows into Tile[,]
-      Tile[,] grid = AsciiGridParser.ParseGrid(dto.grid, merges, out Cell? motherFromGrid);
+      Tile[,] grid = AsciiGridParser.ParseGrid(dto.grid, merges, bells, gates, culverts, out Cell? motherFromGrid);
 
       var level = new Level
       {
@@ -63,8 +93,6 @@ namespace GheGame.Data
         Mother = motherFromGrid ?? (dto.dock != null && dto.dock.mother != null
               ? new Cell(dto.dock.mother.x, dto.dock.mother.y)
               : (Cell?)null),
-        TidePeriod = dto.tide != null && dto.tide.period > 0 ? dto.tide.period : CoreConstants.DefaultTidePeriod,
-        TideHigh = dto.tide != null ? dto.tide.high : CoreConstants.DefaultTideHigh,
         MaxTicks = dto.maxTicks > 0 ? dto.maxTicks : CoreConstants.DefaultMaxTicks,
         Budget = dto.budget != null
               ? new Budget(dto.budget.straight, dto.budget.curve, dto.budget.anchor)

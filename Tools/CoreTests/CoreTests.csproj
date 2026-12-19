@@ -13,7 +13,7 @@
     <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialProgressStore.cs" />
     <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialAnalyticsLogger.cs" />
     <Compile Include="../../Assets/_Game/Game/Scripts/Economy/**/*.cs" />
-    <Compile Include="../../Assets/_Game/Game/Scripts/UI/TideTimelineMath.cs" />
+    <Compile Include="../../Assets/_Game/Editor/LevelGen/Core/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="NUnit" Version="3.14.0" />

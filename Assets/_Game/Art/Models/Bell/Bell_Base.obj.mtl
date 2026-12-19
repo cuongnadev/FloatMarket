@@ -1,0 +1,8 @@
+# Float Market Material
+newmtl bell_gate_mat
+Ka 0.20 0.20 0.20
+Kd 1.00 1.00 1.00
+Ks 0.00 0.00 0.00
+d 1.0
+illum 2
+map_Kd tex_bell_gate_atlas.png

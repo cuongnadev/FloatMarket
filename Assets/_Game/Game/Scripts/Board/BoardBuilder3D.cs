@@ -11,14 +11,16 @@ namespace GheGame.Game.Board
 {
   /// <summary>
   /// Loads Level JSON and generates the 3D Mekong board (animated river surface, viewport-filling sand banks,
-  /// coconut palm forest, 2-state tide water grid, dual-tone rippling waterway lanes with buoys/stakes,
-  /// wooden bridges, animated sand shoals, 3D Anchors, boats, number badges, fruit poles, dock markers, and GOAL banner),
+  /// coconut palm forest, river tile grid, dual-tone rippling waterway lanes with buoys/stakes,
+  /// Swift Current flow decals, Water Hyacinth clusters, 3D Anchors, boats, number badges, fruit poles, dock markers, and GOAL banner),
   /// framing the orthographic camera between the Portrait Top and Bottom HUD bars.
   /// </summary>
   public class BoardBuilder3D : MonoBehaviour
   {
     /// <summary>Standard world Y elevation so both small boats and the Mother Boat sit flush on the river channel.</summary>
     public const float BoatWaterY = -0.040f;
+    /// <summary>Default scrolling speed for Swift Current arrows (configurable in Inspector).</summary>
+    public const float DefaultCurrentScrollSpeed = 1.25f;
 
     [Header("Level Loading")]
     [SerializeField] private bool useSessionLevel = true;
@@ -34,6 +36,7 @@ namespace GheGame.Game.Board
     [SerializeField] private float motherScale = 1.25f;
     [SerializeField] private float bankScale = 1.0f;
     [SerializeField] private float anchorScale = 0.68f;
+    [SerializeField] private float currentScrollSpeed = DefaultCurrentScrollSpeed;
     [SerializeField] private Vector3 poleLocalOffset = new Vector3(-0.32f, 0.14f, 0.08f);
     [SerializeField] private float poleLocalScale = 0.65f;
 
@@ -58,7 +61,7 @@ namespace GheGame.Game.Board
     public Dictionary<int, Transform> BoatTransforms { get; } = new Dictionary<int, Transform>();
     public Transform DynamicRoot => _dynamicRoot;
     public Transform MotherTransform { get; private set; }
-    public bool HasTideObstacles { get; private set; }
+    public float BoatBaseScale => boatScale;
 
     private readonly Dictionary<int, DockSlotMarker> _dockMarkers = new Dictionary<int, DockSlotMarker>();
     private readonly Dictionary<int, BoatNumberBadge> _boatBadges = new Dictionary<int, BoatNumberBadge>(4);
@@ -67,7 +70,7 @@ namespace GheGame.Game.Board
     private Transform _boardRoot;
     private Transform _dynamicRoot;
     private AmbientBoardMotion _ambientMotion;
-    private BoardTideVisuals _tideVisuals;
+    private BoardMechanicsVisuals _mechanicsVisuals;
     private int _lastScreenWidth;
     private int _lastScreenHeight;
     private Rect _lastSafeArea;
@@ -91,28 +94,28 @@ namespace GheGame.Game.Board
 
     private Material _matWater;
     private Material _matWaterLane;
-    private Material _matShoal;
+    private Material _matWaterCurrent;
     private Material _matBankSand;
 
     private GameObject _prefabBoat;
     private GameObject _prefabMother;
     private GameObject _prefabBank;
-    private GameObject _prefabBridge;
+    private GameObject _prefabHyacinth;
+    private GameObject _prefabBell;
+    private GameObject _prefabGate;
+    private GameObject _prefabCulvert;
     private GameObject _prefabAnchor;
     private GameObject _prefabPoleWatermelon;
     private GameObject _prefabPolePineapple;
 
+    private Texture2D _texCurrentArrow;
     private Sprite _sprWaterGrid;
-    private Sprite _sprWaterHigh;
-    private Sprite _sprWaterLow;
     private Sprite _sprPlayerStraight;
     private Sprite _sprPlayerCurve;
     private Sprite _sprPlayerSwitch;
     private Sprite _sprFixedStraight;
     private Sprite _sprFixedCurve;
     private Sprite _sprMergeT;
-
-    private BoardTideVisuals TideVisuals => _tideVisuals ??= new BoardTideVisuals(this);
 
     private void Awake()
     {
@@ -171,7 +174,7 @@ namespace GheGame.Game.Board
     {
       if (_matWater != null) Destroy(_matWater);
       if (_matWaterLane != null) Destroy(_matWaterLane);
-      if (_matShoal != null) Destroy(_matShoal);
+      if (_matWaterCurrent != null) Destroy(_matWaterCurrent);
       if (_matBankSand != null) Destroy(_matBankSand);
     }
 
@@ -205,30 +208,40 @@ namespace GheGame.Game.Board
         _matWaterLane = new Material(laneShader);
       }
 
-      _matShoal = CreateFlatToonMat(toonShader, "#E5C38E", "#C4A06C", 0f);
+      Shader currentShader = Shader.Find("FloatMarket/WaterCurrent");
+      if (currentShader != null)
+      {
+        _matWaterCurrent = new Material(currentShader);
+        _texCurrentArrow = Resources.Load<Texture2D>("Sprites/Board/tex_current_arrow");
+        if (_texCurrentArrow != null)
+        {
+          _texCurrentArrow.wrapMode = TextureWrapMode.Repeat;
+          _matWaterCurrent.SetTexture("_MainTex", _texCurrentArrow);
+        }
+        _matWaterCurrent.SetFloat("_ScrollSpeed", currentScrollSpeed);
+      }
+
       _matBankSand = CreateFlatToonMat(toonShader, "#E5C38E", "#C8A46E", 0f);
-      ApplySoftCastShadowProperties(_matShoal);
       ApplySoftCastShadowProperties(_matBankSand);
 
       _prefabBoat = Resources.Load<GameObject>("Prefabs/Boat");
       _prefabMother = Resources.Load<GameObject>("Prefabs/Mother");
       _prefabBank = Resources.Load<GameObject>("Prefabs/Bank_Palm");
-      _prefabBridge = Resources.Load<GameObject>("Prefabs/Bridge");
+      _prefabHyacinth = Resources.Load<GameObject>("Prefabs/Hyacinth");
+      _prefabBell = Resources.Load<GameObject>("Prefabs/Bell");
+      _prefabGate = Resources.Load<GameObject>("Prefabs/Gate");
+      _prefabCulvert = Resources.Load<GameObject>("Prefabs/Culvert");
       _prefabAnchor = Resources.Load<GameObject>("Prefabs/Anchor");
       _prefabPoleWatermelon = Resources.Load<GameObject>("Prefabs/Pole_Watermelon");
       _prefabPolePineapple = Resources.Load<GameObject>("Prefabs/Pole_Pineapple");
 
       _sprWaterGrid = Resources.Load<Sprite>("Sprites/Board/tile_water_grid");
-      _sprWaterHigh = Resources.Load<Sprite>("Sprites/Board/tile_water_high") ?? _sprWaterGrid;
-      _sprWaterLow = Resources.Load<Sprite>("Sprites/Board/tile_water_low") ?? _sprWaterGrid;
       _sprPlayerStraight = Resources.Load<Sprite>("Sprites/Board/track_player_straight");
       _sprPlayerCurve = Resources.Load<Sprite>("Sprites/Board/track_player_curve");
       _sprPlayerSwitch = Resources.Load<Sprite>("Sprites/Board/track_player_switch");
       _sprFixedStraight = Resources.Load<Sprite>("Sprites/Board/track_fixed_straight");
       _sprFixedCurve = Resources.Load<Sprite>("Sprites/Board/track_fixed_curve");
       _sprMergeT = Resources.Load<Sprite>("Sprites/Board/track_merge_t");
-
-      TideVisuals.ConfigureAssets(_matWater, _sprWaterHigh, _sprWaterLow);
     }
 
     private static void ApplySoftCastShadowProperties(Material mat)
@@ -340,8 +353,6 @@ namespace GheGame.Game.Board
       _dockMarkers.Clear();
       _boatBadges.Clear();
       MotherTransform = null;
-      HasTideObstacles = false;
-      TideVisuals.ResetForNewBoard();
 
       GridCoords.Rotate90CCW = rotateBoard90CCW;
       if (cameraController == null) cameraController = GetComponent<PortraitCameraController>();
@@ -353,7 +364,6 @@ namespace GheGame.Game.Board
       CosmeticThemeApplier.ApplyRiverTheme(
         riverTheme,
         _matWater,
-        _matShoal,
         _matBankSand,
         _mainCam,
         _cachedDirLight,
@@ -368,6 +378,8 @@ namespace GheGame.Game.Board
       CurrentLevel = LevelIO.LoadFromResources(id);
       _boardRoot = new GameObject("BoardRoot_" + CurrentLevel.Id).transform;
       _ambientMotion = _boardRoot.gameObject.AddComponent<AmbientBoardMotion>();
+      _mechanicsVisuals = _boardRoot.gameObject.AddComponent<BoardMechanicsVisuals>();
+      _mechanicsVisuals.ResetForNewBoard();
       _dynamicRoot = new GameObject("DynamicPieces").transform;
       _dynamicRoot.SetParent(_boardRoot, false);
 
@@ -385,6 +397,7 @@ namespace GheGame.Game.Board
       }
 
       BuildDockSlotMarkers(CurrentLevel);
+      _mechanicsVisuals?.BuildBellGateLinks(_boardRoot);
 
       for (int i = 0; i < CurrentLevel.Boats.Count; i++)
       {
@@ -392,8 +405,6 @@ namespace GheGame.Game.Board
       }
 
       SetupCamera(CurrentLevel);
-      bool startHigh = Simulation.IsHighTide(0, CurrentLevel.TidePeriod, CurrentLevel.TideHigh);
-      SetTideVisual(startHigh, instant: true);
     }
 
     private void BuildDockSlotMarkers(Level level)
@@ -424,6 +435,14 @@ namespace GheGame.Game.Board
       }
     }
 
+    public void SetBoatBadgeVisible(int boatN, bool visible)
+    {
+      if (_boatBadges.TryGetValue(boatN, out BoatNumberBadge badge) && badge != null)
+      {
+        badge.SetVisible(visible);
+      }
+    }
+
     private void BuildWaterBackdrop(int width, int height)
     {
       GameObject water = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -432,7 +451,6 @@ namespace GheGame.Game.Board
       water.transform.position = GridCoords.GridPointToWorld((width - 1) * 0.5f, (height - 1) * 0.5f, -0.56f);
       water.transform.localScale = new Vector3(90f, 1f, 90f);
       water.GetComponent<Renderer>().sharedMaterial = _matWater;
-      TideVisuals.SetWaterPlane(water.transform);
       Destroy(water.GetComponent<Collider>());
     }
 
@@ -549,31 +567,46 @@ namespace GheGame.Game.Board
           break;
 
         case TileKind.Empty:
-          SpawnWaterTileMarker(cell, isShoal: false, "Empty");
+          SpawnWaterTileMarker(cell, "Empty");
           break;
 
         case TileKind.Channel:
         case TileKind.Merge:
-          SpawnWaterTileMarker(cell, isShoal: false, "ChannelBase");
+          SpawnWaterTileMarker(cell, "ChannelBase");
           BuildChannelVisual(cell, tile.Sides, isFixed: true, _boardRoot, tile.MergeOut);
           break;
 
-        case TileKind.Shoal:
-          SpawnWaterTileMarker(cell, isShoal: true, "Shoal");
+        case TileKind.Hyacinth:
+          SpawnWaterTileMarker(cell, "HyacinthBase");
           BuildChannelVisual(cell, tile.Sides, isFixed: true, _boardRoot);
-          HasTideObstacles = true;
+          _mechanicsVisuals?.SpawnHyacinth(cell, tile, _boardRoot, _prefabHyacinth);
           break;
 
-        case TileKind.Bridge:
-          SpawnWaterTileMarker(cell, isShoal: false, "BridgeBase");
+        case TileKind.Current:
+          SpawnWaterTileMarker(cell, "CurrentBase");
           BuildChannelVisual(cell, tile.Sides, isFixed: true, _boardRoot);
-          HasTideObstacles = true;
-          if (_prefabBridge != null)
+          if (tile.FlowDir.HasValue)
           {
-            bool isVertical = tile.HasSide(Dir.N) || tile.HasSide(Dir.S);
-            float bridgeRotY = GridCoords.GridYawToWorldYaw(isVertical ? 0f : 90f);
-            Instantiate(_prefabBridge, pos + Vector3.up * 0.05f, Quaternion.Euler(0f, bridgeRotY, 0f), _boardRoot);
+            _mechanicsVisuals?.SpawnCurrent(cell, tile.FlowDir.Value, _boardRoot, _matWaterCurrent);
           }
+          break;
+
+        case TileKind.Bell:
+          SpawnWaterTileMarker(cell, "BellBase");
+          BuildChannelVisual(cell, tile.Sides, isFixed: true, _boardRoot);
+          _mechanicsVisuals?.SpawnBell(cell, tile, _boardRoot, _prefabBell);
+          break;
+
+        case TileKind.Gate:
+          SpawnWaterTileMarker(cell, "GateBase");
+          BuildChannelVisual(cell, tile.Sides, isFixed: true, _boardRoot);
+          _mechanicsVisuals?.SpawnGate(cell, tile, _boardRoot, _prefabGate);
+          break;
+
+        case TileKind.Culvert:
+          SpawnWaterTileMarker(cell, "CulvertBase");
+          BuildChannelVisual(cell, tile.Sides, isFixed: true, _boardRoot);
+          _mechanicsVisuals?.SpawnCulvert(cell, tile, _boardRoot, _prefabCulvert);
           break;
 
         case TileKind.Mother:
@@ -594,22 +627,9 @@ namespace GheGame.Game.Board
       }
     }
 
-    private void SpawnWaterTileMarker(Cell cell, bool isShoal, string prefix)
+    private void SpawnWaterTileMarker(Cell cell, string prefix)
     {
-      if (isShoal)
-      {
-        GameObject shoal = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        shoal.name = $"ShoalSand_{cell.X}_{cell.Y}";
-        shoal.transform.SetParent(_boardRoot, false);
-        shoal.transform.position = GridCoords.CellToWorld(cell, -0.0645f);
-        shoal.transform.localScale = new Vector3(0.96f, 0.003f, 0.96f);
-        shoal.GetComponent<Renderer>().sharedMaterial = _matShoal;
-        Destroy(shoal.GetComponent<Collider>());
-        TideVisuals.AddShoalSand(shoal.transform);
-      }
-
-      Sprite initialSpr = _sprWaterHigh != null ? _sprWaterHigh : _sprWaterGrid;
-      if (initialSpr == null) return;
+      if (_sprWaterGrid == null) return;
 
       var go = new GameObject($"{prefix}_{cell.X}_{cell.Y}");
       go.transform.SetParent(_boardRoot, false);
@@ -617,9 +637,8 @@ namespace GheGame.Game.Board
       go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
 
       var sr = go.AddComponent<SpriteRenderer>();
-      sr.sprite = initialSpr;
+      sr.sprite = _sprWaterGrid;
       sr.sortingOrder = 0;
-      TideVisuals.AddWaterTileRenderer(sr);
     }
 
     public GameObject BuildChannelVisual(Cell cell, Dir[] sides, bool isFixed, Transform parent, Dir? mergeOut = null)
@@ -765,8 +784,10 @@ namespace GheGame.Game.Board
         {
           tr.position = GridCoords.CellToWorld(b.Start, BoatWaterY);
           tr.rotation = Quaternion.Euler(0f, GridCoords.DirToRotationY(b.Heading), 0f);
+          tr.localScale = Vector3.one * boatScale;
 
           SetBoatWaitCount(b.N, 0);
+          SetBoatBadgeVisible(b.N, true);
         }
       }
 
@@ -837,8 +858,8 @@ namespace GheGame.Game.Board
           foundAny = true;
           IncludeBoardQuad(x, y, right, up, ref minR, ref maxR, ref minU, ref maxU, ref minWorldX, ref maxWorldX, ref minWorldZ, ref maxWorldZ);
 
-          // Reserve overhead clearance above Mother Boat (GOAL banner), bridges, and small boats so they never clip the Top HUD
-          if (t.Kind == TileKind.Mother || t.Kind == TileKind.Bridge || _boatStartCells.Contains(new Cell(x, y)))
+          // Reserve overhead clearance above Mother Boat (GOAL banner) and small boats so they never clip the Top HUD
+          if (t.Kind == TileKind.Mother || _boatStartCells.Contains(new Cell(x, y)))
           {
             IncludePoint(GridCoords.CellToWorld(new Cell(x, y), badgeHeadroomWorldY), right, up, ref minR, ref maxR, ref minU, ref maxU);
           }
@@ -1018,9 +1039,34 @@ namespace GheGame.Game.Board
       if (u > maxU) maxU = u;
     }
 
-    public void SetTideVisual(bool isHighTide, bool instant = false)
+    public void ClearHyacinthVisual(Cell cell)
     {
-      TideVisuals.SetTideVisual(isHighTide, instant);
+      _mechanicsVisuals?.ClearHyacinthVisual(cell);
+    }
+
+    public void PulseCurrentVisual(Cell cell)
+    {
+      _mechanicsVisuals?.PulseCurrentVisual(cell);
+    }
+
+    public void RingBellVisual(Cell cell, Dir travelDir)
+    {
+      _mechanicsVisuals?.RingBellVisual(cell, travelDir);
+    }
+
+    public void SetGateStates(bool[] openByChannel, bool instant)
+    {
+      _mechanicsVisuals?.SetGateStates(openByChannel, instant);
+    }
+
+    public void SetGateCellOpen(Cell cell, bool open)
+    {
+      _mechanicsVisuals?.SetGateCellOpen(cell, open);
+    }
+
+    public void ResetMechanicsVisuals()
+    {
+      _mechanicsVisuals?.ResetAllMechanics();
     }
   }
 }

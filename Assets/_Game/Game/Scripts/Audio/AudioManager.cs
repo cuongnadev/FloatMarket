@@ -62,7 +62,6 @@ namespace GheGame.Game.Audio
     private AudioSource _bgmB;
     private AudioSource _activeBgm;
     private AudioSource _sfxSource;
-    private AudioSource _tideSfxSource;
     private AudioSource _coinSfxSource;
     private AudioLibrary _library;
 
@@ -75,16 +74,17 @@ namespace GheGame.Game.Audio
     private AudioClip _sfxVictory;
     private AudioClip _sfxFail;
     private AudioClip _sfxCloudWhoosh;
-    private AudioClip _sfxTideHigh;
-    private AudioClip _sfxTideLow;
+    private AudioClip _sfxCurrent;
+    private AudioClip _sfxHyacinth;
+    private AudioClip _sfxBell;
+    private AudioClip _sfxGate;
+    private AudioClip _sfxCulvert;
     private AudioClip _sfxCoin;
 
     private Coroutine _crossfadeRoutine;
     private float _activeFadeFactor = 1f;
     private float _duckFactor = 1f;
-    private float _tideCurrentGain = 0.32f;
     private float _coinCurrentGain = 1f;
-    private float _lastTideSfxTime = -10f;
     private float _lastCoinTickTime = -10f;
     private bool _isPaused;
 
@@ -144,11 +144,6 @@ namespace GheGame.Game.Audio
       _sfxSource.loop = false;
       _sfxSource.playOnAwake = false;
 
-      _tideSfxSource = gameObject.AddComponent<AudioSource>();
-      _tideSfxSource.loop = false;
-      _tideSfxSource.playOnAwake = false;
-      _tideSfxSource.priority = 160;
-
       _coinSfxSource = gameObject.AddComponent<AudioSource>();
       _coinSfxSource.loop = false;
       _coinSfxSource.playOnAwake = false;
@@ -165,8 +160,16 @@ namespace GheGame.Game.Audio
       _sfxVictory = ResolveSfx(_library != null ? _library.sfxVictory : null, "sfx_victory");
       _sfxFail = ResolveSfx(_library != null ? _library.sfxFail : null, "sfx_fail");
       _sfxCloudWhoosh = ResolveSfx(_library != null ? _library.sfxCloudWhoosh : null, "sfx_cloud");
-      _sfxTideHigh = ResolveSfx(_library != null ? _library.sfxTideHigh : null, "sfx_tide_high");
-      _sfxTideLow = ResolveSfx(_library != null ? _library.sfxTideLow : null, "sfx_tide_low");
+      _sfxCurrent = ResolveSfx(_library != null ? _library.sfxCurrent : null, "sfx_current");
+      if (_sfxCurrent == null) _sfxCurrent = CreateFallbackWaterWhooshClip("Procedural_Current", ascending: true);
+      _sfxHyacinth = ResolveSfx(_library != null ? _library.sfxHyacinth : null, "sfx_hyacinth");
+      if (_sfxHyacinth == null) _sfxHyacinth = CreateFallbackWaterWhooshClip("Procedural_Hyacinth", ascending: false);
+      _sfxBell = ResolveSfx(_library != null ? _library.sfxBell : null, "sfx_bell");
+      if (_sfxBell == null) _sfxBell = CreateFallbackBellClip();
+      _sfxGate = ResolveSfx(_library != null ? _library.sfxGate : null, "sfx_gate");
+      if (_sfxGate == null) _sfxGate = CreateFallbackGateClip();
+      _sfxCulvert = ResolveSfx(_library != null ? _library.sfxCulvert : null, "sfx_culvert");
+      if (_sfxCulvert == null) _sfxCulvert = CreateFallbackWaterWhooshClip("Procedural_Culvert", ascending: false);
       _sfxCoin = ResolveSfx(_library != null ? _library.sfxCoin : null, "sfx_coin");
       if (_sfxCoin == null) _sfxCoin = CreateFallbackCoinClip();
 
@@ -462,10 +465,6 @@ namespace GheGame.Game.Audio
       {
         _sfxSource.volume = SfxVolume * ActiveSfxGain;
       }
-      if (_tideSfxSource != null)
-      {
-        _tideSfxSource.volume = SfxVolume * ActiveSfxGain * _tideCurrentGain;
-      }
       if (_coinSfxSource != null)
       {
         _coinSfxSource.volume = SfxVolume * ActiveSfxGain * _coinCurrentGain;
@@ -582,42 +581,127 @@ namespace GheGame.Game.Audio
       return clip;
     }
 
-    /// <summary>
-    /// Plays a single soft tide transition SFX on a dedicated channel (debounced and softened during 2x fast-forward).
-    /// </summary>
-    public static void PlayTideShift(bool isHigh, bool isFastForward = false)
+    private static AudioClip CreateFallbackWaterWhooshClip(string clipName, bool ascending)
     {
-      AudioManager mgr = Instance;
-      AudioClip clip = isHigh ? mgr._sfxTideHigh : mgr._sfxTideLow;
-      if (clip == null || mgr._tideSfxSource == null || SfxVolume <= 0.001f) return;
+      const int sampleRate = 22050;
+      const float duration = 0.24f;
+      int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+      float[] samples = new float[sampleCount];
+      uint seed = ascending ? 1337u : 7331u;
+      float lowPass = 0f;
 
-      float now = Time.unscaledTime;
-      if (now - mgr._lastTideSfxTime < 0.15f) return;
-      mgr._lastTideSfxTime = now;
-
-      mgr._tideSfxSource.Stop();
-      if (isFastForward)
+      for (int i = 0; i < sampleCount; i++)
       {
-        mgr._tideCurrentGain = isHigh ? 0.20f : 0.18f;
-        mgr._tideSfxSource.pitch = isHigh ? 1.18f : 1.08f;
-      }
-      else
-      {
-        mgr._tideCurrentGain = isHigh ? 0.34f : 0.30f;
-        mgr._tideSfxSource.pitch = isHigh ? 1.03f : 0.96f;
+        float t = i / (float)sampleRate;
+        float u = t / duration;
+        seed = seed * 1664525u + 1013904223u;
+        float white = ((seed >> 9) & 0xFFFF) / 32768f - 1f;
+        lowPass = Mathf.Lerp(lowPass, white, ascending ? 0.25f : 0.35f);
+        float freq = ascending ? Mathf.Lerp(260f, 620f, u) : Mathf.Lerp(320f, 160f, u);
+        float tone = Mathf.Sin(2f * Mathf.PI * freq * t) * 0.22f;
+        float env = Mathf.Sin(Mathf.PI * u);
+        samples[i] = Mathf.Clamp((lowPass * 0.35f + tone) * env * 0.65f, -0.9f, 0.9f);
       }
 
-      mgr._tideSfxSource.volume = SfxVolume * mgr.ActiveSfxGain * mgr._tideCurrentGain;
-      mgr._tideSfxSource.clip = clip;
-      mgr._tideSfxSource.Play();
+      AudioClip clip = AudioClip.Create(clipName, sampleCount, 1, sampleRate, stream: false);
+      clip.SetData(samples, 0);
+      return clip;
     }
 
-    public static void StopTideSfx()
+    /// <summary>
+    /// Plays Swift Current surge swoosh when a boat rides a current boost sub-step.
+    /// </summary>
+    public static void PlayCurrentBoost(bool isFastForward = false)
     {
-      if (_instance != null && _instance._tideSfxSource != null)
+      AudioManager mgr = Instance;
+      float vol = isFastForward ? 0.48f : 0.72f;
+      float pitch = isFastForward ? 1.15f : UnityEngine.Random.Range(0.96f, 1.06f);
+      mgr.PlaySfx(mgr._sfxCurrent, vol, pitch);
+    }
+
+    /// <summary>
+    /// Plays Water Hyacinth parting rustle/splash when a boat clears a hyacinth clump.
+    /// </summary>
+    public static void PlayHyacinthClear(bool isFastForward = false)
+    {
+      AudioManager mgr = Instance;
+      float vol = isFastForward ? 0.45f : 0.68f;
+      float pitch = isFastForward ? 1.12f : UnityEngine.Random.Range(0.95f, 1.05f);
+      mgr.PlaySfx(mgr._sfxHyacinth, vol, pitch);
+    }
+
+    /// <summary>
+    /// Plays a warm bronze chime when a boat rings a Bell buoy.
+    /// </summary>
+    public static void PlayBellRing(bool isFastForward = false)
+    {
+      AudioManager mgr = Instance;
+      float vol = isFastForward ? 0.50f : 0.78f;
+      float pitch = isFastForward ? 1.10f : UnityEngine.Random.Range(0.97f, 1.04f);
+      mgr.PlaySfx(mgr._sfxBell, vol, pitch);
+    }
+
+    /// <summary>
+    /// Plays a timber barrier latch sound when a Gate opens or closes.
+    /// </summary>
+    public static void PlayGateToggle(bool opened, bool isFastForward = false)
+    {
+      AudioManager mgr = Instance;
+      float vol = isFastForward ? 0.42f : 0.64f;
+      float pitch = (opened ? 1.08f : 0.88f) * (isFastForward ? 1.10f : 1f);
+      mgr.PlaySfx(mgr._sfxGate, vol, pitch);
+    }
+
+    /// <summary>
+    /// Plays a hollow splash/echo sound when a boat dives into or emerges from a Culvert.
+    /// </summary>
+    public static void PlayCulvertEnter(bool isFastForward = false)
+    {
+      AudioManager mgr = Instance;
+      float vol = isFastForward ? 0.44f : 0.68f;
+      float pitch = isFastForward ? 1.12f : UnityEngine.Random.Range(0.94f, 1.05f);
+      mgr.PlaySfx(mgr._sfxCulvert, vol, pitch);
+    }
+
+    private static AudioClip CreateFallbackBellClip()
+    {
+      const int sampleRate = 22050;
+      const float duration = 0.42f;
+      int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+      float[] samples = new float[sampleCount];
+      for (int i = 0; i < sampleCount; i++)
       {
-        _instance._tideSfxSource.Stop();
+        float t = i / (float)sampleRate;
+        float att = Mathf.Clamp01(t / 0.004f);
+        float s = 0.52f * Mathf.Sin(2f * Mathf.PI * 660f * t) * Mathf.Exp(-t * 5.2f)
+                + 0.28f * Mathf.Sin(2f * Mathf.PI * 1324f * t) * Mathf.Exp(-t * 7.5f)
+                + 0.14f * Mathf.Sin(2f * Mathf.PI * 990f * t) * Mathf.Exp(-t * 8.0f);
+        samples[i] = Mathf.Clamp(s * att * 0.78f, -0.95f, 0.95f);
       }
+      AudioClip clip = AudioClip.Create("Procedural_Bell", sampleCount, 1, sampleRate, stream: false);
+      clip.SetData(samples, 0);
+      return clip;
+    }
+
+    private static AudioClip CreateFallbackGateClip()
+    {
+      const int sampleRate = 22050;
+      const float duration = 0.24f;
+      int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+      float[] samples = new float[sampleCount];
+      float phase = 0f;
+      for (int i = 0; i < sampleCount; i++)
+      {
+        float t = i / (float)sampleRate;
+        float u = t / duration;
+        phase += 2f * Mathf.PI * (180f + 65f * Mathf.Sin(u * Mathf.PI * 2f)) / sampleRate;
+        float creak = Mathf.Sin(phase) * Mathf.Exp(-u * 6.5f) * 0.35f;
+        float thump = t > 0.08f ? Mathf.Sin(2f * Mathf.PI * 135f * t) * Mathf.Exp(-(t - 0.13f) * (t - 0.13f) / 0.0008f) * 0.65f : 0f;
+        samples[i] = Mathf.Clamp((creak + thump) * 0.75f, -0.95f, 0.95f);
+      }
+      AudioClip clip = AudioClip.Create("Procedural_Gate", sampleCount, 1, sampleRate, stream: false);
+      clip.SetData(samples, 0);
+      return clip;
     }
 
     private void PlaySfx(AudioClip clip, float volume, float pitch)

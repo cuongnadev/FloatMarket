@@ -16,7 +16,9 @@ namespace GheGame.Data
     public List<BoatDto> boats = new List<BoatDto>();
     public DockDto dock;
     public List<MergeDto> merges = new List<MergeDto>();
-    public TideDto tide;
+    public List<BellDto> bells = new List<BellDto>();
+    public List<GateDto> gates = new List<GateDto>();
+    public List<CulvertDto> culverts = new List<CulvertDto>();
     public BudgetDto budget;
     public int maxTicks;
     public SolutionDto solution;
@@ -65,10 +67,29 @@ namespace GheGame.Data
   }
 
   [Serializable]
-  public class TideDto
+  public class BellDto
   {
-    public int period;
-    public int high;
+    public int x;
+    public int y;
+    public int channel;
+  }
+
+  [Serializable]
+  public class GateDto
+  {
+    public int x;
+    public int y;
+    public int channel;
+    public bool initialOpen;
+  }
+
+  [Serializable]
+  public class CulvertDto
+  {
+    public int x;
+    public int y;
+    public string openSide;
+    public int pairId;
   }
 
   [Serializable]

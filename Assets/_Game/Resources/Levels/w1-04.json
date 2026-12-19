@@ -1,127 +1,104 @@
 {
   "id": "w1-04",
-  "name": "Nhường Đường Kẻo Đụng",
+  "name": "Vòng Khúc Đón Bến",
+  "mechanics": [],
   "grid": [
-    "##|###.#",
-    "##...--G",
-    "-.......",
-    "#..#....",
-    "#......#",
-    "###...##"
+    "#########",
+    "#-......#",
+    "#.....--G",
+    "#.-.....#",
+    "#.......#",
+    "#.......#",
+    "#########"
   ],
   "boats": [
     {
       "n": 1,
-      "x": 2,
-      "y": 0,
-      "dir": "S",
+      "x": 1,
+      "y": 1,
+      "dir": "E",
       "goods": "watermelon"
     },
     {
       "n": 2,
-      "x": 0,
-      "y": 2,
+      "x": 2,
+      "y": 3,
       "dir": "E",
       "goods": "pineapple"
     }
   ],
   "dock": {
     "mother": {
-      "x": 7,
-      "y": 1
+      "x": 8,
+      "y": 2
     },
     "slots": [
       {
-        "x": 6,
-        "y": 1,
+        "x": 7,
+        "y": 2,
         "inDir": "E"
       },
       {
-        "x": 5,
-        "y": 1,
+        "x": 6,
+        "y": 2,
         "inDir": "E"
       }
     ]
   },
   "merges": [],
-  "tide": {
-    "period": 4,
-    "high": 2
-  },
+  "bells": [],
+  "gates": [],
+  "culverts": [],
   "budget": {
-    "straight": 7,
-    "curve": 4,
+    "straight": 4,
+    "curve": 3,
     "anchor": 0
   },
-  "maxTicks": 64,
+  "maxTicks": 36,
   "solution": {
     "pieces": [
       {
         "x": 2,
         "y": 1,
-        "type": "curve",
-        "sides": "NE"
+        "type": "straight",
+        "sides": "EW"
       },
       {
         "x": 3,
         "y": 1,
         "type": "straight",
-        "sides": "WE"
-      },
-      {
-        "x": 4,
-        "y": 1,
-        "type": "merge",
-        "sides": "WES",
+        "sides": "ESW",
         "mergeOut": "E"
       },
       {
-        "x": 1,
-        "y": 2,
-        "type": "curve",
-        "sides": "WS"
-      },
-      {
         "x": 4,
-        "y": 2,
+        "y": 1,
         "type": "straight",
-        "sides": "NS"
+        "sides": "EW"
       },
       {
-        "x": 1,
-        "y": 3,
-        "type": "straight",
-        "sides": "NS"
-      },
-      {
-        "x": 4,
-        "y": 3,
-        "type": "straight",
-        "sides": "NS"
-      },
-      {
-        "x": 1,
-        "y": 4,
+        "x": 5,
+        "y": 1,
         "type": "curve",
-        "sides": "NE"
-      },
-      {
-        "x": 2,
-        "y": 4,
-        "type": "straight",
-        "sides": "WE"
+        "sides": "SW"
       },
       {
         "x": 3,
-        "y": 4,
+        "y": 2,
         "type": "straight",
-        "sides": "WE"
+        "sides": "NS"
       },
       {
-        "x": 4,
-        "y": 4,
+        "x": 5,
+        "y": 2,
         "type": "curve",
-        "sides": "WN"
+        "sides": "EN"
+      },
+      {
+        "x": 3,
+        "y": 3,
+        "type": "curve",
+        "sides": "NW"
       }
     ],
     "anchors": []

@@ -35,6 +35,41 @@ namespace GheGame.Game.Gameplay
     public static int CurrentLevelIndex => Mathf.Clamp(_currentIndex, 0, TotalLevels - 1);
     public static string CurrentLevelId => LevelIds[CurrentLevelIndex];
     public static bool HasNextLevel => CurrentLevelIndex + 1 < TotalLevels;
+    public static int CurrentChapter => GetWorldNumber(CurrentLevelId);
+    public static bool IsLastLevelOfCurrentChapter =>
+      !HasNextLevel || GetWorldNumber(LevelIds[CurrentLevelIndex + 1]) != CurrentChapter;
+
+    public static int GetWorldNumber(string levelId)
+    {
+      return TryParseWorldAndLevel(levelId, out int w, out _) && w > 0 ? w : 1;
+    }
+
+    public static int GetChapterLevelCount(int chapter)
+    {
+      string[] ids = LevelIds;
+      int count = 0;
+      for (int i = 0; i < ids.Length; i++)
+      {
+        if (GetWorldNumber(ids[i]) == chapter) count++;
+      }
+      return count;
+    }
+
+    public static bool TryGetNextChapterFirstIndex(out int nextIndex)
+    {
+      int targetChapter = CurrentChapter + 1;
+      string[] ids = LevelIds;
+      for (int i = 0; i < ids.Length; i++)
+      {
+        if (GetWorldNumber(ids[i]) == targetChapter)
+        {
+          nextIndex = i;
+          return true;
+        }
+      }
+      nextIndex = -1;
+      return false;
+    }
 
     /// <summary>Number of unlocked levels (minimum 1 — the first level is always unlocked).</summary>
     public static int UnlockedCount

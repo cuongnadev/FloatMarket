@@ -168,16 +168,16 @@ namespace GheGame.Tests.EditMode
         }
 
         [Test]
-        public void BuildWalkableSteps_DodgesBankIslandAndPerpendicularBridge()
+        public void BuildWalkableSteps_DodgesBankIslandAndPerpendicularCurrentAndHyacinth()
         {
-            // Detour northern waterway around Bank island '#' at (3,2) and vertical bridge 'B' at (4,2)
+            // Detour northern waterway around Bank island '#' at (3,2), vertical Current '^' at (4,2), and vertical Hyacinth 'H' at (4,1)
             Level lvl = BuildSimpleLevel(
                 new[]
                 {
-                    "#.....#",
-                    "#....-G",
-                    "-..#B.#",
-                    "#######"
+                    "#......#",
+                    "#...H.-G",
+                    "-..#^..#",
+                    "########"
                 },
                 new[] { new BoatDef(1, new Cell(0, 2), Dir.E) });
 
@@ -185,14 +185,42 @@ namespace GheGame.Tests.EditMode
             engine.ResetForLevel(lvl);
 
             var steps = new List<Cell>();
-            bool ok = engine.BuildWalkableSteps(new Cell(1, 2), new Cell(4, 1), isErase: false, Dir.E, steps);
+            bool ok = engine.BuildWalkableSteps(new Cell(1, 2), new Cell(5, 1), isErase: false, Dir.E, steps);
             Assert.IsTrue(ok);
             foreach (Cell c in steps)
             {
                 Assert.AreNotEqual(TileKind.Bank, lvl.Grid[c.X, c.Y].Kind, "Path must not step onto Bank island.");
-                Assert.AreNotEqual(new Cell(4, 2), c, "Path must not cross vertical bridge 'B' sideways from W/E.");
+                Assert.AreNotEqual(new Cell(4, 2), c, "Path must not cross vertical current '^' sideways from W/E.");
+                Assert.AreNotEqual(new Cell(4, 1), c, "Path must not cross vertical hyacinth 'H' sideways from W/E.");
             }
-            Assert.AreEqual(new Cell(4, 1), steps[steps.Count - 1]);
+            Assert.AreEqual(new Cell(5, 1), steps[steps.Count - 1]);
+        }
+
+        [Test]
+        public void CanPlaceAnchorAt_RejectsHyacinthAndCurrent()
+        {
+            Level lvl = BuildSimpleLevel(
+                new[] { "-h>.-G" },
+                new[] { new BoatDef(1, new Cell(0, 0), Dir.E) },
+                straightBudget: 2,
+                curveBudget: 0,
+                anchorBudget: 2);
+
+            var engine = new PathBoardEngine();
+            engine.ResetForLevel(lvl);
+
+            Assert.IsFalse(engine.CanPlaceAnchorAt(new Cell(1, 0)), "Anchor cannot be placed on Hyacinth.");
+            Assert.IsFalse(engine.CanPlaceAnchorAt(new Cell(2, 0)), "Anchor cannot be placed on Current.");
+
+            engine.BeginStroke(new Cell(2, 0), isErase: false);
+            Assert.IsTrue(engine.StepPlace(new Cell(2, 0), new Cell(3, 0)).Moved);
+            engine.EndStroke();
+
+            Assert.IsTrue(engine.CanPlaceAnchorAt(new Cell(3, 0)), "Anchor can be placed on straight player channel.");
+            Assert.IsTrue(engine.SetMode(EditToolMode.Anchor));
+            Assert.IsFalse(engine.ToggleAnchorAt(new Cell(1, 0)).AnchorDropped);
+            Assert.IsFalse(engine.ToggleAnchorAt(new Cell(2, 0)).AnchorDropped);
+            Assert.IsTrue(engine.ToggleAnchorAt(new Cell(3, 0)).AnchorDropped);
         }
 
         [Test]
@@ -354,6 +382,71 @@ namespace GheGame.Tests.EditMode
             DragPath(engine, new Cell(1, 2), new Cell(1, 1), new Cell(2, 1), new Cell(3, 1), new Cell(4, 1));
             RunResult sim = Simulation.Run(lvl, engine.BuildPlacement());
             Assert.AreEqual(Outcome.Won, sim.Outcome);
+        }
+
+        [Test]
+        public void MultiBoatTurn_NextToOpposingCurrent_BendsCleanlyWithoutTJunction()
+        {
+            Level lvl = BuildSimpleLevel(
+                new[]
+                {
+                    "##....#",
+                    "-..<.-G",
+                    "#.....#",
+                    "-.....#"
+                },
+                new[]
+                {
+                    new BoatDef(1, new Cell(0, 1), Dir.E),
+                    new BoatDef(2, new Cell(0, 3), Dir.E)
+                });
+
+            var engine = new PathBoardEngine();
+            engine.ResetForLevel(lvl);
+
+            // Drag East straight toward opposing '<' at (3,1), then turn South onto (2,2)
+            DragPath(engine, new Cell(0, 1), new Cell(1, 1), new Cell(2, 1), new Cell(2, 2));
+
+            Assert.IsTrue(engine.TryGetPlacedPiece(new Cell(2, 1), out PlacedPiece turn));
+            Assert.AreEqual(2, turn.Sides.Length, "Turning next to an opposing '<' current must bend into a 2-way curve, not a 3-way T-junction.");
+            Assert.IsTrue(HasDir(turn.Sides, Dir.W) && HasDir(turn.Sides, Dir.S));
+        }
+
+        [Test]
+        public void MultiBoatTurn_NewlyPlacedTileNextToFixedChannel_BendsCleanlyWithoutTJunction()
+        {
+            Level lvl = BuildSimpleLevel(
+                new[]
+                {
+                    "##....#",
+                    "-..---G",
+                    "#.....#",
+                    "-.....#"
+                },
+                new[]
+                {
+                    new BoatDef(1, new Cell(0, 1), Dir.E),
+                    new BoatDef(2, new Cell(0, 3), Dir.E)
+                });
+
+            var engine = new PathBoardEngine();
+            engine.ResetForLevel(lvl);
+
+            // Drag East up to (2,1) adjacent to fixed '-' at (3,1), then bend South in the same stroke
+            DragPath(engine, new Cell(0, 1), new Cell(1, 1), new Cell(2, 1), new Cell(2, 2));
+
+            Assert.IsTrue(engine.TryGetPlacedPiece(new Cell(2, 1), out PlacedPiece turn));
+            Assert.AreEqual(2, turn.Sides.Length, "Turning a newly placed tile next to fixed '-' in one continuous stroke must stay a 2-way curve.");
+            Assert.IsTrue(HasDir(turn.Sides, Dir.W) && HasDir(turn.Sides, Dir.S));
+        }
+
+        private static bool HasDir(Dir[] sides, Dir target)
+        {
+            for (int i = 0; i < sides.Length; i++)
+            {
+                if (sides[i] == target) return true;
+            }
+            return false;
         }
     }
 }
