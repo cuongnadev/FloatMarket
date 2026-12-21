@@ -56,24 +56,7 @@ namespace GheGame.Editor
         return;
       }
 
-      bool needsSync = lib.defaultTracks == null || lib.defaultTracks.Length != DefaultMusicDefs.Length;
-      if (!needsSync)
-      {
-        for (int i = 0; i < lib.defaultTracks.Length; i++)
-        {
-          if (lib.defaultTracks[i].clip == null) { needsSync = true; break; }
-        }
-      }
-      if (!needsSync &&
-          (lib.sfxClick == null || lib.sfxPlace == null || lib.sfxErase == null || lib.sfxBudgetEmpty == null ||
-           lib.sfxAnchorDrop == null || lib.sfxDock == null || lib.sfxVictory == null || lib.sfxFail == null ||
-           lib.sfxCloudWhoosh == null || lib.sfxCurrent == null || lib.sfxHyacinth == null ||
-           lib.sfxBell == null || lib.sfxGate == null || lib.sfxCulvert == null || lib.sfxCoin == null))
-      {
-        needsSync = true;
-      }
-
-      if (needsSync)
+      if (!lib.HasAllRequiredClips(DefaultMusicDefs.Length))
       {
         SyncAudioLibrary(verbose: false);
       }
@@ -218,11 +201,7 @@ namespace GheGame.Editor
         AssetDatabase.CreateAsset(lib, LibraryAssetPath);
       }
 
-      if (lib.defaultTracks == null || lib.defaultTracks.Length != DefaultMusicDefs.Length)
-      {
-        lib.defaultTracks = new AudioLibrary.DefaultMusicTrack[DefaultMusicDefs.Length];
-      }
-
+      var tracks = new AudioLibrary.DefaultMusicTrack[DefaultMusicDefs.Length];
       int linkedMusic = 0;
       for (int i = 0; i < DefaultMusicDefs.Length; i++)
       {
@@ -230,7 +209,7 @@ namespace GheGame.Editor
         AudioClip clip = FindClipByStem(MusicFolder, def.fileStems);
         if (clip != null) linkedMusic++;
 
-        lib.defaultTracks[i] = new AudioLibrary.DefaultMusicTrack
+        tracks[i] = new AudioLibrary.DefaultMusicTrack
         {
           id = def.id,
           titleLocKey = def.locKey,
@@ -250,21 +229,23 @@ namespace GheGame.Editor
         return c;
       }
 
-      lib.sfxClick = ResolveSfx("sfx_click", "sfx_click", "click_002");
-      lib.sfxPlace = ResolveSfx("sfx_place", "sfx_place", "Water Drop Sound");
-      lib.sfxErase = ResolveSfx("sfx_erase", "sfx_erase", "drop_002");
-      lib.sfxBudgetEmpty = ResolveSfx("sfx_empty", "sfx_empty", "error_004");
-      lib.sfxAnchorDrop = ResolveSfx("sfx_anchor", "sfx_anchor", "Big Water Splash");
-      lib.sfxDock = ResolveSfx("sfx_dock", "sfx_dock", "confirmation_002");
-      lib.sfxVictory = ResolveSfx("sfx_victory", "sfx_victory", "Game SFX - Victory Sound");
-      lib.sfxFail = ResolveSfx("sfx_fail", "sfx_fail", "Wrong Answer Buzzer");
-      lib.sfxCloudWhoosh = ResolveSfx("sfx_cloud", "sfx_cloud", "cloud", "wind", "breeze", "whoosh", "swoosh", "575836", "open_003", "scroll_003");
-      lib.sfxCurrent = ResolveSfx("sfx_current", "sfx_current");
-      lib.sfxHyacinth = ResolveSfx("sfx_hyacinth", "sfx_hyacinth");
-      lib.sfxBell = ResolveSfx("sfx_bell", "sfx_bell");
-      lib.sfxGate = ResolveSfx("sfx_gate", "sfx_gate");
-      lib.sfxCulvert = ResolveSfx("sfx_culvert", "sfx_culvert");
-      lib.sfxCoin = ResolveSfx("sfx_coin", "sfx_coin", "handleCoins", "handleCoins2", "coin", "chipsStack");
+      lib.EditorSync(
+        tracks,
+        ResolveSfx("sfx_click", "sfx_click", "click_002"),
+        ResolveSfx("sfx_place", "sfx_place", "Water Drop Sound"),
+        ResolveSfx("sfx_erase", "sfx_erase", "drop_002"),
+        ResolveSfx("sfx_empty", "sfx_empty", "error_004"),
+        ResolveSfx("sfx_anchor", "sfx_anchor", "Big Water Splash"),
+        ResolveSfx("sfx_dock", "sfx_dock", "confirmation_002"),
+        ResolveSfx("sfx_victory", "sfx_victory", "Game SFX - Victory Sound"),
+        ResolveSfx("sfx_fail", "sfx_fail", "Wrong Answer Buzzer"),
+        ResolveSfx("sfx_cloud", "sfx_cloud", "cloud", "wind", "breeze", "whoosh", "swoosh", "575836", "open_003", "scroll_003"),
+        ResolveSfx("sfx_current", "sfx_current"),
+        ResolveSfx("sfx_hyacinth", "sfx_hyacinth"),
+        ResolveSfx("sfx_bell", "sfx_bell"),
+        ResolveSfx("sfx_gate", "sfx_gate"),
+        ResolveSfx("sfx_culvert", "sfx_culvert"),
+        ResolveSfx("sfx_coin", "sfx_coin", "handleCoins", "handleCoins2", "coin", "chipsStack"));
 
       EditorUtility.SetDirty(lib);
       AssetDatabase.SaveAssets();

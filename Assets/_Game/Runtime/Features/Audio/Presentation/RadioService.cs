@@ -147,9 +147,9 @@ namespace GheGame.Game.Audio
         string locKey = BuiltInFallbackDefs[i].titleLocKey;
         string artist = BuiltInFallbackDefs[i].artist;
 
-        if (library != null && library.defaultTracks != null && i < library.defaultTracks.Length)
+        if (library != null && library.DefaultTracks != null && i < library.DefaultTracks.Count)
         {
-          var entry = library.defaultTracks[i];
+          var entry = library.DefaultTracks[i];
           if (!string.IsNullOrEmpty(entry.id)) id = entry.id;
           if (!string.IsNullOrEmpty(entry.titleLocKey)) locKey = entry.titleLocKey;
           if (!string.IsNullOrEmpty(entry.artist)) artist = entry.artist;

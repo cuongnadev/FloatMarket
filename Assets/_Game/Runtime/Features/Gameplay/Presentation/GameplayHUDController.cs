@@ -284,10 +284,6 @@ namespace GheGame.Game.UI
       if (btnPlayStop != null)
         EnsureDropShadow(btnPlayStop.gameObject, -10f);
 
-      // Defensively remove any legacy Guide button left in an un-migrated scene
-      Transform legacyGuide = transform.Find("SafeArea/TopHudBar/Btn_Guide");
-      if (legacyGuide != null) legacyGuide.gameObject.SetActive(false);
-
       if (panelStatusToast != null)
       {
         _toastRect = panelStatusToast.GetComponent<RectTransform>();
@@ -443,17 +439,11 @@ namespace GheGame.Game.UI
     {
       if (txtHintBadge == null) return;
       bool isFreeHint = _progressionService != null && _progressionService.IsCurrentLevelFreeHint;
-      if (isFreeHint)
-      {
-        _locService?.Apply(txtHintBadge, LocKey.HudHintFree);
-        txtHintBadge.color = new Color(0.12f, 0.56f, 0.28f, 1f);
-      }
-      else
-      {
-        int count = _progressionService != null ? _progressionService.HintBoosters : 0;
-        txtHintBadge.text = count.ToString();
-        txtHintBadge.color = count == 0 ? ColorTextEmpty : ColorTextNormal;
-      }
+      int count = _progressionService != null ? _progressionService.HintBoosters : 0;
+      txtHintBadge.text = GameplayHudPresenter.FormatHintBadge(isFreeHint, count, _locService, out bool isEmpty);
+      txtHintBadge.color = isFreeHint
+        ? new Color(0.12f, 0.56f, 0.28f, 1f)
+        : (isEmpty ? ColorTextEmpty : ColorTextNormal);
     }
 
     private void RefreshBudget()
@@ -571,34 +561,16 @@ namespace GheGame.Game.UI
         Economy.LevelCoinRewardResult coins = runner != null ? runner.LastWinCoinReward : default;
         bool isChapterEnd = _progressionService != null && _progressionService.IsLastLevelOfCurrentChapter;
         int chapterNum = _progressionService != null ? _progressionService.CurrentChapter : 1;
-        string chapterTitle = GetLoc(chapterNum == 1 ? LocKey.Chapter1Tab : LocKey.Chapter2Tab);
-        if (coins.TotalCoins > 0 && panelWinCoinBanner != null)
+        HudWinFeedback feedback = GameplayHudPresenter.BuildWinFeedback(
+          coins, isChapterEnd, chapterNum, panelWinCoinBanner != null, _locService);
+
+        if (feedback.ShowCoinBanner)
         {
-          ShowWinCoinBannerAndBurst(coins);
-          if (isChapterEnd)
-          {
-            ShowStatus(FormatLoc(LocKey.HudWinChapterToast, chapterTitle), 4f);
-          }
+          ShowWinCoinBannerAndBurst(coins, feedback);
         }
-        else if (isChapterEnd)
+        if (!string.IsNullOrEmpty(feedback.ToastMessage))
         {
-          string chapterMsg = FormatLoc(LocKey.HudWinChapterToast, chapterTitle);
-          if (coins.TotalCoins > 0)
-            chapterMsg += $"\n+{coins.TotalCoins} {GetLoc(LocKey.CoinUnit)}";
-          ShowStatus(chapterMsg, 4f);
-        }
-        else if (coins.NoHintBonusCoins > 0)
-        {
-          int baseEarned = coins.FirstClearCoins + coins.ReplayCoins;
-          ShowStatus(FormatLoc(LocKey.HudWinCoinsMastery, baseEarned, coins.NoHintBonusCoins));
-        }
-        else if (coins.TotalCoins > 0)
-        {
-          ShowStatus(FormatLoc(LocKey.HudWinCoins, coins.TotalCoins));
-        }
-        else
-        {
-          ShowStatus(GetLoc(LocKey.HudWinCoinCapReached));
+          ShowStatus(feedback.ToastMessage, feedback.ToastDuration);
         }
       }
       else
@@ -607,30 +579,16 @@ namespace GheGame.Game.UI
       }
     }
 
-    private string GetLoc(string key) => _locService != null ? _locService.Get(key) : key;
-    private string FormatLoc(string key, params object[] args) => _locService != null ? _locService.Format(key, args) : key;
-
-    private void ShowWinCoinBannerAndBurst(Economy.LevelCoinRewardResult coins)
+    private void ShowWinCoinBannerAndBurst(Economy.LevelCoinRewardResult coins, HudWinFeedback feedback)
     {
       if (txtWinCoinAmount != null)
       {
-        txtWinCoinAmount.text = $"+{coins.TotalCoins} {GetLoc(LocKey.CoinUnit)}";
+        txtWinCoinAmount.text = feedback.CoinAmountText;
       }
 
       if (txtWinCoinSub != null)
       {
-        if (coins.NoHintBonusCoins > 0)
-        {
-          txtWinCoinSub.text = FormatLoc(LocKey.HudWinCoinMasteryTag, coins.NoHintBonusCoins);
-        }
-        else if (coins.ReplayCoins > 0)
-        {
-          txtWinCoinSub.text = GetLoc(LocKey.HudWinCoinReplayTag);
-        }
-        else
-        {
-          txtWinCoinSub.text = GetLoc(LocKey.HudWinCoinClearTag);
-        }
+        txtWinCoinSub.text = feedback.CoinSubText;
       }
 
       int endBal = _economyService != null ? _economyService.Coins : coins.TotalCoins;
@@ -882,9 +840,7 @@ namespace GheGame.Game.UI
 
     private void OnModeButtonClicked(EditToolMode mode)
     {
-      string modeId = mode == EditToolMode.Anchor
-        ? "btn_mode_anchor"
-        : (mode == EditToolMode.Erase ? "btn_mode_erase" : "btn_mode_place");
+      string modeId = GameplayHudPresenter.GetModeTargetId(mode);
       if (_inputLock != null && _inputLock.IsActive && !_inputLock.IsUiTargetAllowed(modeId))
       {
         _inputLock.NotifyLockedTap(modeId);

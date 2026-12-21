@@ -675,26 +675,24 @@ namespace GheGame.Game.UI
       if (_modalOpen || _pickingFile) return;
 
       IReadOnlyList<RadioService.RadioSlotView> slots = RadioService.Slots;
-      if (slotIndex < 0 || slotIndex >= slots.Count) return;
-
-      RadioService.RadioSlotView slot = slots[slotIndex];
-
-      // Empty custom slots (4..6) must NOT open the file picker — only the (+) button in Slot 7 adds music
-      if (slot.IsEmpty) return;
+      RadioSlotTapAction action = RadioWheelPresenter.ClassifySlotTap(
+        slotIndex,
+        slots.Count,
+        slotIndex >= 0 && slotIndex < slots.Count && slots[slotIndex].IsEmpty,
+        slotIndex >= 0 && slotIndex < slots.Count && slots[slotIndex].IsAddButton,
+        RadioService.FreeCustomSlotIndex);
+      if (action == RadioSlotTapAction.Ignore) return;
 
       AudioManager.PlayButtonClick();
 
-      if (slot.IsAddButton)
+      if (action == RadioSlotTapAction.PickFreeCustomSlot)
       {
-        int targetCustom = RadioService.FreeCustomSlotIndex;
-        if (targetCustom >= 0)
-        {
-          BeginPickAudioForSlot(targetCustom);
-        }
-        else
-        {
-          OpenReplaceFullModal(chosenSlot => BeginPickAudioForSlot(chosenSlot));
-        }
+        BeginPickAudioForSlot(RadioService.FreeCustomSlotIndex);
+        return;
+      }
+      if (action == RadioSlotTapAction.OpenReplaceFullModal)
+      {
+        OpenReplaceFullModal(chosenSlot => BeginPickAudioForSlot(chosenSlot));
         return;
       }
 
@@ -991,7 +989,7 @@ namespace GheGame.Game.UI
 
           Color ringCol = isActive ? ColorActiveGold : ColorDarkWood;
           Color iconCol = isActive ? ColorDarkWood : (slot.IsHidden ? new Color(1f, 1f, 1f, 0.55f) : Color.white);
-          string badge = slot.IsDefault ? $"{i + 1}" : $"M{i - RadioService.DefaultTrackCount + 1}";
+          string badge = RadioWheelPresenter.GetSlotBadge(i, slot.IsDefault, slot.IsEmpty, RadioService.DefaultTrackCount);
           Color badgeCol = isActive ? ColorDarkWood : Color.white;
 
           ui.ApplyVisual(
@@ -1024,22 +1022,11 @@ namespace GheGame.Game.UI
 
       if (txtHoldHint != null)
       {
-        if (target != null && target.IsAddButton)
-        {
-          txtHoldHint.text = _loc.Get(LocKey.RadioAddSlot);
-        }
-        else if (target != null && target.IsHidden)
-        {
-          txtHoldHint.text = _loc.Get(LocKey.RadioHiddenTag);
-        }
-        else if (target != null && target.Clip == null)
-        {
-          txtHoldHint.text = _loc.Get(LocKey.RadioNoAudioFile);
-        }
-        else
-        {
-          txtHoldHint.text = _loc.Get(LocKey.RadioHoldHint);
-        }
+        string hintKey = RadioWheelPresenter.GetCenterHintLocKey(
+          target != null && target.IsAddButton,
+          target != null && target.IsHidden,
+          target != null && target.Clip != null);
+        txtHoldHint.text = _loc.Get(hintKey);
       }
     }
 

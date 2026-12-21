@@ -18,8 +18,8 @@ namespace GheGame.Game.Audio
     private const float DefaultBaseBgmGain = 0.36f;
     private const float DefaultBaseSfxGain = 0.90f;
 
-    private float ActiveBgmGain => _library != null && _library.baseBgmGain > 0f ? _library.baseBgmGain : DefaultBaseBgmGain;
-    private float ActiveSfxGain => _library != null && _library.baseSfxGain > 0f ? _library.baseSfxGain : DefaultBaseSfxGain;
+    private float ActiveBgmGain => _library != null && _library.BaseBgmGain > 0f ? _library.BaseBgmGain : DefaultBaseBgmGain;
+    private float ActiveSfxGain => _library != null && _library.BaseSfxGain > 0f ? _library.BaseSfxGain : DefaultBaseSfxGain;
 
     private static AudioManager _instance;
     private static IAudioAssetProvider _assetProvider;
@@ -161,26 +161,26 @@ namespace GheGame.Game.Audio
       _assetProvider ??= new ResourcesAudioAssetProvider();
       _library = _assetProvider.LoadAudioCatalog<AudioLibrary>();
 
-      _sfxClick = ResolveSfx(_library != null ? _library.sfxClick : null, "sfx_click");
-      _sfxPlace = ResolveSfx(_library != null ? _library.sfxPlace : null, "sfx_place");
-      _sfxErase = ResolveSfx(_library != null ? _library.sfxErase : null, "sfx_erase");
-      _sfxBudgetEmpty = ResolveSfx(_library != null ? _library.sfxBudgetEmpty : null, "sfx_empty");
-      _sfxAnchorDrop = ResolveSfx(_library != null ? _library.sfxAnchorDrop : null, "sfx_anchor");
-      _sfxDock = ResolveSfx(_library != null ? _library.sfxDock : null, "sfx_dock");
-      _sfxVictory = ResolveSfx(_library != null ? _library.sfxVictory : null, "sfx_victory");
-      _sfxFail = ResolveSfx(_library != null ? _library.sfxFail : null, "sfx_fail");
-      _sfxCloudWhoosh = ResolveSfx(_library != null ? _library.sfxCloudWhoosh : null, "sfx_cloud");
-      _sfxCurrent = ResolveSfx(_library != null ? _library.sfxCurrent : null, "sfx_current");
+      _sfxClick = ResolveSfx(_library != null ? _library.SfxClick : null, "sfx_click");
+      _sfxPlace = ResolveSfx(_library != null ? _library.SfxPlace : null, "sfx_place");
+      _sfxErase = ResolveSfx(_library != null ? _library.SfxErase : null, "sfx_erase");
+      _sfxBudgetEmpty = ResolveSfx(_library != null ? _library.SfxBudgetEmpty : null, "sfx_empty");
+      _sfxAnchorDrop = ResolveSfx(_library != null ? _library.SfxAnchorDrop : null, "sfx_anchor");
+      _sfxDock = ResolveSfx(_library != null ? _library.SfxDock : null, "sfx_dock");
+      _sfxVictory = ResolveSfx(_library != null ? _library.SfxVictory : null, "sfx_victory");
+      _sfxFail = ResolveSfx(_library != null ? _library.SfxFail : null, "sfx_fail");
+      _sfxCloudWhoosh = ResolveSfx(_library != null ? _library.SfxCloudWhoosh : null, "sfx_cloud");
+      _sfxCurrent = ResolveSfx(_library != null ? _library.SfxCurrent : null, "sfx_current");
       if (_sfxCurrent == null) _sfxCurrent = CreateFallbackWaterWhooshClip("Procedural_Current", ascending: true);
-      _sfxHyacinth = ResolveSfx(_library != null ? _library.sfxHyacinth : null, "sfx_hyacinth");
+      _sfxHyacinth = ResolveSfx(_library != null ? _library.SfxHyacinth : null, "sfx_hyacinth");
       if (_sfxHyacinth == null) _sfxHyacinth = CreateFallbackWaterWhooshClip("Procedural_Hyacinth", ascending: false);
-      _sfxBell = ResolveSfx(_library != null ? _library.sfxBell : null, "sfx_bell");
+      _sfxBell = ResolveSfx(_library != null ? _library.SfxBell : null, "sfx_bell");
       if (_sfxBell == null) _sfxBell = CreateFallbackBellClip();
-      _sfxGate = ResolveSfx(_library != null ? _library.sfxGate : null, "sfx_gate");
+      _sfxGate = ResolveSfx(_library != null ? _library.SfxGate : null, "sfx_gate");
       if (_sfxGate == null) _sfxGate = CreateFallbackGateClip();
-      _sfxCulvert = ResolveSfx(_library != null ? _library.sfxCulvert : null, "sfx_culvert");
+      _sfxCulvert = ResolveSfx(_library != null ? _library.SfxCulvert : null, "sfx_culvert");
       if (_sfxCulvert == null) _sfxCulvert = CreateFallbackWaterWhooshClip("Procedural_Culvert", ascending: false);
-      _sfxCoin = ResolveSfx(_library != null ? _library.sfxCoin : null, "sfx_coin");
+      _sfxCoin = ResolveSfx(_library != null ? _library.SfxCoin : null, "sfx_coin");
       if (_sfxCoin == null) _sfxCoin = CreateFallbackCoinClip();
 
       ApplyVolumes();
