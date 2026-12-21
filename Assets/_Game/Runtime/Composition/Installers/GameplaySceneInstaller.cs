@@ -36,6 +36,22 @@ namespace GheGame.Composition.Installers
         hint.InitializeServices(AppCompositionRoot.LevelProgression);
       }
 
+      CoinFlyVFX coinFly = Object.FindObjectOfType<CoinFlyVFX>(true);
+      if (coinFly != null)
+      {
+        coinFly.InitializeServices(AppCompositionRoot.Audio);
+      }
+
+      RadioWheelUI radioWheel = Object.FindObjectOfType<RadioWheelUI>(true);
+      if (radioWheel != null)
+      {
+        radioWheel.InitializeServices(
+          AppCompositionRoot.Audio,
+          AppCompositionRoot.Localization,
+          inputLock: null,
+          AppCompositionRoot.ModalStates);
+      }
+
       GameplayHUDController hud = Object.FindObjectOfType<GameplayHUDController>(true);
       if (hud != null)
       {

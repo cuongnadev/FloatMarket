@@ -15,6 +15,7 @@ namespace GheGame.Contracts.Tutorial
     bool BlocksCameraInput { get; }
     bool IsActionNameLocked(string actionName);
     bool BlocksKeyName(string keyName);
+    void NotifyLockedTap(string targetKey);
     event Action OnLockStateChanged;
   }
 

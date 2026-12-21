@@ -60,5 +60,6 @@ namespace GheGame.Game.Localization
     public string GetLevelHint(string levelId) => LocalizationUtils.GetLevelHintForLanguage(_current, levelId);
 
     public string GetFailReason(FailReason reason) => LocalizationUtils.GetFailReasonForLanguage(_current, reason);
+    public string GetFailReasonName(FailReason reason) => GetFailReason(reason);
   }
 }

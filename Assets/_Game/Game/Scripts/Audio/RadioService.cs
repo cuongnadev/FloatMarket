@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using GheGame.Contracts.Assets;
+using GheGame.Contracts.Localization;
 using GheGame.Game.Localization;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -72,8 +74,19 @@ namespace GheGame.Game.Audio
 
     private static MonoBehaviour _host;
     private static RadioManifest _manifest;
+    private static ILocalizationService _loc;
+    private static IAudioAssetProvider _assetProvider;
     private static string _activeTrackId = "default_01";
     private static bool _initialized;
+
+    public static void BindServices(ILocalizationService localization, IAudioAssetProvider assetProvider)
+    {
+      _loc = localization;
+      _assetProvider = assetProvider;
+    }
+
+    private static string LocGet(string key) => _loc != null ? _loc.Get(key) : key;
+    private static string LocFormat(string key, params object[] args) => _loc != null ? _loc.Format(key, args) : key;
 
     public static IReadOnlyList<RadioSlotView> Slots
     {
@@ -145,7 +158,8 @@ namespace GheGame.Game.Audio
 
         if (clip == null)
         {
-          clip = Resources.Load<AudioClip>("Audio/" + BuiltInFallbackDefs[i].fallbackResource);
+          _assetProvider ??= new ResourcesAudioAssetProvider();
+          clip = _assetProvider.LoadFallbackAudioClip(BuiltInFallbackDefs[i].fallbackResource);
         }
 
         _slots[i] = new RadioSlotView
@@ -271,9 +285,9 @@ namespace GheGame.Game.Audio
     public static string GetTrackDisplayTitle(RadioSlotView slot)
     {
       if (slot == null) return string.Empty;
-      if (slot.IsAddButton) return LocalizationUtils.Get(LocKey.RadioAddSlot);
-      if (slot.IsEmpty) return LocalizationUtils.Get(LocKey.RadioEmptySlot);
-      if (slot.IsDefault && !string.IsNullOrEmpty(slot.TitleLocKey)) return LocalizationUtils.Get(slot.TitleLocKey);
+      if (slot.IsAddButton) return LocGet(LocKey.RadioAddSlot);
+      if (slot.IsEmpty) return LocGet(LocKey.RadioEmptySlot);
+      if (slot.IsDefault && !string.IsNullOrEmpty(slot.TitleLocKey)) return LocGet(slot.TitleLocKey);
       return string.IsNullOrEmpty(slot.CustomTitle) ? slot.TrackId : slot.CustomTitle;
     }
 
@@ -290,7 +304,7 @@ namespace GheGame.Game.Audio
 
       if (slot.Clip == null)
       {
-        OnStatusMessage?.Invoke(LocalizationUtils.Get(LocKey.RadioNoAudioFile), true);
+        OnStatusMessage?.Invoke(LocGet(LocKey.RadioNoAudioFile), true);
         return false;
       }
 
@@ -312,7 +326,7 @@ namespace GheGame.Game.Audio
     {
       if (_host == null)
       {
-        onComplete?.Invoke(false, LocalizationUtils.Get(LocKey.RadioErrInvalidAudio));
+        onComplete?.Invoke(false, LocGet(LocKey.RadioErrInvalidAudio));
         return;
       }
 
@@ -329,7 +343,7 @@ namespace GheGame.Game.Audio
       if (targetCustomSlotIndex < DefaultTrackCount || targetCustomSlotIndex >= DefaultTrackCount + MaxCustomSlots)
       {
         if (sourceIsStagingFile) SafeDeleteFile(sourcePath);
-        string msg = LocalizationUtils.Get(LocKey.RadioErrInvalidAudio);
+        string msg = LocGet(LocKey.RadioErrInvalidAudio);
         OnStatusMessage?.Invoke(msg, true);
         onComplete?.Invoke(false, msg);
         yield break;
@@ -337,7 +351,7 @@ namespace GheGame.Game.Audio
 
       if (string.IsNullOrEmpty(sourcePath) || !File.Exists(sourcePath))
       {
-        string msg = LocalizationUtils.Get(LocKey.RadioErrInvalidAudio);
+        string msg = LocGet(LocKey.RadioErrInvalidAudio);
         OnStatusMessage?.Invoke(msg, true);
         onComplete?.Invoke(false, msg);
         yield break;
@@ -347,7 +361,7 @@ namespace GheGame.Game.Audio
       if (audioType == AudioType.UNKNOWN)
       {
         if (sourceIsStagingFile) SafeDeleteFile(sourcePath);
-        string msg = LocalizationUtils.Get(LocKey.RadioErrUnsupportedFormat);
+        string msg = LocGet(LocKey.RadioErrUnsupportedFormat);
         OnStatusMessage?.Invoke(msg, true);
         onComplete?.Invoke(false, msg);
         yield break;
@@ -358,7 +372,7 @@ namespace GheGame.Game.Audio
       {
         if (sourceIsStagingFile) SafeDeleteFile(sourcePath);
         int maxMb = Mathf.RoundToInt(MaxFileSizeBytes / (1024f * 1024f));
-        string msg = LocalizationUtils.Format(LocKey.RadioErrTooLarge, maxMb);
+        string msg = LocFormat(LocKey.RadioErrTooLarge, maxMb);
         OnStatusMessage?.Invoke(msg, true);
         onComplete?.Invoke(false, msg);
         yield break;
@@ -378,7 +392,7 @@ namespace GheGame.Game.Audio
       catch (Exception)
       {
         if (sourceIsStagingFile) SafeDeleteFile(sourcePath);
-        string msg = LocalizationUtils.Get(LocKey.RadioErrInvalidAudio);
+        string msg = LocGet(LocKey.RadioErrInvalidAudio);
         OnStatusMessage?.Invoke(msg, true);
         onComplete?.Invoke(false, msg);
         yield break;
@@ -392,7 +406,7 @@ namespace GheGame.Game.Audio
       {
         if (newClip != null) UnityEngine.Object.Destroy(newClip);
         SafeDeleteFile(destPath);
-        string msg = LocalizationUtils.Get(LocKey.RadioErrInvalidAudio);
+        string msg = LocGet(LocKey.RadioErrInvalidAudio);
         OnStatusMessage?.Invoke(msg, true);
         onComplete?.Invoke(false, msg);
         yield break;
@@ -454,7 +468,7 @@ namespace GheGame.Game.Audio
         }
       });
 
-      string okMsg = LocalizationUtils.Format(wasReplacing ? LocKey.RadioMsgReplaced : LocKey.RadioMsgAdded, cleanTitle);
+      string okMsg = LocFormat(wasReplacing ? LocKey.RadioMsgReplaced : LocKey.RadioMsgAdded, cleanTitle);
       OnPlaylistChanged?.Invoke();
       OnActiveTrackChanged?.Invoke();
       OnStatusMessage?.Invoke(okMsg, false);
@@ -483,7 +497,7 @@ namespace GheGame.Game.Audio
 
       OnPlaylistChanged?.Invoke();
       if (slot.TrackId == _activeTrackId) OnActiveTrackChanged?.Invoke();
-      OnStatusMessage?.Invoke(LocalizationUtils.Format(LocKey.RadioMsgRenamed, trimmed), false);
+      OnStatusMessage?.Invoke(LocFormat(LocKey.RadioMsgRenamed, trimmed), false);
       return true;
     }
 
@@ -538,7 +552,7 @@ namespace GheGame.Game.Audio
       }
 
       OnPlaylistChanged?.Invoke();
-      OnStatusMessage?.Invoke(LocalizationUtils.Format(LocKey.RadioMsgDeleted, removedTitle), false);
+      OnStatusMessage?.Invoke(LocFormat(LocKey.RadioMsgDeleted, removedTitle), false);
       return true;
     }
 
@@ -555,7 +569,7 @@ namespace GheGame.Game.Audio
 
       if (hide && CountVisibleSlots() <= 1)
       {
-        OnStatusMessage?.Invoke(LocalizationUtils.Get(LocKey.RadioCannotHideLast), true);
+        OnStatusMessage?.Invoke(LocGet(LocKey.RadioCannotHideLast), true);
         return false;
       }
 

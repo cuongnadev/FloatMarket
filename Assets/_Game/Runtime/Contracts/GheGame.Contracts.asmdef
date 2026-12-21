@@ -2,7 +2,8 @@
   "name": "GheGame.Contracts",
   "rootNamespace": "GheGame.Contracts",
   "references": [
-    "GheGame.Core"
+    "GheGame.Core",
+    "Unity.TextMeshPro"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

@@ -10,6 +10,7 @@ namespace GheGame.Contracts.Audio
     bool IsMuted { get; }
     bool IsMusicPaused { get; }
     bool IsMusicPlaying { get; }
+    bool IsCoinClipLongStinger { get; }
 
     event Action<float> OnBgmVolumeChanged;
     event Action OnPlaybackStateChanged;
@@ -17,21 +18,26 @@ namespace GheGame.Contracts.Audio
     void SetBgmVolume(float volume);
     void SetSfxVolume(float volume);
     void SetMusicDucked(bool ducked);
+    void SetMusicPaused(bool paused);
     void PlayButtonClick();
     void PlayPlace();
+    void PlayPlace(int comboStep);
     void PlayErase();
+    void PlayErase(int retractStep);
     void PlayBudgetEmpty();
     void PlayAnchorDrop();
     void PlayDock();
     void PlayVictory();
     void PlayFail();
     void PlayCloudWhoosh();
-    void PlayCurrent();
-    void PlayHyacinth();
-    void PlayBell();
-    void PlayGate();
-    void PlayCulvert();
+    void PlayCurrent(bool isFastForward = false);
+    void PlayHyacinth(bool isFastForward = false);
+    void PlayBell(bool isFastForward = false);
+    void PlayGate(bool opened, bool isFastForward = false);
+    void PlayCulvert(bool isFastForward = false);
     void PlayCoin(int stepIndex = 0);
+    void PlayCoinReward(float volumeScale = 1f);
+    void PlayCoinTick(int stepIndex, int totalSteps, float volumeScale = 1f);
   }
 
   /// <summary>Snapshot metadata for a single Radio Wheel slot (Unity-free DTO).</summary>

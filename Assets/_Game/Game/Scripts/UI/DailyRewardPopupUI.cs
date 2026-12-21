@@ -1,10 +1,13 @@
 using System;
 using System.Collections;
+using GheGame.Contracts.Audio;
 using GheGame.Contracts.Economy;
-using GheGame.Game.Audio;
+using GheGame.Contracts.Localization;
+using GheGame.Contracts.UI;
 using GheGame.Game.Economy;
 using GheGame.Game.Gameplay;
 using GheGame.Game.Localization;
+using GheGame.Core.Unity;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,7 +21,7 @@ namespace GheGame.Game.UI
   /// - Displays Streak Freeze auto-protection, 80-Coin missed-day catch-up, and cumulative milestones
   /// - Uses Unity Prefab hierarchy cleanly with zero runtime UI layout construction and zero per-frame GC.
   /// </summary>
-  public sealed class DailyRewardPopupUI : MonoBehaviour
+  public sealed class DailyRewardPopupUI : MonoBehaviour, IDailyRewardPopupView
   {
     private static readonly string[] WeekdayKeys =
     {
@@ -102,12 +105,33 @@ namespace GheGame.Game.UI
     private IEconomyService _economy;
     private IDailyRewardService _daily;
     private IShopService _shop;
+    private IAudioService _audio;
+    private ILocalizationService _loc;
+    private bool _locSubscribed;
 
     public void InitializeServices(IEconomyService economy, IShopService shop, IDailyRewardService daily)
     {
       _economy = economy;
       _shop = shop;
       _daily = daily;
+    }
+
+    public void InitializeUiServices(IAudioService audio, ILocalizationService localization)
+    {
+      if (_locSubscribed && _loc != null)
+      {
+        _loc.OnLanguageChanged -= Refresh;
+        _locSubscribed = false;
+      }
+
+      _audio = audio;
+      _loc = localization;
+
+      if (isActiveAndEnabled && _loc != null)
+      {
+        _loc.OnLanguageChanged += Refresh;
+        _locSubscribed = true;
+      }
     }
     private Action _onStateMutated;
     private Action<int, Vector3, int, int> _onCoinsClaimed;
@@ -152,12 +176,20 @@ namespace GheGame.Game.UI
 
     private void OnEnable()
     {
-      LocalizationUtils.OnLanguageChanged += Refresh;
+      if (_loc != null && !_locSubscribed)
+      {
+        _loc.OnLanguageChanged += Refresh;
+        _locSubscribed = true;
+      }
     }
 
     private void OnDisable()
     {
-      LocalizationUtils.OnLanguageChanged -= Refresh;
+      if (_loc != null && _locSubscribed)
+      {
+        _loc.OnLanguageChanged -= Refresh;
+        _locSubscribed = false;
+      }
     }
 
     private void OnDestroy()
@@ -205,10 +237,7 @@ namespace GheGame.Game.UI
     public void Open()
     {
       WireListenersOnce();
-      _economy ??= EconomyServiceBridge.Economy;
-      _daily ??= EconomyServiceBridge.Daily;
-      _shop ??= EconomyServiceBridge.Shop;
-      _daily.TouchClockHighWaterMark();
+      _daily?.TouchClockHighWaterMark();
 
       if (!gameObject.activeSelf)
       {
@@ -225,7 +254,7 @@ namespace GheGame.Game.UI
     public void Close()
     {
       if (!gameObject.activeSelf) return;
-      AudioManager.PlayButtonClick();
+      _audio?.PlayButtonClick();
       if (!gameObject.activeInHierarchy)
       {
         gameObject.SetActive(false);
@@ -237,27 +266,25 @@ namespace GheGame.Game.UI
 
     public void Refresh()
     {
-      _daily ??= EconomyServiceBridge.Daily;
-      _shop ??= EconomyServiceBridge.Shop;
       if (_daily == null) return;
 
       DailyStateSnapshot state = _daily.GetState();
       _daily.GetWeekSlots(_slotBuffer);
 
-      LocalizationUtils.Apply(txtTitle, LocKey.DailyTitle);
+      _loc.Apply(txtTitle, LocKey.DailyTitle);
       if (txtWeekBadge != null)
       {
-        txtWeekBadge.text = LocalizationUtils.Format(LocKey.DailyWeekBadge, state.WeekNumber);
+        txtWeekBadge.text = _loc.Format(LocKey.DailyWeekBadge, state.WeekNumber);
       }
       if (txtFreezeBadge != null)
       {
-        txtFreezeBadge.text = LocalizationUtils.Format(LocKey.DailyFreezeBadge, state.StreakFreezes, state.MaxStreakFreezes);
+        txtFreezeBadge.text = _loc.Format(LocKey.DailyFreezeBadge, state.StreakFreezes, state.MaxStreakFreezes);
       }
       if (txtDateRange != null)
       {
         string startStr = state.WeekStartDate.ToString("dd/MM");
         string endStr = state.WeekEndDate.ToString("dd/MM");
-        txtDateRange.text = LocalizationUtils.Format(LocKey.DailyDateRange, startStr, endStr);
+        txtDateRange.text = _loc.Format(LocKey.DailyDateRange, startStr, endStr);
       }
 
       bool showFreezeBanner = state.Status == DailyRewardStatus.AutoProtectedByFreeze;
@@ -270,7 +297,7 @@ namespace GheGame.Game.UI
 
       if (showFreezeBanner && txtFreezeSaved != null)
       {
-        LocalizationUtils.Apply(txtFreezeSaved, LocKey.DailyFreezeSavedBanner);
+        _loc.Apply(txtFreezeSaved, LocKey.DailyFreezeSavedBanner);
       }
 
       if (showMissedBanner)
@@ -281,17 +308,17 @@ namespace GheGame.Game.UI
           DateTime missedDate = state.MissedDayInPreviousWeek
             ? state.WeekStartDate.AddDays(-1)
             : _slotBuffer[state.MissedDayIndex].LocalDate;
-          missedName = $"{LocalizationUtils.Get(WeekdayKeys[state.MissedDayIndex])} {missedDate:dd/MM}";
+          missedName = $"{_loc.Get(WeekdayKeys[state.MissedDayIndex])} {missedDate:dd/MM}";
         }
         if (txtMissedPrompt != null)
         {
-          txtMissedPrompt.text = LocalizationUtils.Format(LocKey.DailyMissedTitle, missedName, state.RecoverCostCoins);
+          txtMissedPrompt.text = _loc.Format(LocKey.DailyMissedTitle, missedName, state.RecoverCostCoins);
         }
         if (txtRecover != null)
         {
-          txtRecover.text = LocalizationUtils.Format(LocKey.DailyRecoverBtn, state.RecoverCostCoins);
+          txtRecover.text = _loc.Format(LocKey.DailyRecoverBtn, state.RecoverCostCoins);
         }
-        if (txtRestart != null) LocalizationUtils.Apply(txtRestart, LocKey.DailyRestartBtn);
+        if (txtRestart != null) _loc.Apply(txtRestart, LocKey.DailyRestartBtn);
         if (btnRecover != null) btnRecover.interactable = state.CanRecoverWithCoins;
         if (imgRecover != null)
         {
@@ -301,7 +328,7 @@ namespace GheGame.Game.UI
 
       if (showTamperBanner && txtTampered != null)
       {
-        LocalizationUtils.Apply(txtTampered, LocKey.DailyClockTampered);
+        _loc.Apply(txtTampered, LocKey.DailyClockTampered);
       }
 
       // Tight dynamic height matching active banner state so there is never an empty void at the bottom
@@ -320,7 +347,7 @@ namespace GheGame.Game.UI
         if (slotView == null) continue;
 
         DailySlotSnapshot slot = _slotBuffer[i];
-        string weekdayName = LocalizationUtils.Get(WeekdayKeys[i]);
+        string weekdayName = _loc.Get(WeekdayKeys[i]);
         string headerLabel = $"{weekdayName} · {slot.LocalDate:dd/MM}";
 
         Sprite emblem;
@@ -332,18 +359,18 @@ namespace GheGame.Game.UI
             ? sprIconLotus
             : (sprIconChest != null ? sprIconChest : sprIconCoin);
           rewardText = hasLotusReward
-            ? LocalizationUtils.Get(LocKey.DailyRewardLotusWeek1)
-            : LocalizationUtils.Get(LocKey.DailyRewardWeek2Chest);
+            ? _loc.Get(LocKey.DailyRewardLotusWeek1)
+            : _loc.Get(LocKey.DailyRewardWeek2Chest);
         }
         else if (slot.StreakFreezes > 0)
         {
           emblem = sprIconFreeze != null ? sprIconFreeze : sprIconCoin;
-          rewardText = LocalizationUtils.Format(LocKey.DailyRewardFreezeShort, slot.Coins);
+          rewardText = _loc.Format(LocKey.DailyRewardFreezeShort, slot.Coins);
         }
         else
         {
           emblem = sprIconCoin;
-          rewardText = LocalizationUtils.Format(LocKey.DailyRewardCoinsShort, slot.Coins);
+          rewardText = _loc.Format(LocKey.DailyRewardCoinsShort, slot.Coins);
         }
 
         ResolveSlotVisuals(
@@ -355,7 +382,7 @@ namespace GheGame.Game.UI
           out bool showCheck,
           out Color emblemTint);
 
-        string badge = i == 6 ? LocalizationUtils.Get(LocKey.DailySundayBadge) : null;
+        string badge = i == 6 ? _loc.Get(LocKey.DailySundayBadge) : null;
         slotView.Bind(
           slot,
           emblem,
@@ -374,16 +401,16 @@ namespace GheGame.Game.UI
         {
           slotView.ConfigureInfoTap(showInfoBadge: true, () =>
           {
-            AudioManager.PlayButtonClick();
-            ShowToast(LocalizationUtils.Get(LocKey.DailyFreezeInfoTip));
+            _audio?.PlayButtonClick();
+            ShowToast(_loc.Get(LocKey.DailyFreezeInfoTip));
           });
         }
         else if (i == 6)
         {
           slotView.ConfigureInfoTap(showInfoBadge: false, () =>
           {
-            AudioManager.PlayButtonClick();
-            ShowToast(LocalizationUtils.Get(LocKey.DailySundayInfoTip));
+            _audio?.PlayButtonClick();
+            ShowToast(_loc.Get(LocKey.DailySundayInfoTip));
           });
         }
         else
@@ -395,7 +422,7 @@ namespace GheGame.Game.UI
       // Cumulative Total Logins milestone progress bar
       if (txtTotalLogins != null)
       {
-        txtTotalLogins.text = LocalizationUtils.Format(LocKey.DailyTotalLogins, state.TotalLogins);
+        txtTotalLogins.text = _loc.Format(LocKey.DailyTotalLogins, state.TotalLogins);
       }
 
       float fillRatio = 1f;
@@ -403,7 +430,7 @@ namespace GheGame.Game.UI
       {
         if (state.NextMilestoneTarget > 0)
         {
-          txtMilestoneNext.text = LocalizationUtils.Format(
+          txtMilestoneNext.text = _loc.Format(
             LocKey.DailyMilestoneNext,
             state.NextMilestoneTarget,
             state.NextMilestoneCoins);
@@ -411,7 +438,7 @@ namespace GheGame.Game.UI
         }
         else
         {
-          LocalizationUtils.Apply(txtMilestoneNext, LocKey.DailyMilestoneDone);
+          _loc.Apply(txtMilestoneNext, LocKey.DailyMilestoneDone);
         }
       }
 
@@ -441,8 +468,8 @@ namespace GheGame.Game.UI
         if (txtClaim != null)
         {
           txtClaim.color = Color.white;
-          string todayLabel = $"{LocalizationUtils.Get(WeekdayKeys[state.DisplayDayIndex])} ({_slotBuffer[state.DisplayDayIndex].LocalDate:dd/MM})";
-          txtClaim.text = LocalizationUtils.Format(LocKey.DailyClaimWeekdayBtn, todayLabel);
+          string todayLabel = $"{_loc.Get(WeekdayKeys[state.DisplayDayIndex])} ({_slotBuffer[state.DisplayDayIndex].LocalDate:dd/MM})";
+          txtClaim.text = _loc.Format(LocKey.DailyClaimWeekdayBtn, todayLabel);
         }
       }
       else if (state.Status == DailyRewardStatus.ClaimedToday && btnClaim != null)
@@ -461,7 +488,7 @@ namespace GheGame.Game.UI
       }
     }
 
-    private static void ResolveSlotVisuals(
+    private void ResolveSlotVisuals(
       DailySlotVisualState state,
       out Color frameCol,
       out Color fillCol,
@@ -475,7 +502,7 @@ namespace GheGame.Game.UI
         case DailySlotVisualState.Claimed:
           frameCol = BorderClaimed;
           fillCol = SlotClaimedBg;
-          statusText = LocalizationUtils.Get(LocKey.DailyClaimedTag);
+          statusText = _loc.Get(LocKey.DailyClaimedTag);
           statusCol = StatusClaimedCol;
           showCheck = true;
           emblemTint = new Color(1f, 1f, 1f, 0.88f);
@@ -483,7 +510,7 @@ namespace GheGame.Game.UI
         case DailySlotVisualState.ProtectedByFreeze:
           frameCol = StatusFreezeCol;
           fillCol = SlotClaimedBg;
-          statusText = LocalizationUtils.Get(LocKey.DailyProtectedTag);
+          statusText = _loc.Get(LocKey.DailyProtectedTag);
           statusCol = StatusFreezeCol;
           showCheck = true;
           emblemTint = new Color(0.92f, 0.98f, 1f, 0.94f);
@@ -491,7 +518,7 @@ namespace GheGame.Game.UI
         case DailySlotVisualState.Today:
           frameCol = BorderToday;
           fillCol = SlotTodayBg;
-          statusText = LocalizationUtils.Get(LocKey.DailyTodayTag);
+          statusText = _loc.Get(LocKey.DailyTodayTag);
           statusCol = StatusTodayCol;
           showCheck = false;
           emblemTint = Color.white;
@@ -499,7 +526,7 @@ namespace GheGame.Game.UI
         case DailySlotVisualState.Missed:
           frameCol = BorderMissed;
           fillCol = SlotMissedBg;
-          statusText = LocalizationUtils.Get(LocKey.DailyMissedTag);
+          statusText = _loc.Get(LocKey.DailyMissedTag);
           statusCol = StatusMissedCol;
           showCheck = false;
           emblemTint = new Color(0.75f, 0.72f, 0.68f, 0.68f);
@@ -507,7 +534,7 @@ namespace GheGame.Game.UI
         case DailySlotVisualState.PastBeforeJoin:
           frameCol = BorderPassed;
           fillCol = SlotPassedBg;
-          statusText = LocalizationUtils.Get(LocKey.DailyPassedTag);
+          statusText = _loc.Get(LocKey.DailyPassedTag);
           statusCol = InkMuted;
           showCheck = false;
           emblemTint = new Color(0.75f, 0.72f, 0.68f, 0.52f);
@@ -531,7 +558,7 @@ namespace GheGame.Game.UI
       int m = remaining.Minutes;
       int s = remaining.Seconds;
 
-      string template = LocalizationUtils.Get(LocKey.DailyClaimedCountdown);
+      string template = _loc.Get(LocKey.DailyClaimedCountdown);
       int phIdx = string.IsNullOrEmpty(template) ? -1 : template.IndexOf("{0}", StringComparison.Ordinal);
       if (phIdx >= 0 && template.Length - 3 + 8 <= _countdownBuf.Length)
       {
@@ -555,14 +582,14 @@ namespace GheGame.Game.UI
 
     private void OnFreezeBadgeClicked()
     {
-      AudioManager.PlayButtonClick();
-      ShowToast(LocalizationUtils.Get(LocKey.DailyFreezeInfoTip));
+      _audio?.PlayButtonClick();
+      ShowToast(_loc.Get(LocKey.DailyFreezeInfoTip));
     }
 
     private void OnClaimClicked()
     {
-      IEconomyService econ = _economy ?? EconomyServiceBridge.Economy;
-      int balanceBefore = econ != null ? econ.Coins : 0;
+      if (_daily == null) return;
+      int balanceBefore = _economy != null ? _economy.Coins : 0;
       Vector3 burstOrigin = ResolveBurstOrigin(btnClaim);
       DailyClaimResult res = _daily.ClaimToday();
       HandleClaimOutcome(res, burstOrigin, balanceBefore);
@@ -570,8 +597,8 @@ namespace GheGame.Game.UI
 
     private void OnRecoverClicked()
     {
-      IEconomyService econ = _economy ?? EconomyServiceBridge.Economy;
-      int balanceBefore = econ != null ? econ.Coins : 0;
+      if (_daily == null) return;
+      int balanceBefore = _economy != null ? _economy.Coins : 0;
       Vector3 burstOrigin = ResolveBurstOrigin(btnRecover);
       DailyClaimResult res = _daily.RecoverStreakWithCoinsAndClaim();
       HandleClaimOutcome(res, burstOrigin, balanceBefore);
@@ -579,8 +606,8 @@ namespace GheGame.Game.UI
 
     private void OnRestartClicked()
     {
-      IEconomyService econ = _economy ?? EconomyServiceBridge.Economy;
-      int balanceBefore = econ != null ? econ.Coins : 0;
+      if (_daily == null) return;
+      int balanceBefore = _economy != null ? _economy.Coins : 0;
       Vector3 burstOrigin = ResolveBurstOrigin(btnRestart);
       DailyClaimResult res = _daily.RestartStreakAndClaim();
       HandleClaimOutcome(res, burstOrigin, balanceBefore);
@@ -603,18 +630,17 @@ namespace GheGame.Game.UI
     {
       if (!res.Success)
       {
-        AudioManager.PlayBudgetEmpty();
+        _audio?.PlayBudgetEmpty();
         Refresh();
         return;
       }
 
-      AudioManager.PlayCoinReward(0.82f);
+      _audio?.PlayCoinReward(0.82f);
       HapticFeedback.MediumTap();
       Refresh();
 
       int totalCoins = res.CoinsGranted + res.MilestoneCoinsGranted;
-      IEconomyService econAfter = _economy ?? EconomyServiceBridge.Economy;
-      int balanceAfter = econAfter != null ? econAfter.Coins : (balanceBefore + totalCoins);
+      int balanceAfter = _economy != null ? _economy.Coins : (balanceBefore + totalCoins);
       int animStartBalance = res.PaidRecoverCoins ? Math.Max(0, balanceAfter - totalCoins) : balanceBefore;
       _onCoinsClaimed?.Invoke(totalCoins, burstOrigin, animStartBalance, balanceAfter);
       _onStateMutated?.Invoke();
@@ -623,22 +649,22 @@ namespace GheGame.Game.UI
       if (!string.IsNullOrEmpty(res.ItemGrantedId))
       {
         ShopItemDef item = _shop.GetItem(res.ItemGrantedId);
-        string itemName = item != null ? LocalizationUtils.Get(item.nameKey) : res.ItemGrantedId;
-        msg = LocalizationUtils.Format(LocKey.DailyToastClaimedItem, itemName, res.CoinsGranted);
+        string itemName = item != null ? _loc.Get(item.nameKey) : res.ItemGrantedId;
+        msg = _loc.Format(LocKey.DailyToastClaimedItem, itemName, res.CoinsGranted);
       }
       else if (res.CatchUpDayIndex >= 0)
       {
-        msg = LocalizationUtils.Format(LocKey.DailyToastCatchUp, res.CoinsGranted);
+        msg = _loc.Format(LocKey.DailyToastCatchUp, res.CoinsGranted);
       }
       else
       {
-        msg = LocalizationUtils.Format(LocKey.DailyToastClaimed, res.CoinsGranted);
+        msg = _loc.Format(LocKey.DailyToastClaimed, res.CoinsGranted);
       }
 
       if (res.MilestoneCoinsGranted > 0)
       {
         int targetDays = string.Equals(res.MilestoneClaimedId, "milestone_30", StringComparison.Ordinal) ? 30 : 14;
-        msg += LocalizationUtils.Format(LocKey.DailyToastMilestone, res.MilestoneCoinsGranted, targetDays);
+        msg += _loc.Format(LocKey.DailyToastMilestone, res.MilestoneCoinsGranted, targetDays);
       }
 
       ShowToast(msg);

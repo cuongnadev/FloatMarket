@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
-using GheGame.Game.Audio;
+using GheGame.Contracts.Audio;
+using GheGame.Contracts.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,8 +13,14 @@ namespace GheGame.Game.UI
   /// All coin sprites, arrival glow, and floating "+Coins" label are pre-authored in
   /// CoinFly_Overlay.prefab so playback produces zero runtime GameObject/GC allocations.
   /// </summary>
-  public sealed class CoinFlyVFX : MonoBehaviour
+  public sealed class CoinFlyVFX : MonoBehaviour, ICoinFlyVfxView
   {
+    private IAudioService _audio;
+
+    public void InitializeServices(IAudioService audio)
+    {
+      _audio = audio;
+    }
     private const int MaxCoins = 16;
 
     [Header("Pre-authored Pool & Feedback Elements")]
@@ -279,26 +286,26 @@ namespace GheGame.Game.UI
                 SetGroupedIntText(_activeBalanceTxt, shown);
               }
 
-              if (audioVolumeScale > 0.001f)
+              if (audioVolumeScale > 0.001f && _audio != null)
               {
-                if (AudioManager.IsCoinClipLongStinger)
+                if (_audio.IsCoinClipLongStinger)
                 {
                   if (arrivedCount == 1 && playFinalRewardChime)
                   {
-                    AudioManager.PlayCoinReward(audioVolumeScale);
+                    _audio.PlayCoinReward(audioVolumeScale);
                   }
                 }
                 else
                 {
                   if (arrivedCount == activeCount)
                   {
-                    if (playFinalRewardChime) AudioManager.PlayCoinReward(audioVolumeScale * 0.85f);
-                    else AudioManager.PlayCoinTick(activeCount, activeCount, audioVolumeScale);
+                    if (playFinalRewardChime) _audio.PlayCoinReward(audioVolumeScale * 0.85f);
+                    else _audio.PlayCoinTick(activeCount, activeCount, audioVolumeScale);
                   }
                   else if (arrivedCount == 1 || (elapsed - lastTickElapsed >= minTickGap))
                   {
                     lastTickElapsed = elapsed;
-                    AudioManager.PlayCoinTick(arrivedCount, activeCount, audioVolumeScale);
+                    _audio.PlayCoinTick(arrivedCount, activeCount, audioVolumeScale);
                   }
                 }
               }

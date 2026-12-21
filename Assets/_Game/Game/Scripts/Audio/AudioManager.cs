@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using GheGame.Contracts.Assets;
 using UnityEngine;
 
 namespace GheGame.Game.Audio
@@ -21,7 +22,13 @@ namespace GheGame.Game.Audio
     private float ActiveSfxGain => _library != null && _library.baseSfxGain > 0f ? _library.baseSfxGain : DefaultBaseSfxGain;
 
     private static AudioManager _instance;
+    private static IAudioAssetProvider _assetProvider;
     private static bool _volumesLoaded;
+
+    public static void BindAssetProvider(IAudioAssetProvider assetProvider)
+    {
+      _assetProvider = assetProvider;
+    }
     private static float _cachedBgmVolume = 0.8f;
     private static float _cachedSfxVolume = 1.0f;
 
@@ -151,7 +158,8 @@ namespace GheGame.Game.Audio
       _coinSfxSource.playOnAwake = false;
       _coinSfxSource.priority = 110;
 
-      _library = Resources.Load<AudioLibrary>("AudioLibrary");
+      _assetProvider ??= new ResourcesAudioAssetProvider();
+      _library = _assetProvider.LoadAudioCatalog<AudioLibrary>();
 
       _sfxClick = ResolveSfx(_library != null ? _library.sfxClick : null, "sfx_click");
       _sfxPlace = ResolveSfx(_library != null ? _library.sfxPlace : null, "sfx_place");
@@ -193,7 +201,8 @@ namespace GheGame.Game.Audio
     private static AudioClip ResolveSfx(AudioClip libraryClip, string fallbackResourceName)
     {
       if (libraryClip != null) return libraryClip;
-      return Resources.Load<AudioClip>("Audio/" + fallbackResourceName);
+      _assetProvider ??= new ResourcesAudioAssetProvider();
+      return _assetProvider.LoadFallbackAudioClip(fallbackResourceName);
     }
 
     private void OnApplicationPause(bool pauseStatus)

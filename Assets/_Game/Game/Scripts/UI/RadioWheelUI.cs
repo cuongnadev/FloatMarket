@@ -2,9 +2,13 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using GheGame.Contracts.Audio;
+using GheGame.Contracts.Localization;
+using GheGame.Contracts.Navigation;
+using GheGame.Contracts.Tutorial;
+using GheGame.Contracts.UI;
 using GheGame.Game.Audio;
 using GheGame.Game.Localization;
-using GheGame.Game.Tutorial;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,8 +22,48 @@ namespace GheGame.Game.UI
   /// - Only Slot 7 (+) opens the audio picker; empty custom slots 1..3 stay dimmed and non-interactive.
   /// - Opening the wheel never pauses the game or blocks input outside the wheel bounds.
   /// </summary>
-  public sealed class RadioWheelUI : MonoBehaviour
+  public sealed class RadioWheelUI : MonoBehaviour, IRadioWheelView
   {
+    private const string ModalId = "radio_wheel";
+    private IAudioService _audio;
+    private ILocalizationService _loc;
+    private IInputLockService _inputLock;
+    private IModalStateRegistry _modalStates;
+    private bool _locSubscribed;
+
+    bool IRadioWheelView.IsWheelOpen => _wheelOpen;
+    bool IRadioWheelView.IsModalOpen => _modalOpen;
+
+    private void SetModalOpen(bool isOpen)
+    {
+      _modalOpen = isOpen;
+      _modalStates?.SetModalOpen(ModalId, isOpen);
+    }
+
+    public void InitializeServices(
+      IAudioService audio,
+      ILocalizationService localization,
+      IInputLockService inputLock,
+      IModalStateRegistry modalStates)
+    {
+      if (_locSubscribed && _loc != null)
+      {
+        _loc.OnLanguageChanged -= RefreshLocalizedTexts;
+        _locSubscribed = false;
+      }
+
+      _audio = audio;
+      _loc = localization;
+      _inputLock = inputLock;
+      _modalStates = modalStates;
+
+      if (isActiveAndEnabled && _loc != null)
+      {
+        _loc.OnLanguageChanged += RefreshLocalizedTexts;
+        _locSubscribed = true;
+      }
+      _modalStates?.SetModalOpen(ModalId, _modalOpen);
+    }
     private sealed class RadialWheelRaycastFilter : MonoBehaviour, ICanvasRaycastFilter
     {
       private RectTransform _rt;
@@ -252,12 +296,17 @@ namespace GheGame.Game.UI
       RadioService.OnStatusMessage += HandleRadioStatusMessage;
       AudioManager.OnBgmVolumeChanged += HandleExternalVolumeChanged;
       AudioManager.OnPlaybackStateChanged += RefreshPlaybackVisuals;
-      LocalizationUtils.OnLanguageChanged += RefreshLocalizedTexts;
+      if (_loc != null && !_locSubscribed)
+      {
+        _loc.OnLanguageChanged += RefreshLocalizedTexts;
+        _locSubscribed = true;
+      }
     }
 
     private void OnDisable()
     {
-      _modalOpen = false;
+      SetModalOpen(false);
+      _modalStates?.SetModalOpen(ModalId, false);
       _wheelOpen = false;
       _fallbackToastRoutine = null;
       if (fallbackToastGo != null) fallbackToastGo.SetActive(false);
@@ -268,7 +317,11 @@ namespace GheGame.Game.UI
       RadioService.OnStatusMessage -= HandleRadioStatusMessage;
       AudioManager.OnBgmVolumeChanged -= HandleExternalVolumeChanged;
       AudioManager.OnPlaybackStateChanged -= RefreshPlaybackVisuals;
-      LocalizationUtils.OnLanguageChanged -= RefreshLocalizedTexts;
+      if (_loc != null && _locSubscribed)
+      {
+        _loc.OnLanguageChanged -= RefreshLocalizedTexts;
+        _locSubscribed = false;
+      }
     }
 
     private void Start()
@@ -541,9 +594,9 @@ namespace GheGame.Game.UI
 
     public void ToggleWheel()
     {
-      if (InputGate.IsActionLocked(TutorialAction.SystemNav))
+      if ((_inputLock != null && _inputLock.IsActionNameLocked("SystemNav")))
       {
-        InputGate.NotifyLockedTap("radio_wheel");
+        _inputLock?.NotifyLockedTap("radio_wheel");
         return;
       }
       if (_modalOpen) return;
@@ -701,13 +754,13 @@ namespace GheGame.Game.UI
         {
           string errMsg;
           if (res.ErrorCode == "UNSUPPORTED")
-            errMsg = LocalizationUtils.Get(LocKey.RadioErrUnsupportedFormat);
+            errMsg = _loc.Get(LocKey.RadioErrUnsupportedFormat);
           else if (res.ErrorCode == "TOO_LARGE")
-            errMsg = LocalizationUtils.Format(LocKey.RadioErrTooLarge, Mathf.RoundToInt(RadioService.MaxFileSizeBytes / (1024f * 1024f)));
+            errMsg = _loc.Format(LocKey.RadioErrTooLarge, Mathf.RoundToInt(RadioService.MaxFileSizeBytes / (1024f * 1024f)));
           else if (res.ErrorCode == "UNAVAILABLE")
-            errMsg = LocalizationUtils.Get(LocKey.RadioErrPickerUnavailable);
+            errMsg = _loc.Get(LocKey.RadioErrPickerUnavailable);
           else
-            errMsg = LocalizationUtils.Get(LocKey.RadioErrInvalidAudio);
+            errMsg = _loc.Get(LocKey.RadioErrInvalidAudio);
 
           ShowToast(errMsg, 3.2f);
           return;
@@ -748,7 +801,7 @@ namespace GheGame.Game.UI
       RadioService.RadioSlotView slot = RadioService.Slots[slotIndex];
       CloseAllModals();
 
-      _modalOpen = true;
+      SetModalOpen(true);
       _activeModalBox = contextBox;
       _activeContextSlot = slotIndex;
       if (modalBackdrop != null)
@@ -760,7 +813,7 @@ namespace GheGame.Game.UI
       if (txtContextTitle != null)
       {
         string title = RadioService.GetTrackDisplayTitle(slot);
-        txtContextTitle.text = string.IsNullOrWhiteSpace(title) ? LocalizationUtils.Get(LocKey.RadioTitle) : title;
+        txtContextTitle.text = string.IsNullOrWhiteSpace(title) ? _loc.Get(LocKey.RadioTitle) : title;
       }
 
       bool isDefault = slot.IsDefault;
@@ -769,11 +822,11 @@ namespace GheGame.Game.UI
       if (btnActionReplace != null) btnActionReplace.gameObject.SetActive(!isDefault);
       if (btnActionDelete != null) btnActionDelete.gameObject.SetActive(!isDefault);
 
-      LocalizationUtils.Apply(txtActionToggleHide, slot.IsHidden ? LocKey.RadioActionShow : LocKey.RadioActionHide);
-      LocalizationUtils.Apply(txtActionRename, LocKey.RadioActionRename);
-      LocalizationUtils.Apply(txtActionReplace, LocKey.RadioActionReplace);
-      LocalizationUtils.Apply(txtActionDelete, LocKey.RadioActionDelete);
-      LocalizationUtils.Apply(txtActionCancel, LocKey.RadioCancel);
+      _loc.Apply(txtActionToggleHide, slot.IsHidden ? LocKey.RadioActionShow : LocKey.RadioActionHide);
+      _loc.Apply(txtActionRename, LocKey.RadioActionRename);
+      _loc.Apply(txtActionReplace, LocKey.RadioActionReplace);
+      _loc.Apply(txtActionDelete, LocKey.RadioActionDelete);
+      _loc.Apply(txtActionCancel, LocKey.RadioCancel);
 
       FitModalToBackdrop(contextBox);
     }
@@ -781,7 +834,7 @@ namespace GheGame.Game.UI
     private void OpenRenameModal(string initialValue, Action<string> onConfirm, Action onCancel)
     {
       CloseAllModals();
-      _modalOpen = true;
+      SetModalOpen(true);
       _activeModalBox = renameBox;
       _onRenameConfirmed = onConfirm;
       _onRenameCancelled = onCancel;
@@ -793,10 +846,10 @@ namespace GheGame.Game.UI
       }
       if (renameBox != null) renameBox.SetActive(true);
 
-      LocalizationUtils.Apply(txtRenameHeader, LocKey.RadioRenameTitle);
-      LocalizationUtils.Apply(txtRenamePlaceholder, LocKey.RadioNamePlaceholder);
-      LocalizationUtils.Apply(txtRenameSave, LocKey.RadioSave);
-      LocalizationUtils.Apply(txtRenameCancel, LocKey.RadioCancel);
+      _loc.Apply(txtRenameHeader, LocKey.RadioRenameTitle);
+      _loc.Apply(txtRenamePlaceholder, LocKey.RadioNamePlaceholder);
+      _loc.Apply(txtRenameSave, LocKey.RadioSave);
+      _loc.Apply(txtRenameCancel, LocKey.RadioCancel);
 
       if (inputRename != null)
       {
@@ -812,7 +865,7 @@ namespace GheGame.Game.UI
     {
       RadioService.RadioSlotView slot = RadioService.Slots[slotIndex];
       CloseAllModals();
-      _modalOpen = true;
+      SetModalOpen(true);
       _activeModalBox = confirmBox;
       _onDeleteConfirmed = () => RadioService.DeleteCustomTrack(slotIndex);
 
@@ -823,17 +876,17 @@ namespace GheGame.Game.UI
       }
       if (confirmBox != null) confirmBox.SetActive(true);
 
-      LocalizationUtils.Apply(txtConfirmTitle, LocKey.RadioDeleteTitle);
-      LocalizationUtils.ApplyFormat(txtConfirmBody, LocKey.RadioDeleteConfirm, RadioService.GetTrackDisplayTitle(slot));
-      LocalizationUtils.Apply(txtConfirmOk, LocKey.RadioActionDelete);
-      LocalizationUtils.Apply(txtConfirmCancel, LocKey.RadioCancel);
+      _loc.Apply(txtConfirmTitle, LocKey.RadioDeleteTitle);
+      _loc.ApplyFormat(txtConfirmBody, LocKey.RadioDeleteConfirm, RadioService.GetTrackDisplayTitle(slot));
+      _loc.Apply(txtConfirmOk, LocKey.RadioActionDelete);
+      _loc.Apply(txtConfirmCancel, LocKey.RadioCancel);
       FitModalToBackdrop(confirmBox);
     }
 
     private void OpenReplaceFullModal(Action<int> onPickedSlot)
     {
       CloseAllModals();
-      _modalOpen = true;
+      SetModalOpen(true);
       _activeModalBox = replaceBox;
       _onReplaceSlotPicked = onPickedSlot;
 
@@ -844,9 +897,9 @@ namespace GheGame.Game.UI
       }
       if (replaceBox != null) replaceBox.SetActive(true);
 
-      LocalizationUtils.Apply(txtReplaceTitle, LocKey.RadioReplaceFullTitle);
-      LocalizationUtils.Apply(txtReplaceDesc, LocKey.RadioReplaceFullDesc);
-      LocalizationUtils.Apply(txtReplaceCancel, LocKey.RadioCancel);
+      _loc.Apply(txtReplaceTitle, LocKey.RadioReplaceFullTitle);
+      _loc.Apply(txtReplaceDesc, LocKey.RadioReplaceFullDesc);
+      _loc.Apply(txtReplaceCancel, LocKey.RadioCancel);
 
       IReadOnlyList<RadioService.RadioSlotView> slots = RadioService.Slots;
       for (int i = 0; i < RadioService.MaxCustomSlots; i++)
@@ -870,7 +923,7 @@ namespace GheGame.Game.UI
       _onReplaceSlotPicked = null;
       _activeContextSlot = -1;
 
-      _modalOpen = false;
+      SetModalOpen(false);
       _activeModalBox = null;
       HideAllModalBoxes();
       if (modalBackdrop != null) modalBackdrop.SetActive(false);
@@ -882,7 +935,7 @@ namespace GheGame.Game.UI
 
     private void RefreshLocalizedTexts()
     {
-      LocalizationUtils.Apply(txtWheelHeader, LocKey.RadioTitle);
+      _loc.Apply(txtWheelHeader, LocKey.RadioTitle);
       RefreshWheelUI();
       RefreshPlaybackVisuals();
     }
@@ -973,19 +1026,19 @@ namespace GheGame.Game.UI
       {
         if (target != null && target.IsAddButton)
         {
-          txtHoldHint.text = LocalizationUtils.Get(LocKey.RadioAddSlot);
+          txtHoldHint.text = _loc.Get(LocKey.RadioAddSlot);
         }
         else if (target != null && target.IsHidden)
         {
-          txtHoldHint.text = LocalizationUtils.Get(LocKey.RadioHiddenTag);
+          txtHoldHint.text = _loc.Get(LocKey.RadioHiddenTag);
         }
         else if (target != null && target.Clip == null)
         {
-          txtHoldHint.text = LocalizationUtils.Get(LocKey.RadioNoAudioFile);
+          txtHoldHint.text = _loc.Get(LocKey.RadioNoAudioFile);
         }
         else
         {
-          txtHoldHint.text = LocalizationUtils.Get(LocKey.RadioHoldHint);
+          txtHoldHint.text = _loc.Get(LocKey.RadioHoldHint);
         }
       }
     }
@@ -1009,7 +1062,7 @@ namespace GheGame.Game.UI
       }
       if (txtPlayPauseLabel != null)
       {
-        LocalizationUtils.Apply(txtPlayPauseLabel, playing ? LocKey.RadioPlaying : LocKey.RadioPaused);
+        _loc.Apply(txtPlayPauseLabel, playing ? LocKey.RadioPlaying : LocKey.RadioPaused);
         txtPlayPauseLabel.color = playing ? Color.white : ColorDarkWood;
       }
 

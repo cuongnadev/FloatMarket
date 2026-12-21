@@ -2,6 +2,7 @@ using System;
 using GheGame.Composition.Installers;
 using GheGame.Composition.Providers;
 using GheGame.Composition.Services;
+using GheGame.Contracts.Audio;
 using GheGame.Contracts.Economy;
 using GheGame.Contracts.Gameplay;
 using GheGame.Contracts.Localization;
@@ -10,6 +11,7 @@ using GheGame.Core.Events;
 using GheGame.Core.Storage;
 using GheGame.Core.Unity.Storage;
 using GheGame.Game;
+using GheGame.Game.Audio;
 using GheGame.Game.Economy;
 using GheGame.Game.Gameplay;
 using GheGame.Game.Localization;
@@ -34,6 +36,8 @@ namespace GheGame.Composition
     public static IKeyValueStorage Storage { get; private set; }
     public static IClockProvider Clock { get; private set; }
     public static ILocalizationService Localization { get; private set; }
+    public static IAudioService Audio { get; private set; }
+    public static IRadioService Radio { get; private set; }
     public static IEconomyService Economy { get; private set; }
     public static IShopService Shop { get; private set; }
     public static IDailyRewardService Daily { get; private set; }
@@ -59,6 +63,8 @@ namespace GheGame.Composition
       Storage = null;
       Clock = null;
       Localization = null;
+      Audio = null;
+      Radio = null;
       Economy = null;
       Shop = null;
       Daily = null;
@@ -91,6 +97,11 @@ namespace GheGame.Composition
       Storage = new PlayerPrefsKeyValueStorage();
       Clock = new SystemClockProvider();
       Localization = new LocalizationService(Storage, EventBus);
+      var audioProvider = new ResourcesAudioAssetProvider();
+      AudioManager.BindAssetProvider(audioProvider);
+      RadioService.BindServices(Localization, audioProvider);
+      Audio = new AudioServiceAdapter();
+      Radio = new RadioServiceAdapter();
       ModalStates = new ModalStateRegistry(EventBus);
       SceneNavigator = new CloudSceneNavigator();
 
