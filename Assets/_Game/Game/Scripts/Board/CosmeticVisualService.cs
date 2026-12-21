@@ -47,9 +47,9 @@ namespace GheGame.Game.Board
       CosmeticThemeApplier.AttachMotherBoatProp(motherRoot, propId, spec);
     }
 
-    public void AttachBoatBadge(Transform boatRoot, int boatNumber)
+    public IBoatBadgeHandle AttachBoatBadge(Transform boatRoot, int boatNumber)
     {
-      BoatNumberBadge.Attach(boatRoot, boatNumber);
+      return BoatNumberBadge.Attach(boatRoot, boatNumber);
     }
 
     public void AttachMotherGoalBadge(Transform motherRoot)

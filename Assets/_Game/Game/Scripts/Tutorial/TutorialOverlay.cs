@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using GheGame.Core;
-using GheGame.Game.Board;
-using GheGame.Game.Gameplay;
+using GheGame.Contracts.Localization;
+using GheGame.Contracts.Tutorial;
 using GheGame.Game.Localization;
 using GheGame.Game.UI;
 using TMPro;
@@ -68,12 +68,13 @@ namespace GheGame.Game.Tutorial
     public event Action OnSkipConfirmed;
 
     private Canvas _hudCanvas;
-    private BoardBuilder3D _board;
-    private PathDrawerInput _pathDrawer;
-    private GameplayHUDController _hud;
+    private ITutorialBoardAdapter _board;
+    private ITutorialGameplayAdapter _pathDrawer;
+    private ITutorialHudAdapter _hud;
     private TutorialTargetResolver _resolver;
     private Shader _spotlightShader;
     private InputGate _inputGate;
+    private ILocalizationService _loc;
     private TMP_FontAsset _gameFont;
 
     private GameObject _rootGo;
@@ -129,12 +130,14 @@ namespace GheGame.Game.Tutorial
 
     public void Initialize(
       Canvas hudCanvas,
-      BoardBuilder3D board,
-      PathDrawerInput pathDrawer,
-      GameplayHUDController hud,
+      ITutorialBoardAdapter board,
+      ITutorialGameplayAdapter pathDrawer,
+      ITutorialHudAdapter hud,
       TutorialTargetResolver resolver,
       Shader spotlightShader,
-      InputGate inputGate)
+      InputGate inputGate,
+      ILocalizationService localization = null,
+      TMP_FontAsset gameFont = null)
     {
       _hudCanvas = hudCanvas;
       _board = board;
@@ -143,7 +146,8 @@ namespace GheGame.Game.Tutorial
       _resolver = resolver;
       _spotlightShader = spotlightShader;
       _inputGate = inputGate;
-      _gameFont = Resources.Load<TMP_FontAsset>("Baloo2-Bold SDF") ?? FindExistingGameFont();
+      _loc = localization;
+      _gameFont = gameFont != null ? gameFont : FindExistingGameFont();
 
       BuildUI();
       HideImmediate();
@@ -220,16 +224,16 @@ namespace GheGame.Game.Tutorial
       if (_txtStepBadge != null)
       {
         _txtStepBadge.text = _totalSteps > 1
-          ? LocalizationUtils.Format(LocKey.TutorialStepCounter, _stepIndex + 1, _totalSteps)
-          : LocalizationUtils.Get(LocKey.TutorialHeaderLabel);
+          ? _loc.Format(LocKey.TutorialStepCounter, _stepIndex + 1, _totalSteps)
+          : _loc.Get(LocKey.TutorialHeaderLabel);
       }
 
-      if (_txtSkip != null) _txtSkip.text = LocalizationUtils.Get(LocKey.TutorialSkipShort);
-      if (_txtTooltip != null) _txtTooltip.text = LocalizationUtils.Get(_currentStep.text_key);
-      if (_txtNext != null) _txtNext.text = LocalizationUtils.Get(LocKey.TutorialNext);
-      if (_txtConfirmTitle != null) _txtConfirmTitle.text = LocalizationUtils.Get(LocKey.TutorialSkipConfirmTitle);
-      if (_txtConfirmYes != null) _txtConfirmYes.text = LocalizationUtils.Get(LocKey.TutorialSkipConfirmYes);
-      if (_txtConfirmNo != null) _txtConfirmNo.text = LocalizationUtils.Get(LocKey.TutorialSkipConfirmNo);
+      if (_txtSkip != null) _txtSkip.text = _loc.Get(LocKey.TutorialSkipShort);
+      if (_txtTooltip != null) _txtTooltip.text = _loc.Get(_currentStep.text_key);
+      if (_txtNext != null) _txtNext.text = _loc.Get(LocKey.TutorialNext);
+      if (_txtConfirmTitle != null) _txtConfirmTitle.text = _loc.Get(LocKey.TutorialSkipConfirmTitle);
+      if (_txtConfirmYes != null) _txtConfirmYes.text = _loc.Get(LocKey.TutorialSkipConfirmYes);
+      if (_txtConfirmNo != null) _txtConfirmNo.text = _loc.Get(LocKey.TutorialSkipConfirmNo);
 
       if (_cardRt != null)
       {

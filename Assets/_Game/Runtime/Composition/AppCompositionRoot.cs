@@ -46,6 +46,7 @@ namespace GheGame.Composition
     public static ICosmeticVisualService Cosmetics { get; private set; }
     public static IWakeVfxService WakeVfx { get; private set; }
     public static ITutorialConfigProvider TutorialConfigs { get; private set; }
+    public static ITutorialProgressService TutorialProgress { get; private set; }
     public static IEconomyService Economy { get; private set; }
     public static IShopService Shop { get; private set; }
     public static IDailyRewardService Daily { get; private set; }
@@ -78,6 +79,7 @@ namespace GheGame.Composition
       Cosmetics = null;
       WakeVfx = null;
       TutorialConfigs = null;
+      TutorialProgress = null;
       Economy = null;
       Shop = null;
       Daily = null;
@@ -123,6 +125,7 @@ namespace GheGame.Composition
       Cosmetics = new GheGame.Game.Board.CosmeticVisualService();
       WakeVfx = new WakeVfxServiceAdapter();
       TutorialConfigs = new ResourcesTutorialConfigProvider();
+      TutorialProgress = new TutorialProgressStore();
       ModalStates = new ModalStateRegistry(EventBus);
       SceneNavigator = new CloudSceneNavigator();
 

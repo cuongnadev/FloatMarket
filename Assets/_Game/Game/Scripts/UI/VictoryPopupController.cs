@@ -1,6 +1,7 @@
 using System.Collections;
+using GheGame.Contracts.Audio;
 using GheGame.Contracts.Gameplay;
-using GheGame.Game.Audio;
+using GheGame.Contracts.Localization;
 using GheGame.Game.Gameplay;
 using GheGame.Game.Localization;
 using TMPro;
@@ -26,11 +27,15 @@ namespace GheGame.Game.UI
     private readonly TMP_Text _txtVictoryMenuLabel;
 
     private ILevelProgressionService _progressionService;
+    private ILocalizationService _locService;
+    private IAudioService _audio;
     private Coroutine _victoryRoutine;
 
-    public void SetProgressionService(ILevelProgressionService progression)
+    public void InitializeServices(ILevelProgressionService progression, ILocalizationService localization, IAudioService audio)
     {
       _progressionService = progression;
+      _locService = localization;
+      _audio = audio;
     }
     private int _lastVictoryScreenW;
     private int _lastVictoryScreenH;
@@ -119,16 +124,18 @@ namespace GheGame.Game.UI
 
     private void ApplyLocalization()
     {
-      int chapter = _progressionService != null ? _progressionService.CurrentChapter : GameSession.CurrentChapter;
-      int chapterCount = _progressionService != null ? _progressionService.GetChapterLevelCount(chapter) : GameSession.GetChapterLevelCount(chapter);
-      string chapterTitle = LocalizationUtils.Get(chapter == 1 ? LocKey.Chapter1Tab : LocKey.Chapter2Tab);
-      bool hasNextChapter = _progressionService != null ? _progressionService.TryGetNextChapterFirstIndex(out _) : GameSession.TryGetNextChapterFirstIndex(out _);
+      int chapter = _progressionService != null ? _progressionService.CurrentChapter : 1;
+      int chapterCount = _progressionService != null ? _progressionService.GetChapterLevelCount(chapter) : 0;
+      string chapterTitle = _locService != null
+        ? _locService.Get(chapter == 1 ? LocKey.Chapter1Tab : LocKey.Chapter2Tab)
+        : (chapter == 1 ? LocKey.Chapter1Tab : LocKey.Chapter2Tab);
+      bool hasNextChapter = _progressionService != null && _progressionService.TryGetNextChapterFirstIndex(out _);
 
-      LocalizationUtils.Apply(_txtVictoryRibbon, LocKey.VictoryRibbon);
-      LocalizationUtils.ApplyFormat(_txtVictoryBody, LocKey.VictoryChapterBody, chapterCount, chapterTitle);
+      _locService?.Apply(_txtVictoryRibbon, LocKey.VictoryRibbon);
+      _locService?.ApplyFormat(_txtVictoryBody, LocKey.VictoryChapterBody, chapterCount, chapterTitle);
       if (_btnNextChapter != null) _btnNextChapter.gameObject.SetActive(hasNextChapter);
-      LocalizationUtils.Apply(_txtVictoryReplayLabel, LocKey.VictoryNextChapter);
-      LocalizationUtils.Apply(_txtVictoryMenuLabel, LocKey.VictoryMenu);
+      _locService?.Apply(_txtVictoryReplayLabel, LocKey.VictoryNextChapter);
+      _locService?.Apply(_txtVictoryMenuLabel, LocKey.VictoryMenu);
     }
 
     private IEnumerator PlayChapterVictoryRoutine()
@@ -162,7 +169,7 @@ namespace GheGame.Game.UI
         {
           if (_victoryStars[i] != null)
           {
-            AudioManager.PlayDockSuccess();
+            _audio?.PlayDock();
             HapticFeedback.LightTap();
             _coroutineHost?.StartCoroutine(PopStarRoutine(_victoryStars[i].transform));
             float waitStar = 0.15f;

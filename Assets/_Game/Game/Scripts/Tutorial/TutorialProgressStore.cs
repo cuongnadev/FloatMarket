@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 #if UNITY_5_3_OR_NEWER
+using GheGame.Contracts.Tutorial;
 using UnityEngine;
 #else
 using System.Text.Json;
@@ -49,6 +50,9 @@ namespace GheGame.Game.Tutorial
   /// Guarantees exiting mid-tutorial resumes at the exact step while per-chain skip leaves future mechanics active.
   /// </summary>
   public sealed class TutorialProgressStore
+#if UNITY_5_3_OR_NEWER
+    : ITutorialProgressService
+#endif
   {
     public const string PrefKeySave = "FloatMarket_TutorialSave_v4";
     private const string LegacyPrefKeySaveV1 = "FloatMarket_TutorialSave_v1";
@@ -59,6 +63,16 @@ namespace GheGame.Game.Tutorial
     private TutorialSaveData _data = new TutorialSaveData();
 
     public TutorialSaveData Data => _data;
+    public string ActiveChainId => _data.active_chain;
+    public int ActiveStepIndex => _data.active_step_index;
+    public void ClearActiveStep() => ClearActiveChain();
+#if UNITY_5_3_OR_NEWER
+    void ITutorialProgressService.ResetAll()
+    {
+      _data = new TutorialSaveData();
+      ResetAll();
+    }
+#endif
 
     public TutorialProgressStore(ITutorialStorage storage)
     {

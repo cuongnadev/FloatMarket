@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
+using GheGame.Contracts.Tutorial;
 using GheGame.Core;
-using GheGame.Game.Board;
-using GheGame.Game.Gameplay;
-using GheGame.Game.UI;
 using UnityEngine;
 
 namespace GheGame.Game.Tutorial
@@ -16,18 +14,18 @@ namespace GheGame.Game.Tutorial
   public sealed class TutorialTargetResolver
   {
     private readonly Canvas _hudCanvas;
-    private readonly BoardBuilder3D _board;
-    private readonly PathDrawerInput _pathDrawer;
-    private readonly GameplayHUDController _hud;
+    private readonly ITutorialBoardAdapter _board;
+    private readonly ITutorialGameplayAdapter _pathDrawer;
+    private readonly ITutorialHudAdapter _hud;
     private readonly Vector3[] _uiCorners = new Vector3[4];
     private readonly Plane _waterPlane = new Plane(Vector3.up, new Vector3(0f, -0.044f, 0f));
     private Camera _cachedMainCam;
 
     public TutorialTargetResolver(
       Canvas hudCanvas,
-      BoardBuilder3D board,
-      PathDrawerInput pathDrawer,
-      GameplayHUDController hud)
+      ITutorialBoardAdapter board,
+      ITutorialGameplayAdapter pathDrawer,
+      ITutorialHudAdapter hud)
     {
       _hudCanvas = hudCanvas;
       _board = board;
@@ -72,7 +70,7 @@ namespace GheGame.Game.Tutorial
       {
         if (_pathDrawer != null && _pathDrawer.TryGetFirstSolutionAnchorTarget(out Cell anchorCell))
         {
-          worldPos = GridCoords.CellToWorld(anchorCell, 0.12f);
+          worldPos = _board.CellToWorld(anchorCell, 0.12f);
           return true;
         }
         return false;
@@ -83,14 +81,14 @@ namespace GheGame.Game.Tutorial
           _board.TryGetFirstTileOfKind(tileKind, out Cell found))
       {
         float yBias = tileKind == TileKind.Hyacinth ? 0.14f : 0.08f;
-        worldPos = GridCoords.CellToWorld(found, yBias);
+        worldPos = _board.CellToWorld(found, yBias);
         return true;
       }
 
       if (string.Equals(kind, "boat", StringComparison.OrdinalIgnoreCase))
       {
         int boatN = TutorialConfigLoader.TryParseBoatIndex(target.id, out int parsed) ? parsed : 1;
-        if (_board.BoatTransforms.TryGetValue(boatN, out Transform tr) && tr != null)
+        if (_board.TryGetBoatTransform(boatN, out Transform tr) && tr != null)
         {
           worldPos = tr.position + Vector3.up * 0.18f;
           return true;
@@ -148,14 +146,14 @@ namespace GheGame.Game.Tutorial
         if (Enum.TryParse(t.id, true, out TileKind tileKind) && _board.TryGetFirstTileOfKind(tileKind, out Cell found))
         {
           float yBias = tileKind == TileKind.Hyacinth ? 0.14f : 0.08f;
-          valid = TryComputeWorldBoundsScreenRect(GridCoords.CellToWorld(found, yBias), 0.72f, 0.72f, padPx, out rect);
+          valid = TryComputeWorldBoundsScreenRect(_board.CellToWorld(found, yBias), 0.72f, 0.72f, padPx, out rect);
         }
       }
       else if (string.Equals(kind, "anchor_cell", StringComparison.OrdinalIgnoreCase))
       {
         if (_pathDrawer != null && _pathDrawer.TryGetFirstSolutionAnchorTarget(out Cell anchorCell))
         {
-          valid = TryComputeWorldBoundsScreenRect(GridCoords.CellToWorld(anchorCell, 0.10f), 0.72f, 0.72f, padPx, out rect);
+          valid = TryComputeWorldBoundsScreenRect(_board.CellToWorld(anchorCell, 0.10f), 0.72f, 0.72f, padPx, out rect);
         }
       }
 
@@ -213,7 +211,7 @@ namespace GheGame.Game.Tutorial
       Ray ray = cam.ScreenPointToRay(screenPoint);
       if (_waterPlane.Raycast(ray, out float enter))
       {
-        cell = GridCoords.WorldToCell(ray.GetPoint(enter));
+        cell = _board.WorldToCell(ray.GetPoint(enter));
         return true;
       }
 
@@ -271,7 +269,7 @@ namespace GheGame.Game.Tutorial
       float maxY = rect.yMax;
 
       if (_pathDrawer.HasCurrentDragCell &&
-          TryComputeWorldBoundsScreenRect(GridCoords.CellToWorld(_pathDrawer.CurrentDragCell, 0.06f), 0.72f, 0.72f, padPx, out Rect dragRect))
+          TryComputeWorldBoundsScreenRect(_board.CellToWorld(_pathDrawer.CurrentDragCell, 0.06f), 0.72f, 0.72f, padPx, out Rect dragRect))
       {
         minX = Mathf.Min(minX, dragRect.xMin);
         maxX = Mathf.Max(maxX, dragRect.xMax);
@@ -284,7 +282,7 @@ namespace GheGame.Game.Tutorial
       {
         foreach (var kv in _pathDrawer.PlacedPieces)
         {
-          if (TryComputeWorldBoundsScreenRect(GridCoords.CellToWorld(kv.Key, 0.04f), 0.62f, 0.62f, padPx, out Rect pieceRect))
+          if (TryComputeWorldBoundsScreenRect(_board.CellToWorld(kv.Key, 0.04f), 0.62f, 0.62f, padPx, out Rect pieceRect))
           {
             minX = Mathf.Min(minX, pieceRect.xMin);
             maxX = Mathf.Max(maxX, pieceRect.xMax);
@@ -348,7 +346,7 @@ namespace GheGame.Game.Tutorial
         {
           Tile t = level.Grid[x, y];
           if (t == null || t.Kind == TileKind.Bank) continue;
-          if (TryComputeWorldBoundsScreenRect(GridCoords.CellToWorld(new Cell(x, y), 0.10f), 0.54f, 0.54f, 0f, out Rect sub))
+          if (TryComputeWorldBoundsScreenRect(_board.CellToWorld(new Cell(x, y), 0.10f), 0.54f, 0.54f, 0f, out Rect sub))
           {
             minX = Mathf.Min(minX, sub.xMin);
             maxX = Mathf.Max(maxX, sub.xMax);
@@ -378,7 +376,7 @@ namespace GheGame.Game.Tutorial
         for (int i = 0; i < ids.Count; i++)
         {
           if (TutorialConfigLoader.TryParseBoatIndex(ids[i], out int boatN) &&
-              _board.BoatTransforms.TryGetValue(boatN, out Transform tr) && tr != null)
+              _board.TryGetBoatTransform(boatN, out Transform tr) && tr != null)
           {
             if (TryComputeWorldBoundsScreenRect(tr.position + Vector3.up * 0.22f, 0.82f, 0.82f, 0f, out Rect sub))
             {
@@ -400,7 +398,7 @@ namespace GheGame.Game.Tutorial
           PlacedPiece p = level.Solution.Pieces[i];
           if (p != null && p.Sides != null && p.Sides.Length >= 3)
           {
-            if (TryComputeWorldBoundsScreenRect(GridCoords.CellToWorld(p.Pos, 0.08f), 0.68f, 0.68f, 0f, out Rect sub))
+            if (TryComputeWorldBoundsScreenRect(_board.CellToWorld(p.Pos, 0.08f), 0.68f, 0.68f, 0f, out Rect sub))
             {
               minX = Mathf.Min(minX, sub.xMin);
               maxX = Mathf.Max(maxX, sub.xMax);
@@ -451,7 +449,7 @@ namespace GheGame.Game.Tutorial
 
       if (TutorialConfigLoader.TryParseBoatIndex(token, out int boatN))
       {
-        if (_board.BoatTransforms.TryGetValue(boatN, out Transform tr) && tr != null)
+        if (_board.TryGetBoatTransform(boatN, out Transform tr) && tr != null)
         {
           return TryComputeWorldBoundsScreenRect(tr.position + Vector3.up * 0.22f, 0.76f, 0.76f, padPx, out rect);
         }
@@ -460,7 +458,7 @@ namespace GheGame.Game.Tutorial
 
       if (TutorialConfigLoader.TryParseWaterCell(token, out Cell cell) && level.InBounds(cell))
       {
-        return TryComputeWorldBoundsScreenRect(GridCoords.CellToWorld(cell, 0.04f), 0.65f, 0.65f, padPx, out rect);
+        return TryComputeWorldBoundsScreenRect(_board.CellToWorld(cell, 0.04f), 0.65f, 0.65f, padPx, out rect);
       }
 
       if (token.StartsWith("tile_kind:", StringComparison.OrdinalIgnoreCase))
@@ -469,7 +467,7 @@ namespace GheGame.Game.Tutorial
         if (Enum.TryParse(kindName, true, out TileKind tileKind) && _board.TryGetFirstTileOfKind(tileKind, out Cell found))
         {
           float yBias = tileKind == TileKind.Hyacinth ? 0.14f : 0.08f;
-          return TryComputeWorldBoundsScreenRect(GridCoords.CellToWorld(found, yBias), 0.72f, 0.72f, padPx, out rect);
+          return TryComputeWorldBoundsScreenRect(_board.CellToWorld(found, yBias), 0.72f, 0.72f, padPx, out rect);
         }
         return false;
       }
@@ -487,7 +485,7 @@ namespace GheGame.Game.Tutorial
       {
         if (_pathDrawer != null && _pathDrawer.HasLastDrawnPiece)
         {
-          return TryComputeWorldBoundsScreenRect(GridCoords.CellToWorld(_pathDrawer.LastDrawnPieceCell, 0.06f), 0.70f, 0.70f, padPx, out rect);
+          return TryComputeWorldBoundsScreenRect(_board.CellToWorld(_pathDrawer.LastDrawnPieceCell, 0.06f), 0.70f, 0.70f, padPx, out rect);
         }
         return TryGetTokenScreenRect("boat_1", level, padPx, out rect);
       }
@@ -496,7 +494,7 @@ namespace GheGame.Game.Tutorial
       {
         if (_pathDrawer != null && _pathDrawer.TryGetFirstSolutionAnchorTarget(out Cell anchorCell))
         {
-          return TryComputeWorldBoundsScreenRect(GridCoords.CellToWorld(anchorCell, 0.10f), 0.72f, 0.72f, padPx, out rect);
+          return TryComputeWorldBoundsScreenRect(_board.CellToWorld(anchorCell, 0.10f), 0.72f, 0.72f, padPx, out rect);
         }
         return TryGetTokenScreenRect("boat_1", level, padPx, out rect);
       }
@@ -510,7 +508,7 @@ namespace GheGame.Game.Tutorial
       BoatDef toBoat = FindBoat(level, toBoatN);
       if (fromBoat == null || toBoat == null) return false;
 
-      output.Add(GridCoords.CellToWorld(fromBoat.Start, 0.06f));
+      output.Add(_board.CellToWorld(fromBoat.Start, 0.06f));
 
       Cell targetMerge = default;
       bool foundMerge = false;
@@ -538,16 +536,16 @@ namespace GheGame.Game.Tutorial
         Cell corner = new Cell(targetMerge.X, fromBoat.Start.Y);
         if (level.InBounds(corner) && level.Grid[corner.X, corner.Y].Kind != TileKind.Bank)
         {
-          output.Add(GridCoords.CellToWorld(corner, 0.04f));
+          output.Add(_board.CellToWorld(corner, 0.04f));
         }
         else
         {
           Cell alt = new Cell(fromBoat.Start.X, targetMerge.Y);
-          output.Add(GridCoords.CellToWorld(alt, 0.04f));
+          output.Add(_board.CellToWorld(alt, 0.04f));
         }
       }
 
-      output.Add(GridCoords.CellToWorld(targetMerge, 0.06f));
+      output.Add(_board.CellToWorld(targetMerge, 0.06f));
       return true;
     }
 
@@ -558,7 +556,7 @@ namespace GheGame.Game.Tutorial
 
       if (TutorialConfigLoader.TryParseBoatIndex(token, out int boatN))
       {
-        if (_board.BoatTransforms.TryGetValue(boatN, out Transform tr) && tr != null)
+        if (_board.TryGetBoatTransform(boatN, out Transform tr) && tr != null)
         {
           worldPos = tr.position + Vector3.up * 0.12f;
           return true;
@@ -566,7 +564,7 @@ namespace GheGame.Game.Tutorial
         BoatDef b = FindBoat(level, boatN);
         if (b != null)
         {
-          worldPos = GridCoords.CellToWorld(b.Start, 0.06f);
+          worldPos = _board.CellToWorld(b.Start, 0.06f);
           return true;
         }
         return false;
@@ -580,11 +578,11 @@ namespace GheGame.Game.Tutorial
           if (b1 != null)
           {
             Cell fallback = b1.Start + b1.Heading.Delta() + b1.Heading.Delta();
-            worldPos = GridCoords.CellToWorld(level.InBounds(fallback) ? fallback : b1.Start, 0.04f);
+            worldPos = _board.CellToWorld(level.InBounds(fallback) ? fallback : b1.Start, 0.04f);
             return true;
           }
         }
-        worldPos = GridCoords.CellToWorld(waterCell, 0.04f);
+        worldPos = _board.CellToWorld(waterCell, 0.04f);
         return true;
       }
 
@@ -594,7 +592,7 @@ namespace GheGame.Game.Tutorial
         if (Enum.TryParse(kindName, true, out TileKind tileKind) && _board.TryGetFirstTileOfKind(tileKind, out Cell found))
         {
           float yBias = tileKind == TileKind.Hyacinth ? 0.14f : 0.06f;
-          worldPos = GridCoords.CellToWorld(found, yBias);
+          worldPos = _board.CellToWorld(found, yBias);
           return true;
         }
         return false;
@@ -604,7 +602,7 @@ namespace GheGame.Game.Tutorial
       {
         if (level.Slots != null && level.Slots.Count > 0)
         {
-          worldPos = GridCoords.CellToWorld(level.Slots[0].Pos, 0.10f);
+          worldPos = _board.CellToWorld(level.Slots[0].Pos, 0.10f);
           return true;
         }
         if (_board.TryGetDockBounds(out Vector3 dockCenter, out _))
@@ -619,7 +617,7 @@ namespace GheGame.Game.Tutorial
       {
         if (_pathDrawer != null && _pathDrawer.TryGetFirstSolutionAnchorTarget(out Cell anchorCell))
         {
-          worldPos = GridCoords.CellToWorld(anchorCell, 0.08f);
+          worldPos = _board.CellToWorld(anchorCell, 0.08f);
           return true;
         }
       }
@@ -628,14 +626,14 @@ namespace GheGame.Game.Tutorial
       {
         if (_pathDrawer != null && _pathDrawer.HasLastDrawnPiece)
         {
-          worldPos = GridCoords.CellToWorld(_pathDrawer.LastDrawnPieceCell, 0.05f);
+          worldPos = _board.CellToWorld(_pathDrawer.LastDrawnPieceCell, 0.05f);
           return true;
         }
         BoatDef b1 = FindBoat(level, 1);
         if (b1 != null)
         {
           Cell ahead = b1.Start + b1.Heading.Delta() + b1.Heading.Delta();
-          worldPos = GridCoords.CellToWorld(level.InBounds(ahead) ? ahead : b1.Start, 0.04f);
+          worldPos = _board.CellToWorld(level.InBounds(ahead) ? ahead : b1.Start, 0.04f);
           return true;
         }
       }

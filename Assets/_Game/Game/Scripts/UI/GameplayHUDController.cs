@@ -1,16 +1,17 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using GheGame.Contracts.Audio;
 using GheGame.Contracts.Economy;
 using GheGame.Contracts.Gameplay;
 using GheGame.Contracts.Localization;
 using GheGame.Contracts.Navigation;
+using GheGame.Contracts.Tutorial;
+using GheGame.Contracts.UI;
 using GheGame.Core;
-using GheGame.Game.Audio;
 using GheGame.Game.Board;
 using GheGame.Game.Gameplay;
 using GheGame.Game.Localization;
-using GheGame.Game.Tutorial;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -76,7 +77,7 @@ namespace GheGame.Game.UI
     [SerializeField] private TMP_Text txtWinCoinSub;
     [SerializeField] private RectTransform winWalletPillRt;
     [SerializeField] private TMP_Text txtWinWalletTotal;
-    [SerializeField] private CoinFlyVFX coinFlyVfx;
+    [SerializeField] private MonoBehaviour coinFlyVfx;
 
     [Header("Portrait Camera Controls (Phase 7)")]
     [SerializeField] private PortraitCameraController cameraController;
@@ -84,7 +85,7 @@ namespace GheGame.Game.UI
     [SerializeField] private Button btnPanCamera;
 
     [Header("Floating Radio Wheel (Canvas SafeArea Prefab)")]
-    [SerializeField] private RadioWheelUI radioWheel;
+    [SerializeField] private MonoBehaviour radioWheel;
 
     [Header("Scene Configuration")]
     [SerializeField] private string mainMenuSceneName = SceneNames.MainMenu;
@@ -109,7 +110,9 @@ namespace GheGame.Game.UI
     public RectTransform BtnResetRect => btnReset != null ? btnReset.GetComponent<RectTransform>() : null;
     public RectTransform BtnHintRect => btnHint != null ? btnHint.GetComponent<RectTransform>() : null;
     public RectTransform BtnPlayStopRect => btnPlayStop != null ? btnPlayStop.GetComponent<RectTransform>() : null;
-    public RectTransform RadioWheelButtonRect => radioWheel != null ? radioWheel.FloatingButtonRect : null;
+    public ICoinFlyVfxView CoinFlyView => coinFlyVfx as ICoinFlyVfxView;
+    public IRadioWheelView RadioWheelView => radioWheel as IRadioWheelView;
+    public RectTransform RadioWheelButtonRect => RadioWheelView != null ? RadioWheelView.FloatingButtonRect : null;
 
     private static readonly Color ColorTextNormal = new Color(0.176f, 0.129f, 0.094f, 1f); // #2D2118
     private static readonly Color ColorTextEmpty = new Color(0.851f, 0.220f, 0.161f, 1f); // #D93829
@@ -170,27 +173,49 @@ namespace GheGame.Game.UI
     private ILevelProgressionService _progressionService;
     private ILocalizationService _locService;
     private ISceneNavigator _sceneNavigator;
+    private IAudioService _audio;
+    private IInputLockService _inputLock;
+    private bool _locSubscribed;
 
     public void InitializeServices(
       IEconomyService economy,
       ILevelProgressionService progression,
       ILocalizationService localization,
-      ISceneNavigator sceneNavigator)
+      ISceneNavigator sceneNavigator,
+      IAudioService audio,
+      IInputLockService inputLock)
     {
+      if (_locSubscribed && _locService != null)
+      {
+        _locService.OnLanguageChanged -= RefreshLocalizedLabels;
+        _locSubscribed = false;
+      }
+
       _economyService = economy;
       _progressionService = progression;
       _locService = localization;
       _sceneNavigator = sceneNavigator;
-      VictoryPopup.SetProgressionService(progression);
+      _audio = audio;
+      _inputLock = inputLock;
+      VictoryPopup.InitializeServices(progression, localization, audio);
+
+      if (isActiveAndEnabled && _locService != null)
+      {
+        _locService.OnLanguageChanged += RefreshLocalizedLabels;
+        _locSubscribed = true;
+      }
+
+      RadioWheelView?.SetToastCallback(ShowStatus);
+      RefreshLocalizedLabels();
     }
 
     private void Awake()
     {
       _cachedMainCam = Camera.main;
       if (btnHome != null) btnHome.onClick.AddListener(OnHomeClicked);
-      if (btnReset != null) btnReset.onClick.AddListener(() => { if (!CheckLocked(TutorialAction.UndoReset, "btn_reset")) runner?.ResetBoard(); });
-      if (btnUndo != null) btnUndo.onClick.AddListener(() => { if (!CheckLocked(TutorialAction.UndoReset, "btn_undo")) runner?.UndoLastStroke(); });
-      if (btnRedo != null) btnRedo.onClick.AddListener(() => { if (!CheckLocked(TutorialAction.UndoReset, "btn_redo")) runner?.RedoLastStroke(); });
+      if (btnReset != null) btnReset.onClick.AddListener(() => { if (!CheckLocked("UndoReset", "btn_reset")) runner?.ResetBoard(); });
+      if (btnUndo != null) btnUndo.onClick.AddListener(() => { if (!CheckLocked("UndoReset", "btn_undo")) runner?.UndoLastStroke(); });
+      if (btnRedo != null) btnRedo.onClick.AddListener(() => { if (!CheckLocked("UndoReset", "btn_redo")) runner?.RedoLastStroke(); });
       if (btnHint != null) btnHint.onClick.AddListener(OnHintClicked);
 
       if (btnModePlace != null) btnModePlace.onClick.AddListener(() => OnModeButtonClicked(EditToolMode.Place));
@@ -199,12 +224,12 @@ namespace GheGame.Game.UI
 
       if (btnPlayStop != null) btnPlayStop.onClick.AddListener(() =>
       {
-        if ((runner == null || !runner.IsRunning) && CheckLocked(TutorialAction.Play, "btn_play")) return;
+        if ((runner == null || !runner.IsRunning) && CheckLocked("Play", "btn_play")) return;
         runner?.TogglePlayStop();
       });
       if (btnFastForward != null) btnFastForward.onClick.AddListener(() =>
       {
-        if (!CheckLocked(TutorialAction.SystemNav, "btn_fast_forward")) runner?.ToggleFastForward();
+        if (!CheckLocked("SystemNav", "btn_fast_forward")) runner?.ToggleFastForward();
       });
 
       if (btnVictoryReplay != null) btnVictoryReplay.onClick.AddListener(OnVictoryReplayClicked);
@@ -291,9 +316,8 @@ namespace GheGame.Game.UI
 
       VictoryPopup.Hide();
 
-      // Bind HUD Toast callback to the SafeArea RadioWheelUI prefab instance
-      if (radioWheel == null) radioWheel = GetComponentInChildren<RadioWheelUI>(true);
-      if (radioWheel != null) radioWheel.SetToastCallback(ShowStatus);
+      // Bind HUD Toast callback to the SafeArea RadioWheelUI prefab instance if already wired
+      RadioWheelView?.SetToastCallback(ShowStatus);
     }
 
     private void OnEnable()
@@ -320,7 +344,11 @@ namespace GheGame.Game.UI
         HandleCameraViewModified(cameraController.IsModifiedFromOverview);
         RefreshPanCameraButton();
       }
-      LocalizationUtils.OnLanguageChanged += RefreshLocalizedLabels;
+      if (_locService != null && !_locSubscribed)
+      {
+        _locService.OnLanguageChanged += RefreshLocalizedLabels;
+        _locSubscribed = true;
+      }
     }
 
     private void OnDisable()
@@ -345,7 +373,11 @@ namespace GheGame.Game.UI
         cameraController.OnCameraViewModified -= HandleCameraViewModified;
         cameraController.OnPanModeChanged -= HandlePanModeChanged;
       }
-      LocalizationUtils.OnLanguageChanged -= RefreshLocalizedLabels;
+      if (_locSubscribed && _locService != null)
+      {
+        _locService.OnLanguageChanged -= RefreshLocalizedLabels;
+        _locSubscribed = false;
+      }
     }
 
     private void OnDestroy()
@@ -384,7 +416,7 @@ namespace GheGame.Game.UI
       {
         txtLevelId.text = _progressionService != null
           ? _progressionService.FormatLabel(board.CurrentLevel.Id)
-          : GameSession.FormatLabel(board.CurrentLevel.Id);
+          : board.CurrentLevel.Id;
       }
 
       _lastBudgetShown = -1;
@@ -397,7 +429,7 @@ namespace GheGame.Game.UI
       VictoryPopup.Hide();
       SetPlayButtonPulse(false);
       SetHintButtonHighlight(false);
-      AudioManager.SetMusicDucked(false);
+      _audio?.SetMusicDucked(false);
       HideStatus();
     }
 
@@ -410,15 +442,15 @@ namespace GheGame.Game.UI
     private void RefreshHintBadge()
     {
       if (txtHintBadge == null) return;
-      bool isFreeHint = _progressionService != null ? _progressionService.IsCurrentLevelFreeHint : GameSession.IsCurrentLevelFreeHint;
+      bool isFreeHint = _progressionService != null && _progressionService.IsCurrentLevelFreeHint;
       if (isFreeHint)
       {
-        LocalizationUtils.Apply(txtHintBadge, LocKey.HudHintFree);
+        _locService?.Apply(txtHintBadge, LocKey.HudHintFree);
         txtHintBadge.color = new Color(0.12f, 0.56f, 0.28f, 1f);
       }
       else
       {
-        int count = _progressionService != null ? _progressionService.HintBoosters : GameSession.HintBoosters;
+        int count = _progressionService != null ? _progressionService.HintBoosters : 0;
         txtHintBadge.text = count.ToString();
         txtHintBadge.color = count == 0 ? ColorTextEmpty : ColorTextNormal;
       }
@@ -537,69 +569,71 @@ namespace GheGame.Game.UI
       if (result.Outcome == Outcome.Won)
       {
         Economy.LevelCoinRewardResult coins = runner != null ? runner.LastWinCoinReward : default;
-        bool isChapterEnd = _progressionService != null ? _progressionService.IsLastLevelOfCurrentChapter : GameSession.IsLastLevelOfCurrentChapter;
-        int chapterNum = _progressionService != null ? _progressionService.CurrentChapter : GameSession.CurrentChapter;
-        string chapterTitle = LocalizationUtils.Get(chapterNum == 1 ? LocKey.Chapter1Tab : LocKey.Chapter2Tab);
+        bool isChapterEnd = _progressionService != null && _progressionService.IsLastLevelOfCurrentChapter;
+        int chapterNum = _progressionService != null ? _progressionService.CurrentChapter : 1;
+        string chapterTitle = GetLoc(chapterNum == 1 ? LocKey.Chapter1Tab : LocKey.Chapter2Tab);
         if (coins.TotalCoins > 0 && panelWinCoinBanner != null)
         {
           ShowWinCoinBannerAndBurst(coins);
           if (isChapterEnd)
           {
-            ShowStatus(LocalizationUtils.Format(LocKey.HudWinChapterToast, chapterTitle), 4f);
+            ShowStatus(FormatLoc(LocKey.HudWinChapterToast, chapterTitle), 4f);
           }
         }
         else if (isChapterEnd)
         {
-          string chapterMsg = LocalizationUtils.Format(LocKey.HudWinChapterToast, chapterTitle);
+          string chapterMsg = FormatLoc(LocKey.HudWinChapterToast, chapterTitle);
           if (coins.TotalCoins > 0)
-            chapterMsg += $"\n+{coins.TotalCoins} {LocalizationUtils.Get(LocKey.CoinUnit)}";
+            chapterMsg += $"\n+{coins.TotalCoins} {GetLoc(LocKey.CoinUnit)}";
           ShowStatus(chapterMsg, 4f);
         }
         else if (coins.NoHintBonusCoins > 0)
         {
           int baseEarned = coins.FirstClearCoins + coins.ReplayCoins;
-          ShowStatus(LocalizationUtils.Format(LocKey.HudWinCoinsMastery, baseEarned, coins.NoHintBonusCoins));
+          ShowStatus(FormatLoc(LocKey.HudWinCoinsMastery, baseEarned, coins.NoHintBonusCoins));
         }
         else if (coins.TotalCoins > 0)
         {
-          ShowStatus(LocalizationUtils.Format(LocKey.HudWinCoins, coins.TotalCoins));
+          ShowStatus(FormatLoc(LocKey.HudWinCoins, coins.TotalCoins));
         }
         else
         {
-          ShowStatus(LocalizationUtils.Get(LocKey.HudWinCoinCapReached));
+          ShowStatus(GetLoc(LocKey.HudWinCoinCapReached));
         }
       }
       else
       {
-        ShowStatus(LocalizationUtils.GetFailReason(result.Reason));
+        ShowStatus(_locService != null ? _locService.GetFailReasonName(result.Reason) : result.Reason.ToString());
       }
     }
+
+    private string GetLoc(string key) => _locService != null ? _locService.Get(key) : key;
+    private string FormatLoc(string key, params object[] args) => _locService != null ? _locService.Format(key, args) : key;
 
     private void ShowWinCoinBannerAndBurst(Economy.LevelCoinRewardResult coins)
     {
       if (txtWinCoinAmount != null)
       {
-        txtWinCoinAmount.text = $"+{coins.TotalCoins} {LocalizationUtils.Get(LocKey.CoinUnit)}";
+        txtWinCoinAmount.text = $"+{coins.TotalCoins} {GetLoc(LocKey.CoinUnit)}";
       }
 
       if (txtWinCoinSub != null)
       {
         if (coins.NoHintBonusCoins > 0)
         {
-          txtWinCoinSub.text = LocalizationUtils.Format(LocKey.HudWinCoinMasteryTag, coins.NoHintBonusCoins);
+          txtWinCoinSub.text = FormatLoc(LocKey.HudWinCoinMasteryTag, coins.NoHintBonusCoins);
         }
         else if (coins.ReplayCoins > 0)
         {
-          txtWinCoinSub.text = LocalizationUtils.Get(LocKey.HudWinCoinReplayTag);
+          txtWinCoinSub.text = GetLoc(LocKey.HudWinCoinReplayTag);
         }
         else
         {
-          txtWinCoinSub.text = LocalizationUtils.Get(LocKey.HudWinCoinClearTag);
+          txtWinCoinSub.text = GetLoc(LocKey.HudWinCoinClearTag);
         }
       }
 
-      IEconomyService econ = _economyService ?? EconomyServiceBridge.Economy;
-      int endBal = econ != null ? econ.Coins : coins.TotalCoins;
+      int endBal = _economyService != null ? _economyService.Coins : coins.TotalCoins;
       int startBal = runner != null ? runner.BalanceBeforeLastWin : Mathf.Max(0, endBal - coins.TotalCoins);
 
       if (txtWinWalletTotal != null) txtWinWalletTotal.text = startBal.ToString("N0");
@@ -650,9 +684,10 @@ namespace GheGame.Game.UI
         Mathf.Clamp(rawScreen.y, Screen.height * 0.25f, Screen.height * 0.68f),
         0f);
 
-      if (coinFlyVfx != null && winWalletPillRt != null)
+      ICoinFlyVfxView fly = CoinFlyView;
+      if (fly != null && winWalletPillRt != null)
       {
-        coinFlyVfx.PlayCoinBurst(
+        fly.PlayCoinBurst(
           originScreenPos,
           winWalletPillRt,
           coinsTotal,
@@ -688,7 +723,7 @@ namespace GheGame.Game.UI
 
     private void OnHintClicked()
     {
-      if (CheckLocked(TutorialAction.Hint, "btn_hint")) return;
+      if (CheckLocked("Hint", "btn_hint")) return;
       if (runner != null && runner.IsRunning) return;
 
       if (hintController != null)
@@ -702,10 +737,10 @@ namespace GheGame.Game.UI
       }
     }
 
-    private static bool CheckLocked(TutorialAction action, string targetName)
+    private bool CheckLocked(string actionName, string targetName)
     {
-      if (!InputGate.IsActionLocked(action)) return false;
-      InputGate.NotifyLockedTap(targetName);
+      if (_inputLock == null || !_inputLock.IsActionNameLocked(actionName)) return false;
+      _inputLock.NotifyLockedTap(targetName);
       return true;
     }
 
@@ -850,9 +885,9 @@ namespace GheGame.Game.UI
       string modeId = mode == EditToolMode.Anchor
         ? "btn_mode_anchor"
         : (mode == EditToolMode.Erase ? "btn_mode_erase" : "btn_mode_place");
-      if (InputGate.IsActive && !InputGate.Current.IsUiTargetAllowed(modeId))
+      if (_inputLock != null && _inputLock.IsActive && !_inputLock.IsUiTargetAllowed(modeId))
       {
-        InputGate.NotifyLockedTap(modeId);
+        _inputLock.NotifyLockedTap(modeId);
         return;
       }
       cameraController?.SetPanMode(false);
@@ -862,39 +897,35 @@ namespace GheGame.Game.UI
 
     private void OnHomeClicked()
     {
-      if (CheckLocked(TutorialAction.SystemNav, "btn_home")) return;
-      if (CloudTransition.IsTransitioning) return;
-      AudioManager.SetMusicDucked(false);
-      CloudTransition.TransitionToScene(mainMenuSceneName);
+      if (CheckLocked("SystemNav", "btn_home")) return;
+      if (_sceneNavigator != null && _sceneNavigator.IsTransitioning) return;
+      _audio?.SetMusicDucked(false);
+      _sceneNavigator?.TransitionToScene(mainMenuSceneName);
     }
 
     private void ShowChapterVictoryPopup()
     {
       if (!VictoryPopup.IsActive && panelVictory == null) return;
       HideStatus();
-      AudioManager.SetMusicDucked(true);
+      _audio?.SetMusicDucked(true);
       VictoryPopup.Show();
     }
 
     private void OnVictoryReplayClicked()
     {
-      if (CloudTransition.IsTransitioning || runner == null) return;
-      AudioManager.SetMusicDucked(false);
-      bool hasNext = _progressionService != null
-        ? _progressionService.TryGetNextChapterFirstIndex(out int nextIdx)
-        : GameSession.TryGetNextChapterFirstIndex(out nextIdx);
+      if ((_sceneNavigator != null && _sceneNavigator.IsTransitioning) || runner == null) return;
+      _audio?.SetMusicDucked(false);
+      int nextIdx = 0;
+      bool hasNext = _progressionService != null && _progressionService.TryGetNextChapterFirstIndex(out nextIdx);
       if (hasNext)
       {
-        if (_progressionService != null) _progressionService.SelectLevel(nextIdx);
-        else GameSession.SelectLevel(nextIdx);
-        string targetId = _progressionService != null ? _progressionService.CurrentLevelId : GameSession.CurrentLevelId;
-        if (_sceneNavigator != null) _sceneNavigator.TransitionAction(() => runner.LoadLevel(targetId));
-        else CloudTransition.TransitionAction(() => runner.LoadLevel(targetId));
+        _progressionService.SelectLevel(nextIdx);
+        string targetId = _progressionService.CurrentLevelId;
+        _sceneNavigator?.TransitionAction(() => runner.LoadLevel(targetId));
       }
       else
       {
-        if (_sceneNavigator != null) _sceneNavigator.TransitionToScene(mainMenuSceneName);
-        else CloudTransition.TransitionToScene(mainMenuSceneName);
+        _sceneNavigator?.TransitionToScene(mainMenuSceneName);
       }
     }
 
@@ -1019,7 +1050,7 @@ namespace GheGame.Game.UI
         _winCoinRoutine = null;
       }
       if (panelWinCoinBanner != null) panelWinCoinBanner.SetActive(false);
-      coinFlyVfx?.StopAndReset();
+      CoinFlyView?.StopAndReset();
     }
 
     private void PlayBudgetDepletedFeedback()
@@ -1253,17 +1284,17 @@ namespace GheGame.Game.UI
 
     private void OnResetCameraClicked()
     {
-      if (CheckLocked(TutorialAction.SystemNav, "btn_reset_camera")) return;
-      AudioManager.PlayButtonClick();
+      if (CheckLocked("SystemNav", "btn_reset_camera")) return;
+      _audio?.PlayButtonClick();
       HapticFeedback.LightTap();
       cameraController?.ResetToOverview();
     }
 
     private void OnPanCameraClicked()
     {
-      if (CheckLocked(TutorialAction.SystemNav, "btn_pan_camera")) return;
+      if (CheckLocked("SystemNav", "btn_pan_camera")) return;
       if (cameraController == null) return;
-      AudioManager.PlayButtonClick();
+      _audio?.PlayButtonClick();
       HapticFeedback.LightTap();
       cameraController.TogglePanMode();
     }

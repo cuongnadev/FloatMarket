@@ -1,15 +1,15 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using GheGame.Contracts.Assets;
+using GheGame.Contracts.Audio;
 using GheGame.Contracts.Economy;
 using GheGame.Contracts.Gameplay;
 using GheGame.Contracts.Navigation;
+using GheGame.Contracts.Tutorial;
 using GheGame.Core;
-using GheGame.Game.Audio;
 using GheGame.Game.Board;
 using GheGame.Game.Economy;
-using GheGame.Game.Tutorial;
-using GheGame.Game.UI;
 using UnityEngine;
 
 namespace GheGame.Game.Gameplay
@@ -81,28 +81,37 @@ namespace GheGame.Game.Gameplay
     private ILevelProgressionService _progressionService;
     private ISceneNavigator _sceneNavigator;
     private IModalStateRegistry _modalStates;
+    private IBoardAssetProvider _boardAssets;
+    private IAudioService _audio;
+    private IInputLockService _inputLock;
 
     public void InitializeServices(
       IEconomyService economy,
       ILevelProgressionService progression,
       ISceneNavigator sceneNavigator,
-      IModalStateRegistry modalStates)
+      IModalStateRegistry modalStates,
+      IBoardAssetProvider boardAssets,
+      IAudioService audio,
+      IInputLockService inputLock)
     {
       _economyService = economy;
       _progressionService = progression;
       _sceneNavigator = sceneNavigator;
       _modalStates = modalStates;
+      _boardAssets = boardAssets;
+      _audio = audio;
+      _inputLock = inputLock;
     }
 
     private void Awake()
     {
-      if (sprAlertCurrent == null)
+      if (sprAlertCurrent == null && _boardAssets != null)
       {
-        _cachedAlertCurrent = Resources.Load<Sprite>("Sprites/HUD/alert_current");
+        _cachedAlertCurrent = _boardAssets.LoadAlertCurrentSprite();
       }
-      if (sprAlertGate == null)
+      if (sprAlertGate == null && _boardAssets != null)
       {
-        _cachedAlertGate = Resources.Load<Sprite>("Sprites/HUD/alert_gate");
+        _cachedAlertGate = _boardAssets.LoadAlertGateSprite();
       }
     }
 
@@ -117,29 +126,34 @@ namespace GheGame.Game.Gameplay
 
     private void Update()
     {
-      bool isTransitioning = _sceneNavigator != null ? _sceneNavigator.IsTransitioning : CloudTransition.IsTransitioning;
-      bool isModalOpen = (_modalStates != null && _modalStates.IsAnyModalOpen) || RadioWheelUI.IsModalOpen;
+      bool isTransitioning = _sceneNavigator != null && _sceneNavigator.IsTransitioning;
+      bool isModalOpen = _modalStates != null && _modalStates.IsAnyModalOpen;
       if (isTransitioning || isModalOpen) return;
       if (Input.GetKeyDown(KeyCode.Space))
       {
-        if (!TutorialManager.BlocksShortcut(KeyCode.Space)) TogglePlayStop();
+        if (!IsShortcutBlocked(KeyCode.Space)) TogglePlayStop();
       }
       else if (Input.GetKeyDown(KeyCode.F) && IsRunning)
       {
-        if (!TutorialManager.BlocksShortcut(KeyCode.F)) ToggleFastForward();
+        if (!IsShortcutBlocked(KeyCode.F)) ToggleFastForward();
       }
       else if (Input.GetKeyDown(KeyCode.Z) && !IsRunning)
       {
-        if (!TutorialManager.BlocksShortcut(KeyCode.Z)) UndoLastStroke();
+        if (!IsShortcutBlocked(KeyCode.Z)) UndoLastStroke();
       }
       else if (Input.GetKeyDown(KeyCode.Y) && !IsRunning)
       {
-        if (!TutorialManager.BlocksShortcut(KeyCode.Y)) RedoLastStroke();
+        if (!IsShortcutBlocked(KeyCode.Y)) RedoLastStroke();
       }
       else if (Input.GetKeyDown(KeyCode.R) && !IsRunning)
       {
-        if (!TutorialManager.BlocksShortcut(KeyCode.R)) ResetBoard();
+        if (!IsShortcutBlocked(KeyCode.R)) ResetBoard();
       }
+    }
+
+    private bool IsShortcutBlocked(KeyCode key)
+    {
+      return _inputLock != null && _inputLock.BlocksKeyName(key.ToString());
     }
 
     public void TogglePlayStop()
@@ -306,32 +320,28 @@ namespace GheGame.Game.Gameplay
           yield return null;
         }
 
-        AudioManager.PlayVictory();
+        _audio?.PlayVictory();
         HapticFeedback.MediumTap();
-        IEconomyService econ = _economyService ?? EconomyServiceBridge.Economy;
-        BalanceBeforeLastWin = econ != null ? econ.Coins : 0;
+        BalanceBeforeLastWin = _economyService != null ? _economyService.Coins : 0;
         LastWinCoinReward = _progressionService != null
           ? _progressionService.MarkCurrentLevelCompleted(_usedHintInCurrentLevel)
-          : GameSession.MarkCurrentLevelCompleted(_usedHintInCurrentLevel);
+          : default;
         OnRunFinished?.Invoke(result);
 
         yield return PlayVictoryDepartureRoutine();
 
         _playRoutine = null;
 
-        bool isLastChapter = _progressionService != null
-          ? _progressionService.IsLastLevelOfCurrentChapter
-          : GameSession.IsLastLevelOfCurrentChapter;
+        bool isLastChapter = _progressionService != null && _progressionService.IsLastLevelOfCurrentChapter;
 
         if (isLastChapter)
         {
           OnChapterCompleted?.Invoke();
         }
-        else if (_progressionService != null ? _progressionService.AdvanceToNextLevel() : GameSession.TryAdvanceToNextLevel(out _))
+        else if (_progressionService != null && _progressionService.AdvanceToNextLevel())
         {
-          string nextId = _progressionService != null ? _progressionService.CurrentLevelId : GameSession.CurrentLevelId;
-          if (_sceneNavigator != null) _sceneNavigator.TransitionAction(() => LoadLevel(nextId));
-          else CloudTransition.TransitionAction(() => LoadLevel(nextId));
+          string nextId = _progressionService.CurrentLevelId;
+          _sceneNavigator?.TransitionAction(() => LoadLevel(nextId));
         }
         else
         {
@@ -341,7 +351,7 @@ namespace GheGame.Game.Gameplay
       else
       {
         board.BoatTransforms.TryGetValue(result.FailBoatN, out Transform failBoat);
-        AudioManager.PlayFail();
+        _audio?.PlayFail();
         HapticFeedback.ErrorBuzz();
         GameplayVFX.PlayFailImpact(
           failBoat,
@@ -363,7 +373,7 @@ namespace GheGame.Game.Gameplay
         {
           if (!fromFrame.Boats[b].Docked && toFrame.Boats[b].Docked)
           {
-            AudioManager.PlayDockSuccess();
+            _audio?.PlayDock();
             HapticFeedback.MediumTap();
             GameplayVFX.PlayDockCelebration(tr, board.MotherTransform);
             board.SetDockSlotDocked(toFrame.Boats[b].N, true);
@@ -383,7 +393,7 @@ namespace GheGame.Game.Gameplay
           else if (toFrame.Boats[b].Wait > fromFrame.Boats[b].Wait)
           {
             Vector3 pos = new Vector3(tr.position.x, -0.042f, tr.position.z);
-            AudioManager.PlayDropAnchor();
+            _audio?.PlayAnchorDrop();
             GameplayVFX.SpawnWaterRipple(pos, maxScale: 1.25f, duration: 0.45f, alpha: 0.80f, tint: new Color(0.95f, 0.78f, 0.28f, 0.85f));
           }
         }
@@ -416,7 +426,7 @@ namespace GheGame.Game.Gameplay
             anyUntriggeredBell = true;
           }
         }
-        if (anyUntriggeredBell) AudioManager.PlayBellRing(IsFastForward);
+        if (anyUntriggeredBell) _audio?.PlayBell(IsFastForward);
       }
 
       if (toFrame.GateOpenByChannel != null && fromFrame.GateOpenByChannel != null)
@@ -437,7 +447,7 @@ namespace GheGame.Game.Gameplay
         if (anyToggled)
         {
           board.SetGateStates(toFrame.GateOpenByChannel, instant: false);
-          AudioManager.PlayGateToggle(lastOpened, IsFastForward);
+          _audio?.PlayGate(lastOpened, IsFastForward);
         }
       }
     }
@@ -445,7 +455,7 @@ namespace GheGame.Game.Gameplay
     private void TriggerHyacinthClearFX(Cell cell, Vector3 boatWorldPos)
     {
       board.ClearHyacinthVisual(cell);
-      AudioManager.PlayHyacinthClear(IsFastForward);
+      _audio?.PlayHyacinth(IsFastForward);
       Vector3 pos = new Vector3(boatWorldPos.x, -0.042f, boatWorldPos.z);
       GameplayVFX.SpawnWaterRipple(pos, maxScale: 1.25f, duration: 0.45f, alpha: 0.80f, tint: new Color(0.45f, 0.85f, 0.48f, 0.88f));
     }
@@ -456,11 +466,11 @@ namespace GheGame.Game.Gameplay
       {
         case FailReason.AgainstCurrent:
           if (sprAlertCurrent != null) return sprAlertCurrent;
-          if (_cachedAlertCurrent == null) _cachedAlertCurrent = Resources.Load<Sprite>("Sprites/HUD/alert_current");
+          if (_cachedAlertCurrent == null) _cachedAlertCurrent = _boardAssets?.LoadAlertCurrentSprite();
           return _cachedAlertCurrent != null ? _cachedAlertCurrent : sprAlertCollision;
         case FailReason.HitClosedGate:
           if (sprAlertGate != null) return sprAlertGate;
-          if (_cachedAlertGate == null) _cachedAlertGate = Resources.Load<Sprite>("Sprites/HUD/alert_gate");
+          if (_cachedAlertGate == null) _cachedAlertGate = _boardAssets?.LoadAlertGateSprite();
           return _cachedAlertGate != null ? _cachedAlertGate : sprAlertCollision;
         default:
           return sprAlertCollision;
@@ -599,7 +609,7 @@ namespace GheGame.Game.Gameplay
             _bellFiredTick[b] = toTickIdx;
             Dir travelDir = DeltaToDir(bfB.Pos - (bfB.MidPos ?? bfA.Pos), bfB.Heading);
             board.RingBellVisual(bfB.Pos, travelDir);
-            AudioManager.PlayBellRing(IsFastForward);
+            _audio?.PlayBell(IsFastForward);
 
             if (toFrame.GateOpenByChannel != null && fromFrame.GateOpenByChannel != null)
             {
@@ -619,7 +629,7 @@ namespace GheGame.Game.Gameplay
               if (anyCh)
               {
                 board.SetGateStates(toFrame.GateOpenByChannel, instant: false);
-                AudioManager.PlayGateToggle(lastOpen, IsFastForward);
+                _audio?.PlayGate(lastOpen, IsFastForward);
               }
             }
           }
@@ -696,7 +706,7 @@ namespace GheGame.Game.Gameplay
             if (t >= 0.48f && b < _culvertInFiredTick.Length && _culvertInFiredTick[b] != toTickIdx)
             {
               _culvertInFiredTick[b] = toTickIdx;
-              AudioManager.PlayCulvertEnter(IsFastForward);
+              _audio?.PlayCulvert(IsFastForward);
               Vector3 mouth = GridCoords.CellToWorld(bfB.Pos, -0.042f);
               GameplayVFX.SpawnWaterRipple(mouth, maxScale: 1.05f, duration: 0.38f, alpha: 0.72f, tint: new Color(0.50f, 0.90f, 0.92f, 0.85f));
             }
@@ -721,7 +731,7 @@ namespace GheGame.Game.Gameplay
           if (t >= 0.42f && b < _culvertOutFiredTick.Length && _culvertOutFiredTick[b] != toTickIdx)
           {
             _culvertOutFiredTick[b] = toTickIdx;
-            AudioManager.PlayCulvertEnter(IsFastForward);
+            _audio?.PlayCulvert(IsFastForward);
             Vector3 exitPos = GridCoords.CellToWorld(bfB.Pos, -0.042f);
             GameplayVFX.SpawnWaterRipple(exitPos, maxScale: 1.15f, duration: 0.40f, alpha: 0.78f, tint: new Color(0.50f, 0.90f, 0.92f, 0.85f));
           }
@@ -757,7 +767,7 @@ namespace GheGame.Game.Gameplay
           {
             _boostFiredTick[b] = toTickIdx;
             board.PulseCurrentVisual(mid);
-            AudioManager.PlayCurrentBoost(IsFastForward);
+            _audio?.PlayCurrent(IsFastForward);
             Vector3 flowVec = GridCoords.DirToWorldVector(firstDir);
             Vector3 midWorld = GridCoords.CellToWorld(mid, -0.042f);
             Color boostTint = new Color(0.84f, 0.99f, 1.0f, 0.92f);

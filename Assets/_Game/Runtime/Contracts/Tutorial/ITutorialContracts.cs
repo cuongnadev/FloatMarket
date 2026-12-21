@@ -14,6 +14,7 @@ namespace GheGame.Contracts.Tutorial
     bool BlocksBoardInput { get; }
     bool BlocksCameraInput { get; }
     bool IsActionNameLocked(string actionName);
+    bool IsUiTargetAllowed(string targetKey);
     bool BlocksKeyName(string keyName);
     void NotifyLockedTap(string targetKey);
     event Action OnLockStateChanged;
@@ -23,6 +24,9 @@ namespace GheGame.Contracts.Tutorial
   public interface ITutorialConfigProvider
   {
     string LoadTutorialConfigJson();
+#if UNITY_5_3_OR_NEWER
+    TMPro.TMP_FontAsset LoadGameFont();
+#endif
   }
 
   /// <summary>Persists tutorial chain progress independently of storage backend.</summary>

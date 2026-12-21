@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using GheGame.Contracts.Tutorial;
 using GheGame.Core;
-using GheGame.Game.Gameplay;
 using UnityEngine;
 
 namespace GheGame.Game.Tutorial
@@ -21,12 +21,32 @@ namespace GheGame.Game.Tutorial
   /// Centralized B5 interaction lock filter for gameplay, HUD, camera, and keyboard shortcuts.
   /// Any blocked interaction leaves board/UI untouched and invokes OnLockedTap (0.3s highlight shake + telemetry).
   /// </summary>
-  public sealed class InputGate
+  public sealed class InputGate : IInputLockService
   {
     public static InputGate Current { get; private set; }
 
     public static bool IsActive => Current != null && Current._active;
     public static bool BlocksCameraInput => IsActive;
+
+    bool IInputLockService.IsActive => _active;
+    bool IInputLockService.BlocksBoardInput => _active && !CanPerform(TutorialAction.BoardDraw);
+    bool IInputLockService.BlocksCameraInput => _active;
+
+    public bool IsActionNameLocked(string actionName)
+    {
+      if (!_active || string.IsNullOrEmpty(actionName)) return false;
+      return Enum.TryParse(actionName, true, out TutorialAction parsed) && !CanPerform(parsed);
+    }
+
+    public bool BlocksKeyName(string keyName)
+    {
+      if (!_active || string.IsNullOrEmpty(keyName)) return false;
+      return Enum.TryParse(keyName, true, out KeyCode key) && BlocksShortcut(key);
+    }
+
+    void IInputLockService.NotifyLockedTap(string targetKey) => RaiseLockedTap(targetKey);
+
+    public event Action OnLockStateChanged;
 
     public static bool IsActionLocked(TutorialAction action)
     {
@@ -123,9 +143,10 @@ namespace GheGame.Game.Tutorial
       }
 
       OnStateChanged?.Invoke();
+      OnLockStateChanged?.Invoke();
     }
 
-    public void RefreshPlayRecoveryState(PathDrawerInput pathDrawer)
+    public void RefreshPlayRecoveryState(ITutorialGameplayAdapter pathDrawer)
     {
       if (!_active || _stepKind != TutorialStepKind.Play)
       {
@@ -143,6 +164,7 @@ namespace GheGame.Game.Tutorial
       if (!_active || _stepKind != TutorialStepKind.Practice || _hintUnlockedForStep) return;
       _hintUnlockedForStep = true;
       OnStateChanged?.Invoke();
+      OnLockStateChanged?.Invoke();
     }
 
     public void Clear()
@@ -154,6 +176,7 @@ namespace GheGame.Game.Tutorial
       _hintUnlockedForStep = false;
       _allowDrawRecoveryOnPlay = false;
       OnStateChanged?.Invoke();
+      OnLockStateChanged?.Invoke();
     }
 
     public bool CanPerform(TutorialAction action)
@@ -208,7 +231,7 @@ namespace GheGame.Game.Tutorial
       return true;
     }
 
-    public bool IsBoardCellStartAllowed(Cell cell, Level level, PathDrawerInput pathDrawer)
+    public bool IsBoardCellStartAllowed(Cell cell, Level level, ITutorialGameplayAdapter pathDrawer)
     {
       if (!_active) return true;
       if (level == null || !level.InBounds(cell)) return false;
@@ -290,7 +313,7 @@ namespace GheGame.Game.Tutorial
       return false;
     }
 
-    private static bool IsCellAllowedForBoat(Cell cell, Level level, PathDrawerInput pathDrawer, int boatN)
+    private static bool IsCellAllowedForBoat(Cell cell, Level level, ITutorialGameplayAdapter pathDrawer, int boatN)
     {
       if (IsCellOwnedByBoatStartOrNeighbor(cell, level, boatN)) return true;
       if (pathDrawer != null && pathDrawer.IsCellInBoatComponent(cell, boatN)) return true;

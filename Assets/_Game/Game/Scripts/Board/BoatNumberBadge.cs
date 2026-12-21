@@ -1,3 +1,4 @@
+using GheGame.Contracts.Cosmetics;
 using GheGame.Contracts.Localization;
 using GheGame.Game.Localization;
 using TMPro;
@@ -10,7 +11,7 @@ namespace GheGame.Game.Board
   /// - Switches to a countdown badge (~2 -> ~1) when paused on an Anchor before restoring the boat number.
   /// - Also renders the "ĐÍCH" / "GOAL" banner on the Mother Boat, updating automatically via ILocalizationService.
   /// </summary>
-  public sealed class BoatNumberBadge : MonoBehaviour
+  public sealed class BoatNumberBadge : MonoBehaviour, IBoatBadgeHandle
   {
     private static Sprite _circleSprite;
     private static Sprite _goalPillSprite;

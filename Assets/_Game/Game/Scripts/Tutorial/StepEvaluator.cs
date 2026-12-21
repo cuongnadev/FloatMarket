@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using GheGame.Contracts.Tutorial;
 using GheGame.Core;
-using GheGame.Game.Gameplay;
 
 namespace GheGame.Game.Tutorial
 {
@@ -16,14 +16,14 @@ namespace GheGame.Game.Tutorial
   {
     public readonly StepEvalTrigger Trigger;
     public readonly Level Level;
-    public readonly PathDrawerInput PathDrawer;
+    public readonly ITutorialGameplayAdapter PathDrawer;
     public readonly bool RetractedDuringStroke;
     public readonly EditToolMode ActiveMode;
 
     public StepEvalContext(
       StepEvalTrigger trigger,
       Level level,
-      PathDrawerInput pathDrawer,
+      ITutorialGameplayAdapter pathDrawer,
       bool retractedDuringStroke,
       EditToolMode activeMode)
     {
@@ -136,14 +136,14 @@ namespace GheGame.Game.Tutorial
         ctx.PathDrawer.TotalUsed > 0));
     }
 
-    private static bool IsSimulationWinning(Level level, PathDrawerInput pathDrawer)
+    private static bool IsSimulationWinning(Level level, ITutorialGameplayAdapter pathDrawer)
     {
       Placement placement = pathDrawer.BuildPlacement();
       RunResult result = Simulation.Run(level, placement);
       return result != null && result.Outcome == Outcome.Won;
     }
 
-    private bool IsBoatConnectedToGoal(Level level, PathDrawerInput pathDrawer, int boatN)
+    private bool IsBoatConnectedToGoal(Level level, ITutorialGameplayAdapter pathDrawer, int boatN)
     {
       if ((level.Boats == null || level.Boats.Count <= 1) && IsSimulationWinning(level, pathDrawer))
       {
@@ -176,7 +176,7 @@ namespace GheGame.Game.Tutorial
           if (!level.InBounds(nb) || _bfsVisited.Contains(nb)) continue;
 
           Dir[] nbSides = pathDrawer.GetEffectiveCellSides(level, nb);
-          if (nbSides != null && PathDrawerInput.HasSide(nbSides, d.Opp()))
+          if (nbSides != null && HasSide(nbSides, d.Opp()))
           {
             _bfsVisited.Add(nb);
             _bfsQueue.Enqueue(nb);
@@ -184,6 +184,15 @@ namespace GheGame.Game.Tutorial
         }
       }
 
+      return false;
+    }
+
+    private static bool HasSide(Dir[] sides, Dir dir)
+    {
+      for (int i = 0; i < sides.Length; i++)
+      {
+        if (sides[i] == dir) return true;
+      }
       return false;
     }
 

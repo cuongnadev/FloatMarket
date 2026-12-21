@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
+using GheGame.Contracts.Audio;
 using GheGame.Contracts.Gameplay;
 using GheGame.Core;
-using GheGame.Game.Audio;
 using GheGame.Game.Board;
 using UnityEngine;
 
@@ -63,10 +63,12 @@ namespace GheGame.Game.Gameplay
     private int _spawnSequence;
 
     private ILevelProgressionService _progressionService;
+    private IAudioService _audio;
 
-    public void InitializeServices(ILevelProgressionService progression)
+    public void InitializeServices(ILevelProgressionService progression, IAudioService audio)
     {
       _progressionService = progression;
+      _audio = audio;
     }
 
     private void Awake()
@@ -210,15 +212,15 @@ namespace GheGame.Game.Gameplay
       if (nextPieces.Count == 0 && nextAnchors.Count == 0)
       {
         _boostFlashTimer = 0.65f;
-        if (allowAudio) AudioManager.PlayButtonClick();
+        if (allowAudio) _audio?.PlayButtonClick();
         return true;
       }
 
-      if (consumeBooster && !(_progressionService != null ? _progressionService.TryConsumeHintBooster() : GameSession.TryConsumeHintBooster()))
+      if (consumeBooster && (_progressionService == null || !_progressionService.TryConsumeHintBooster()))
       {
         if (allowAudio)
         {
-          AudioManager.PlayBudgetEmpty();
+          _audio?.PlayBudgetEmpty();
           HapticFeedback.ErrorBuzz();
         }
         OnHintStateChanged?.Invoke();
@@ -243,7 +245,7 @@ namespace GheGame.Game.Gameplay
       _boostFlashTimer = 0.55f;
       if (allowAudio)
       {
-        AudioManager.PlayDockSuccess();
+        _audio?.PlayDock();
         HapticFeedback.LightTap();
       }
 

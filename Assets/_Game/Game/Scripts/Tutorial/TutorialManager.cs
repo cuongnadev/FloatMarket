@@ -1,10 +1,10 @@
 using System.Collections;
+using GheGame.Contracts.Audio;
+using GheGame.Contracts.Localization;
+using GheGame.Contracts.Navigation;
+using GheGame.Contracts.Tutorial;
 using GheGame.Core;
-using GheGame.Game.Audio;
-using GheGame.Game.Board;
 using GheGame.Game.Gameplay;
-using GheGame.Game.Localization;
-using GheGame.Game.UI;
 using UnityEngine;
 
 namespace GheGame.Game.Tutorial
@@ -39,13 +39,13 @@ namespace GheGame.Game.Tutorial
       return InputGate.Current != null && InputGate.Current.BlocksShortcut(key);
     }
 
-    [Header("Gameplay System References")]
-    [SerializeField] private BoardBuilder3D board;
-    [SerializeField] private PathDrawerInput pathDrawer;
-    [SerializeField] private GameplayRunner runner;
-    [SerializeField] private GameplayHUDController hud;
-    [SerializeField] private HintGhostController hintController;
-    [SerializeField] private PortraitCameraController cameraController;
+    [Header("Gameplay System References (wired by GameplaySceneInstaller)")]
+    [SerializeField] private MonoBehaviour board;
+    [SerializeField] private MonoBehaviour pathDrawer;
+    [SerializeField] private MonoBehaviour runner;
+    [SerializeField] private MonoBehaviour hud;
+    [SerializeField] private MonoBehaviour hintController;
+    [SerializeField] private MonoBehaviour cameraController;
 
     [Header("Overlay Rendering")]
     [SerializeField] private Canvas hudCanvas;
@@ -53,6 +53,17 @@ namespace GheGame.Game.Tutorial
     [SerializeField] private Sprite handSprite;
 
     public TutorialState State { get; private set; } = TutorialState.Idle;
+    public IInputLockService InputLock => _inputGate;
+    public ITutorialProgressService ProgressService => _progressStore;
+
+    private ITutorialBoardAdapter _boardAdapter;
+    private ITutorialGameplayAdapter _gameplayAdapter;
+    private ITutorialHudAdapter _hudAdapter;
+    private IAudioService _audio;
+    private ILocalizationService _loc;
+    private ISceneNavigator _sceneNavigator;
+    private ITutorialConfigProvider _configProvider;
+    private bool _eventsSubscribed;
 
     private TutorialConfigDto _config;
     private TutorialProgressStore _progressStore;
@@ -75,26 +86,59 @@ namespace GheGame.Game.Tutorial
     private bool _exitRecordedForCurrentStep;
     private Coroutine _startChainRoutine;
 
+    public void InitializeServices(
+      ITutorialBoardAdapter boardAdapter,
+      ITutorialGameplayAdapter gameplayAdapter,
+      ITutorialHudAdapter hudAdapter,
+      IAudioService audio,
+      ILocalizationService localization,
+      ISceneNavigator sceneNavigator,
+      ITutorialConfigProvider configProvider)
+    {
+      UnsubscribeEvents();
+
+      _boardAdapter = boardAdapter;
+      _gameplayAdapter = gameplayAdapter;
+      _hudAdapter = hudAdapter;
+      _audio = audio;
+      _loc = localization;
+      _sceneNavigator = sceneNavigator;
+      _configProvider = configProvider;
+
+      string configJson = _configProvider != null ? _configProvider.LoadTutorialConfigJson() : null;
+      _config = !string.IsNullOrEmpty(configJson)
+        ? TutorialConfigLoader.ParseJson(configJson)
+        : TutorialConfigLoader.LoadFromResources();
+
+      _targetResolver = new TutorialTargetResolver(hudCanvas, _boardAdapter, _gameplayAdapter, _hudAdapter);
+      if (_overlay != null)
+      {
+        Destroy(_overlay.gameObject);
+        _overlay = null;
+      }
+
+      var overlayGo = new GameObject("TutorialOverlay_Runtime");
+      overlayGo.transform.SetParent(transform, false);
+      _overlay = overlayGo.AddComponent<TutorialOverlay>();
+      _overlay.Initialize(hudCanvas, _boardAdapter, _gameplayAdapter, _hudAdapter, _targetResolver, spotlightShader, _inputGate, _loc, _configProvider?.LoadGameFont());
+
+      _demoPlayer = new DemoPlayer();
+      _demoPlayer.Initialize(_overlay.DemoLayerParent, handSprite, _overlay.GameFont, _boardAdapter, _targetResolver);
+
+      if (isActiveAndEnabled) SubscribeEvents();
+      ScheduleChainEvaluation();
+    }
+
     private void Awake()
     {
       _instance = this;
       ResolveMissingReferences();
 
-      _config = TutorialConfigLoader.LoadFromResources();
       _progressStore = new TutorialProgressStore();
       _analytics = TutorialAnalyticsLogger.CreateDefault();
       _inputGate = new InputGate();
       _inputGate.AttachAsCurrent();
       _evaluator = new StepEvaluator();
-      _targetResolver = new TutorialTargetResolver(hudCanvas, board, pathDrawer, hud);
-
-      var overlayGo = new GameObject("TutorialOverlay_Runtime");
-      overlayGo.transform.SetParent(transform, false);
-      _overlay = overlayGo.AddComponent<TutorialOverlay>();
-      _overlay.Initialize(hudCanvas, board, pathDrawer, hud, _targetResolver, spotlightShader, _inputGate);
-
-      _demoPlayer = new DemoPlayer();
-      _demoPlayer.Initialize(_overlay.DemoLayerParent, handSprite, _overlay.GameFont, board, _targetResolver);
     }
 
     private void OnDestroy()
@@ -125,22 +169,22 @@ namespace GheGame.Game.Tutorial
       RecordMidStepExitIfActive("app_quit");
     }
 
-    private void OnEnable()
+    private void SubscribeEvents()
     {
-      if (runner != null)
+      if (_eventsSubscribed) return;
+      _eventsSubscribed = true;
+
+      if (_gameplayAdapter != null)
       {
-        runner.OnLevelLoaded += HandleLevelLoaded;
-        runner.OnRunStateChanged += HandleRunStateChanged;
+        _gameplayAdapter.OnLevelLoaded += HandleLevelLoaded;
+        _gameplayAdapter.OnRunStateChanged += HandleRunStateChanged;
+        _gameplayAdapter.OnBoardEditedDetailed += HandleBoardEdited;
+        _gameplayAdapter.OnStrokeEnded += HandleStrokeEnded;
+        _gameplayAdapter.OnModeChanged += HandleModeChanged;
       }
-      if (pathDrawer != null)
+      if (_hudAdapter != null)
       {
-        pathDrawer.OnBoardEditedDetailed += HandleBoardEdited;
-        pathDrawer.OnStrokeEnded += HandleStrokeEnded;
-        pathDrawer.OnModeChanged += HandleModeChanged;
-      }
-      if (hud != null)
-      {
-        hud.OnHintButtonUsed += HandleHintBulbUsed;
+        _hudAdapter.OnHintButtonUsed += HandleHintBulbUsed;
       }
       if (_overlay != null)
       {
@@ -155,25 +199,28 @@ namespace GheGame.Game.Tutorial
       {
         _inputGate.OnLockedTap += HandleLockedTap;
       }
-      LocalizationUtils.OnLanguageChanged += HandleLanguageChanged;
+      if (_loc != null)
+      {
+        _loc.OnLanguageChanged += HandleLanguageChanged;
+      }
     }
 
-    private void OnDisable()
+    private void UnsubscribeEvents()
     {
-      if (runner != null)
+      if (!_eventsSubscribed) return;
+      _eventsSubscribed = false;
+
+      if (_gameplayAdapter != null)
       {
-        runner.OnLevelLoaded -= HandleLevelLoaded;
-        runner.OnRunStateChanged -= HandleRunStateChanged;
+        _gameplayAdapter.OnLevelLoaded -= HandleLevelLoaded;
+        _gameplayAdapter.OnRunStateChanged -= HandleRunStateChanged;
+        _gameplayAdapter.OnBoardEditedDetailed -= HandleBoardEdited;
+        _gameplayAdapter.OnStrokeEnded -= HandleStrokeEnded;
+        _gameplayAdapter.OnModeChanged -= HandleModeChanged;
       }
-      if (pathDrawer != null)
+      if (_hudAdapter != null)
       {
-        pathDrawer.OnBoardEditedDetailed -= HandleBoardEdited;
-        pathDrawer.OnStrokeEnded -= HandleStrokeEnded;
-        pathDrawer.OnModeChanged -= HandleModeChanged;
-      }
-      if (hud != null)
-      {
-        hud.OnHintButtonUsed -= HandleHintBulbUsed;
+        _hudAdapter.OnHintButtonUsed -= HandleHintBulbUsed;
       }
       if (_overlay != null)
       {
@@ -188,8 +235,14 @@ namespace GheGame.Game.Tutorial
       {
         _inputGate.OnLockedTap -= HandleLockedTap;
       }
-      LocalizationUtils.OnLanguageChanged -= HandleLanguageChanged;
+      if (_loc != null)
+      {
+        _loc.OnLanguageChanged -= HandleLanguageChanged;
+      }
     }
+
+    private void OnEnable() => SubscribeEvents();
+    private void OnDisable() => UnsubscribeEvents();
 
     private void Start()
     {
@@ -232,7 +285,7 @@ namespace GheGame.Game.Tutorial
         {
           _hint40Triggered = true;
           _inputGate.UnlockHintBulbForCurrentStep();
-          hud?.SetHintButtonHighlight(true);
+          _hudAdapter?.SetHintButtonHighlight(true);
           _analytics.RecordHintBulb40s(_activeChain.id, _activeStep.id, CurrentLevelId(), _stepElapsedSec);
         }
       }
@@ -253,7 +306,7 @@ namespace GheGame.Game.Tutorial
 
     private IEnumerator EvaluateLevelTutorialRoutine()
     {
-      while (board == null || board.CurrentLevel == null || CloudTransition.IsTransitioning)
+      while (_boardAdapter == null || _boardAdapter.CurrentLevel == null || (_sceneNavigator != null && _sceneNavigator.IsTransitioning))
       {
         yield return null;
       }
@@ -265,7 +318,7 @@ namespace GheGame.Game.Tutorial
         yield return null;
       }
 
-      if (CloudTransition.IsTransitioning || (runner != null && runner.IsRunning))
+      if ((_sceneNavigator != null && _sceneNavigator.IsTransitioning) || (_gameplayAdapter != null && _gameplayAdapter.IsRunning))
       {
         _startChainRoutine = null;
         yield break;
@@ -274,7 +327,7 @@ namespace GheGame.Game.Tutorial
       _progressStore.Load();
       TutorialChainDto chain = TutorialMechanicDetector.SelectActiveChain(
         _config,
-        board.CurrentLevel,
+        _boardAdapter.CurrentLevel,
         _progressStore,
         skipDesignScaffolds: true);
 
@@ -304,7 +357,7 @@ namespace GheGame.Game.Tutorial
       }
 
       _resumedColdPlay = resumeIdx > 0 && chain.steps[resumeIdx].StepKind == TutorialStepKind.Play &&
-                         (pathDrawer == null || pathDrawer.TotalUsed == 0);
+                         (_gameplayAdapter == null || _gameplayAdapter.TotalUsed == 0);
       State = TutorialState.Running;
       _analytics.RecordChainStarted(chain.id, CurrentLevelId(), resumeIdx);
       EnterStep(resumeIdx);
@@ -329,24 +382,24 @@ namespace GheGame.Game.Tutorial
       _progressStore.SetActiveStep(_activeChain.id, stepIndex);
       _analytics.RecordStepEnter(_activeChain.id, _activeStep.id, CurrentLevelId());
 
-      if (cameraController != null)
+      if (_boardAdapter != null)
       {
-        cameraController.SetPanMode(false);
-        cameraController.ResetToOverview(instant: false);
+        _boardAdapter.SetPanMode(false);
+        _boardAdapter.ResetCameraToOverview(instant: false);
       }
 
-      bool isBoardEmpty = pathDrawer == null || pathDrawer.TotalUsed == 0;
+      bool isBoardEmpty = _gameplayAdapter == null || _gameplayAdapter.TotalUsed == 0;
       _inputGate.ConfigureStep(_activeStep, _resumedColdPlay && isBoardEmpty);
       _resumedColdPlay = false;
 
-      if (hud != null)
+      if (_hudAdapter != null)
       {
         bool shouldPulsePlay = _activeStep.StepKind == TutorialStepKind.Play ||
                                (_activeStep.target != null &&
                                 string.Equals(_activeStep.target.kind, "play_button", System.StringComparison.OrdinalIgnoreCase) &&
                                 _activeStep.target.pulse);
-        hud.SetPlayButtonPulse(shouldPulsePlay);
-        hud.SetHintButtonHighlight(false);
+        _hudAdapter.SetPlayButtonPulse(shouldPulsePlay);
+        _hudAdapter.SetHintButtonHighlight(false);
       }
 
       _overlay?.ShowStep(_activeStep, _activeStepIndex, _activeChain.steps.Count);
@@ -358,7 +411,7 @@ namespace GheGame.Game.Tutorial
       if (State != TutorialState.Running || _activeStep == null) return;
 
       _analytics.RecordStepComplete(_activeChain.id, _activeStep.id, CurrentLevelId(), _stepElapsedSec);
-      AudioManager.PlayDockSuccess();
+      _audio?.PlayDock();
       HapticFeedback.LightTap();
 
       int nextIdx = _activeStepIndex + 1;
@@ -395,10 +448,10 @@ namespace GheGame.Game.Tutorial
       _inputGate?.Clear();
       _demoPlayer?.Stop();
       _overlay?.HideImmediate();
-      if (hud != null)
+      if (_hudAdapter != null)
       {
-        hud.SetPlayButtonPulse(false);
-        hud.SetHintButtonHighlight(false);
+        _hudAdapter.SetPlayButtonPulse(false);
+        _hudAdapter.SetHintButtonHighlight(false);
       }
     }
 
@@ -407,7 +460,7 @@ namespace GheGame.Game.Tutorial
       if (State != TutorialState.Running || _activeStep == null) return;
       if (!_inputGate.CanPerform(TutorialAction.Next)) return;
 
-      AudioManager.PlayButtonClick();
+      _audio?.PlayButtonClick();
       _analytics.RecordNextPressed(_activeChain.id, _activeStep.id, CurrentLevelId(), _stepElapsedSec);
       CompleteCurrentStep();
     }
@@ -416,7 +469,7 @@ namespace GheGame.Game.Tutorial
     {
       if (State != TutorialState.Running || _activeChain == null || _activeStep == null) return;
 
-      AudioManager.PlayButtonClick();
+      _audio?.PlayButtonClick();
       HapticFeedback.LightTap();
       _progressStore.MarkChainSkipped(_activeChain.id);
       _analytics.RecordSkip(_activeChain.id, _activeStep.id, CurrentLevelId(), _stepElapsedSec);
@@ -444,11 +497,11 @@ namespace GheGame.Game.Tutorial
     {
       if (State != TutorialState.Running || _activeStep == null || diff == null) return;
 
-      if (pathDrawer != null)
+      if (_gameplayAdapter != null)
       {
-        _inputGate.RefreshPlayRecoveryState(pathDrawer);
-        if (!pathDrawer.LastEditWasClearAll &&
-            !pathDrawer.LastEditWasUndoRedo &&
+        _inputGate.RefreshPlayRecoveryState(_gameplayAdapter);
+        if (!_gameplayAdapter.LastEditWasClearAll &&
+            !_gameplayAdapter.LastEditWasUndoRedo &&
             diff.RemovedPieces != null &&
             diff.RemovedPieces.Count > 0)
         {
@@ -459,20 +512,20 @@ namespace GheGame.Game.Tutorial
 
     private void HandleStrokeEnded()
     {
-      if (State != TutorialState.Running || _activeStep == null || board == null || pathDrawer == null)
+      if (State != TutorialState.Running || _activeStep == null || _boardAdapter == null || _gameplayAdapter == null)
       {
         _retractedDuringStroke = false;
         return;
       }
 
-      _inputGate.RefreshPlayRecoveryState(pathDrawer);
+      _inputGate.RefreshPlayRecoveryState(_gameplayAdapter);
 
       var ctx = new StepEvalContext(
         StepEvalTrigger.StrokeEnded,
-        board.CurrentLevel,
-        pathDrawer,
+        _boardAdapter.CurrentLevel,
+        _gameplayAdapter,
         _retractedDuringStroke,
-        pathDrawer.CurrentMode);
+        _gameplayAdapter.CurrentMode);
       bool completed = _evaluator.Evaluate(_activeStep, in ctx);
       _retractedDuringStroke = false;
 
@@ -484,12 +537,12 @@ namespace GheGame.Game.Tutorial
 
     private void HandleModeChanged(EditToolMode mode)
     {
-      if (State != TutorialState.Running || _activeStep == null || board == null || pathDrawer == null) return;
+      if (State != TutorialState.Running || _activeStep == null || _boardAdapter == null || _gameplayAdapter == null) return;
 
       var ctx = new StepEvalContext(
         StepEvalTrigger.ModeChanged,
-        board.CurrentLevel,
-        pathDrawer,
+        _boardAdapter.CurrentLevel,
+        _gameplayAdapter,
         false,
         mode);
       if (_evaluator.Evaluate(_activeStep, in ctx))
@@ -500,15 +553,15 @@ namespace GheGame.Game.Tutorial
 
     private void HandleRunStateChanged(bool isRunning)
     {
-      if (!isRunning || State != TutorialState.Running || _activeStep == null || board == null || pathDrawer == null)
+      if (!isRunning || State != TutorialState.Running || _activeStep == null || _boardAdapter == null || _gameplayAdapter == null)
         return;
 
       var ctx = new StepEvalContext(
         StepEvalTrigger.PlayPressed,
-        board.CurrentLevel,
-        pathDrawer,
+        _boardAdapter.CurrentLevel,
+        _gameplayAdapter,
         false,
-        pathDrawer.CurrentMode);
+        _gameplayAdapter.CurrentMode);
       if (_evaluator.Evaluate(_activeStep, in ctx))
       {
         CompleteCurrentStep();
@@ -537,7 +590,7 @@ namespace GheGame.Game.Tutorial
 
     private string CurrentLevelId()
     {
-      return board != null && board.CurrentLevel != null ? board.CurrentLevel.Id : string.Empty;
+      return _boardAdapter != null && _boardAdapter.CurrentLevel != null ? _boardAdapter.CurrentLevel.Id : string.Empty;
     }
 
     private void ResolveMissingReferences()
@@ -545,36 +598,6 @@ namespace GheGame.Game.Tutorial
       if (_referencesResolved) return;
       _referencesResolved = true;
 
-      if (board == null)
-      {
-        board = FindObjectOfType<BoardBuilder3D>();
-        GameLog.Warn(board != null ? "[TutorialManager] board not assigned in Inspector; resolved via FindObjectOfType." : "[TutorialManager] Missing BoardBuilder3D reference.");
-      }
-      if (pathDrawer == null)
-      {
-        pathDrawer = FindObjectOfType<PathDrawerInput>();
-        GameLog.Warn(pathDrawer != null ? "[TutorialManager] pathDrawer not assigned in Inspector; resolved via FindObjectOfType." : "[TutorialManager] Missing PathDrawerInput reference.");
-      }
-      if (runner == null)
-      {
-        runner = FindObjectOfType<GameplayRunner>();
-        GameLog.Warn(runner != null ? "[TutorialManager] runner not assigned in Inspector; resolved via FindObjectOfType." : "[TutorialManager] Missing GameplayRunner reference.");
-      }
-      if (hud == null)
-      {
-        hud = FindObjectOfType<GameplayHUDController>();
-        GameLog.Warn(hud != null ? "[TutorialManager] hud not assigned in Inspector; resolved via FindObjectOfType." : "[TutorialManager] Missing GameplayHUDController reference.");
-      }
-      if (hintController == null)
-      {
-        hintController = FindObjectOfType<HintGhostController>();
-        GameLog.Warn(hintController != null ? "[TutorialManager] hintController not assigned in Inspector; resolved via FindObjectOfType." : "[TutorialManager] Missing HintGhostController reference.");
-      }
-      if (cameraController == null)
-      {
-        cameraController = FindObjectOfType<PortraitCameraController>();
-        GameLog.Warn(cameraController != null ? "[TutorialManager] cameraController not assigned in Inspector; resolved via FindObjectOfType." : "[TutorialManager] Missing PortraitCameraController reference.");
-      }
       if (hudCanvas == null)
       {
         hudCanvas = GetComponent<Canvas>();

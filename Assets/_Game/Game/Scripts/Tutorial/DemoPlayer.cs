@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using GheGame.Contracts.Tutorial;
 using GheGame.Core;
-using GheGame.Game.Board;
 using GheGame.Game.UI;
 using TMPro;
 using UnityEngine;
@@ -33,7 +33,7 @@ namespace GheGame.Game.Tutorial
     private readonly List<RectTransform> _orderBadgeRts = new List<RectTransform>(3);
     private readonly List<int> _orderBadgeBoatNs = new List<int>(3);
 
-    private BoardBuilder3D _board;
+    private ITutorialBoardAdapter _board;
     private TutorialTargetResolver _resolver;
     private RectTransform _overlayRoot;
     private RectTransform _handRt;
@@ -60,7 +60,7 @@ namespace GheGame.Game.Tutorial
       RectTransform overlayRoot,
       Sprite handSprite,
       TMP_FontAsset font,
-      BoardBuilder3D board,
+      ITutorialBoardAdapter board,
       TutorialTargetResolver resolver)
     {
       _overlayRoot = overlayRoot;
@@ -378,7 +378,7 @@ namespace GheGame.Game.Tutorial
         RectTransform rt = _orderBadgeRts[i];
         if (rt == null) continue;
 
-        if (_board.BoatTransforms.TryGetValue(boatN, out Transform tr) && tr != null)
+        if (_board.TryGetBoatTransform(boatN, out Transform tr) && tr != null)
         {
           Vector3 sp = cam.WorldToScreenPoint(tr.position + Vector3.up * 0.65f);
           rt.gameObject.SetActive(true);

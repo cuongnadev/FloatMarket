@@ -4,6 +4,12 @@ using UnityEngine;
 
 namespace GheGame.Contracts.Cosmetics
 {
+  public interface IBoatBadgeHandle
+  {
+    void SetWaitCount(int waitTicks);
+    void SetVisible(bool visible);
+  }
+
   /// <summary>
   /// Shared 3D cosmetic rendering contract so Shop and Gameplay consume Cosmetics
   /// without direct Feature-to-Feature references.
@@ -30,7 +36,7 @@ namespace GheGame.Contracts.Cosmetics
       Vector3 localOffset,
       float localScale);
     void AttachMotherBoatProp(Transform motherRoot, string propId, BoatPropSpec spec);
-    void AttachBoatBadge(Transform boatRoot, int boatNumber);
+    IBoatBadgeHandle AttachBoatBadge(Transform boatRoot, int boatNumber);
     void AttachMotherGoalBadge(Transform motherRoot);
     void ClearMaterialCache();
   }

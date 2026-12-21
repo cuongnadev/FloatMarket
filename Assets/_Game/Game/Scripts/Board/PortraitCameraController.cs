@@ -1,7 +1,7 @@
 using System;
+using GheGame.Contracts.Navigation;
+using GheGame.Contracts.Tutorial;
 using GheGame.Game.Gameplay;
-using GheGame.Game.Tutorial;
-using GheGame.Game.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -73,29 +73,61 @@ namespace GheGame.Game.Board
 
     private readonly Plane _boardGroundPlane = new Plane(Vector3.up, new Vector3(0f, -0.044f, 0f));
 
+    private IInputLockService _inputLock;
+    private ISceneNavigator _sceneNavigator;
+    private IModalStateRegistry _modalStates;
+    private bool _runnerSubscribed;
+
+    public void InitializeServices(
+      GameplayRunner runnerRef,
+      PathDrawerInput pathDrawerRef,
+      IInputLockService inputLock,
+      ISceneNavigator sceneNavigator,
+      IModalStateRegistry modalStates)
+    {
+      if (_runnerSubscribed && runner != null)
+      {
+        runner.OnRunStateChanged -= HandleRunStateChanged;
+        runner.OnLevelLoaded -= HandleLevelLoaded;
+        _runnerSubscribed = false;
+      }
+
+      if (runner == null) runner = runnerRef;
+      if (pathDrawer == null) pathDrawer = pathDrawerRef;
+      _inputLock = inputLock;
+      _sceneNavigator = sceneNavigator;
+      _modalStates = modalStates;
+
+      if (isActiveAndEnabled && runner != null)
+      {
+        runner.OnRunStateChanged += HandleRunStateChanged;
+        runner.OnLevelLoaded += HandleLevelLoaded;
+        _runnerSubscribed = true;
+      }
+    }
+
     private void Awake()
     {
       if (board == null) board = GetComponent<BoardBuilder3D>();
-      if (runner == null) runner = FindObjectOfType<GameplayRunner>();
-      if (pathDrawer == null) pathDrawer = FindObjectOfType<PathDrawerInput>();
     }
 
     private void OnEnable()
     {
-      if (runner == null) runner = FindObjectOfType<GameplayRunner>();
-      if (runner != null)
+      if (runner != null && !_runnerSubscribed)
       {
         runner.OnRunStateChanged += HandleRunStateChanged;
         runner.OnLevelLoaded += HandleLevelLoaded;
+        _runnerSubscribed = true;
       }
     }
 
     private void OnDisable()
     {
-      if (runner != null)
+      if (runner != null && _runnerSubscribed)
       {
         runner.OnRunStateChanged -= HandleRunStateChanged;
         runner.OnLevelLoaded -= HandleLevelLoaded;
+        _runnerSubscribed = false;
       }
       IsGestureActive = false;
       _pinching = false;
@@ -222,7 +254,9 @@ namespace GheGame.Game.Board
       if (!_hasBaseFit || _cam == null) return;
       if (GameplayVFX.IsShakingCamera) return;
 
-      bool blockedByUiModal = CloudTransition.IsTransitioning || TutorialManager.BlocksCameraInput || RadioWheelUI.IsModalOpen;
+      bool blockedByUiModal = (_sceneNavigator != null && _sceneNavigator.IsTransitioning)
+        || (_inputLock != null && _inputLock.BlocksCameraInput)
+        || (_modalStates != null && _modalStates.IsModalOpen("radio_wheel"));
       bool isRunning = runner != null && runner.IsRunning;
       bool isDeparting = isRunning && runner.IsDeparting;
 

@@ -10,6 +10,7 @@ namespace GheGame.Contracts.UI
   {
     bool IsWheelOpen { get; }
     bool IsModalOpen { get; }
+    RectTransform FloatingButtonRect { get; }
     void SetToastCallback(Action<string, float> callback);
   }
 
@@ -38,6 +39,7 @@ namespace GheGame.Contracts.UI
       float audioVolumeScale = 1f,
       bool playFinalRewardChime = true,
       float paceScale = 1f);
+    void StopAndReset();
   }
 }
 #endif

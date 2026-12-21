@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using GheGame.Contracts.Audio;
+using GheGame.Contracts.Navigation;
+using GheGame.Contracts.Tutorial;
 using GheGame.Core;
-using GheGame.Game.Audio;
 using GheGame.Game.Board;
-using GheGame.Game.Tutorial;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -83,8 +84,29 @@ namespace GheGame.Game.Gameplay
     private GameObject _headObj;
     private SpriteRenderer _headSr;
     private Camera _mainCam;
-    private bool _cameraControllerLookedUp;
     private bool _mainCamLookedUp;
+
+    private IAudioService _audio;
+    private IInputLockService _inputLock;
+    private ISceneNavigator _sceneNavigator;
+    private IModalStateRegistry _modalStates;
+    private Func<Cell, bool> _boardStartLockCheck;
+
+    public void InitializeServices(
+      IAudioService audio,
+      IInputLockService inputLock,
+      ISceneNavigator sceneNavigator,
+      IModalStateRegistry modalStates,
+      PortraitCameraController cameraControllerRef,
+      Func<Cell, bool> boardStartLockCheck = null)
+    {
+      _audio = audio;
+      _inputLock = inputLock;
+      _sceneNavigator = sceneNavigator;
+      _modalStates = modalStates;
+      _boardStartLockCheck = boardStartLockCheck;
+      if (cameraController == null) cameraController = cameraControllerRef;
+    }
 
     public int MaxTotalBudget { get { SyncBoardIfNeeded(); return _engine.MaxTotalBudget; } }
     public int TotalUsed { get { SyncBoardIfNeeded(); return _engine.TotalUsed; } }
@@ -97,11 +119,6 @@ namespace GheGame.Game.Gameplay
 
     private void Awake()
     {
-      if (!_cameraControllerLookedUp && cameraController == null && board != null)
-      {
-        _cameraControllerLookedUp = true;
-        cameraController = board.GetComponent<PortraitCameraController>();
-      }
       CreateCursorHighlight();
       CreateHeadMarker();
     }
@@ -155,17 +172,14 @@ namespace GheGame.Game.Gameplay
 
     private void Update()
     {
-      if (!InputEnabled || UI.CloudTransition.IsTransitioning || TutorialManager.BlocksBoardInput || UI.RadioWheelUI.IsModalOpen || board == null || board.CurrentLevel == null)
+      bool isTransitioning = _sceneNavigator != null && _sceneNavigator.IsTransitioning;
+      bool blocksBoard = _inputLock != null && _inputLock.BlocksBoardInput;
+      bool isRadioOpen = _modalStates != null && _modalStates.IsModalOpen("radio_wheel");
+      if (!InputEnabled || isTransitioning || blocksBoard || isRadioOpen || board == null || board.CurrentLevel == null)
       {
         HideCursor();
         CancelActiveStroke();
         return;
-      }
-
-      if (!_cameraControllerLookedUp && cameraController == null && board != null)
-      {
-        _cameraControllerLookedUp = true;
-        cameraController = board.GetComponent<PortraitCameraController>();
       }
 
       if (Input.touchCount >= 2 || (cameraController != null && (cameraController.IsGestureActive || cameraController.IsPanModeActive)))
@@ -191,9 +205,9 @@ namespace GheGame.Game.Gameplay
           return;
         }
 
-        if (InputGate.IsActive && !InputGate.Current.IsBoardCellStartAllowed(cell, board.CurrentLevel, this))
+        if (_inputLock != null && _inputLock.IsActive && _boardStartLockCheck != null && !_boardStartLockCheck(cell))
         {
-          InputGate.NotifyLockedTap("board_locked_cell");
+          _inputLock.NotifyLockedTap("board_locked_cell");
           return;
         }
 
@@ -395,25 +409,25 @@ namespace GheGame.Game.Gameplay
 
       if (diff.AnchorDropped)
       {
-        AudioManager.PlayDropAnchor();
+        _audio?.PlayAnchorDrop();
         HapticFeedback.MediumTap();
       }
       else if (diff.PlayPlaceAudio)
       {
         _strokeRetractCombo = 0;
-        AudioManager.PlayPlaceTrack(_strokePlaceCombo++);
+        _audio?.PlayPlace(_strokePlaceCombo++);
         HapticFeedback.LightTap();
       }
       else if (diff.PlayEraseAudio)
       {
         _strokePlaceCombo = 0;
-        AudioManager.PlayEraseTrack(_strokeRetractCombo++);
+        _audio?.PlayErase(_strokeRetractCombo++);
         HapticFeedback.LightTap();
       }
 
       if (diff.EmitBudgetWarning)
       {
-        AudioManager.PlayBudgetEmpty();
+        _audio?.PlayBudgetEmpty();
         HapticFeedback.ErrorBuzz();
         OnBudgetDepleted?.Invoke();
       }
@@ -719,7 +733,7 @@ namespace GheGame.Game.Gameplay
       {
         _isUndoRedo = false;
       }
-      AudioManager.PlayButtonClick();
+      _audio?.PlayButtonClick();
       HapticFeedback.LightTap();
       OnStrokeEnded?.Invoke();
     }
@@ -739,7 +753,7 @@ namespace GheGame.Game.Gameplay
       {
         _isUndoRedo = false;
       }
-      AudioManager.PlayButtonClick();
+      _audio?.PlayButtonClick();
       HapticFeedback.LightTap();
       OnStrokeEnded?.Invoke();
     }

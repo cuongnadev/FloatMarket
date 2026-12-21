@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using GheGame.Contracts.Assets;
+using GheGame.Contracts.Cosmetics;
 using GheGame.Contracts.Economy;
 using GheGame.Contracts.Gameplay;
 using GheGame.Core;
@@ -66,7 +68,7 @@ namespace GheGame.Game.Board
     public float BoatBaseScale => boatScale;
 
     private readonly Dictionary<int, DockSlotMarker> _dockMarkers = new Dictionary<int, DockSlotMarker>();
-    private readonly Dictionary<int, BoatNumberBadge> _boatBadges = new Dictionary<int, BoatNumberBadge>(4);
+    private readonly Dictionary<int, IBoatBadgeHandle> _boatBadges = new Dictionary<int, IBoatBadgeHandle>(4);
     private readonly HashSet<Cell> _boatStartCells = new HashSet<Cell>();
     private readonly Vector3[] _uiCorners = new Vector3[4];
     private Transform _boardRoot;
@@ -123,17 +125,25 @@ namespace GheGame.Game.Board
     private IShopService _shopService;
     private ILevelProgressionService _progressionService;
     private ILevelRepository _levelRepo;
+    private IBoardAssetProvider _boardAssets;
+    private ICosmeticVisualService _cosmetics;
 
     public void InitializeServices(
       IEconomyService economy,
       IShopService shop,
       ILevelProgressionService progression,
-      ILevelRepository levelRepo)
+      ILevelRepository levelRepo,
+      IBoardAssetProvider boardAssets,
+      ICosmeticVisualService cosmetics,
+      Light dirLight)
     {
       _economyService = economy;
       _shopService = shop;
       _progressionService = progression;
       _levelRepo = levelRepo;
+      _boardAssets = boardAssets;
+      _cosmetics = cosmetics;
+      if (dirLight != null) _cachedDirLight = dirLight;
     }
 
     private void Awake()
@@ -161,7 +171,7 @@ namespace GheGame.Game.Board
     {
       InitMaterialsAndPrefabs();
       string idToLoad = useSessionLevel
-        ? (_progressionService != null ? _progressionService.CurrentLevelId : GameSession.CurrentLevelId)
+        ? (_progressionService != null ? _progressionService.CurrentLevelId : levelId)
         : levelId;
       BuildLevel(idToLoad);
     }
@@ -233,7 +243,7 @@ namespace GheGame.Game.Board
       if (currentShader != null)
       {
         _matWaterCurrent = new Material(currentShader);
-        _texCurrentArrow = Resources.Load<Texture2D>("Sprites/Board/tex_current_arrow");
+        _texCurrentArrow = _boardAssets?.LoadCurrentArrowTexture();
         if (_texCurrentArrow != null)
         {
           _texCurrentArrow.wrapMode = TextureWrapMode.Repeat;
@@ -245,24 +255,24 @@ namespace GheGame.Game.Board
       _matBankSand = CreateFlatToonMat(toonShader, "#E5C38E", "#C8A46E", 0f);
       ApplySoftCastShadowProperties(_matBankSand);
 
-      _prefabBoat = Resources.Load<GameObject>("Prefabs/Boat");
-      _prefabMother = Resources.Load<GameObject>("Prefabs/Mother");
-      _prefabBank = Resources.Load<GameObject>("Prefabs/Bank_Palm");
-      _prefabHyacinth = Resources.Load<GameObject>("Prefabs/Hyacinth");
-      _prefabBell = Resources.Load<GameObject>("Prefabs/Bell");
-      _prefabGate = Resources.Load<GameObject>("Prefabs/Gate");
-      _prefabCulvert = Resources.Load<GameObject>("Prefabs/Culvert");
-      _prefabAnchor = Resources.Load<GameObject>("Prefabs/Anchor");
-      _prefabPoleWatermelon = Resources.Load<GameObject>("Prefabs/Pole_Watermelon");
-      _prefabPolePineapple = Resources.Load<GameObject>("Prefabs/Pole_Pineapple");
+      _prefabBoat = _boardAssets?.LoadBoatPrefab();
+      _prefabMother = _boardAssets?.LoadMotherPrefab();
+      _prefabBank = _boardAssets?.LoadBankPrefab();
+      _prefabHyacinth = _boardAssets?.LoadHyacinthPrefab();
+      _prefabBell = _boardAssets?.LoadBellPrefab();
+      _prefabGate = _boardAssets?.LoadGatePrefab();
+      _prefabCulvert = _boardAssets?.LoadCulvertPrefab();
+      _prefabAnchor = _boardAssets?.LoadAnchorPrefab();
+      _prefabPoleWatermelon = _boardAssets?.LoadPoleWatermelonPrefab();
+      _prefabPolePineapple = _boardAssets?.LoadPolePineapplePrefab();
 
-      _sprWaterGrid = Resources.Load<Sprite>("Sprites/Board/tile_water_grid");
-      _sprPlayerStraight = Resources.Load<Sprite>("Sprites/Board/track_player_straight");
-      _sprPlayerCurve = Resources.Load<Sprite>("Sprites/Board/track_player_curve");
-      _sprPlayerSwitch = Resources.Load<Sprite>("Sprites/Board/track_player_switch");
-      _sprFixedStraight = Resources.Load<Sprite>("Sprites/Board/track_fixed_straight");
-      _sprFixedCurve = Resources.Load<Sprite>("Sprites/Board/track_fixed_curve");
-      _sprMergeT = Resources.Load<Sprite>("Sprites/Board/track_merge_t");
+      _sprWaterGrid = _boardAssets?.LoadWaterGridSprite();
+      _sprPlayerStraight = _boardAssets?.LoadPlayerStraightSprite();
+      _sprPlayerCurve = _boardAssets?.LoadPlayerCurveSprite();
+      _sprPlayerSwitch = _boardAssets?.LoadPlayerSwitchSprite();
+      _sprFixedStraight = _boardAssets?.LoadFixedStraightSprite();
+      _sprFixedCurve = _boardAssets?.LoadFixedCurveSprite();
+      _sprMergeT = _boardAssets?.LoadMergeTSprite();
     }
 
     private static void ApplySoftCastShadowProperties(Material mat)
@@ -378,24 +388,24 @@ namespace GheGame.Game.Board
       GridCoords.Rotate90CCW = rotateBoard90CCW;
       if (cameraController == null) cameraController = GetComponent<PortraitCameraController>();
       if (_mainCam == null) _mainCam = Camera.main;
-      if (_cachedDirLight == null) _cachedDirLight = FindObjectOfType<Light>();
 
-      IShopService shop = _shopService ?? EconomyServiceBridge.Shop;
-      IEconomyService econ = _economyService ?? EconomyServiceBridge.Economy;
-      RiverThemeSpec riverTheme = shop.GetEquippedRiverTheme();
-      CosmeticThemeApplier.ApplyRiverTheme(
-        riverTheme,
-        _matWater,
-        _matBankSand,
-        _mainCam,
-        _cachedDirLight,
-        out _activeCameraBgColor);
+      RiverThemeSpec riverTheme = _shopService?.GetEquippedRiverTheme();
+      if (_cosmetics != null && riverTheme != null)
+      {
+        _cosmetics.ApplyRiverTheme(
+          riverTheme,
+          _matWater,
+          _matBankSand,
+          _mainCam,
+          _cachedDirLight,
+          out _activeCameraBgColor);
+      }
 
-      _activeBoatSkinId = econ.EquippedBoatSkin;
-      _activeBoatSkin = shop.GetEquippedBoatSkin();
-      _activePropId = econ.EquippedBoatProp;
-      _activePropSpec = shop.GetEquippedBoatProp();
-      GameplayVFX.ApplyWakeVfxSpec(shop.GetEquippedWakeVfx());
+      _activeBoatSkinId = _economyService != null ? _economyService.EquippedBoatSkin : EconomyDefaults.BoatDefaultId;
+      _activeBoatSkin = _shopService?.GetEquippedBoatSkin();
+      _activePropId = _economyService != null ? _economyService.EquippedBoatProp : EconomyDefaults.PropDefaultId;
+      _activePropSpec = _shopService?.GetEquippedBoatProp();
+      GameplayVFX.ApplyWakeVfxSpec(_shopService?.GetEquippedWakeVfx());
 
       CurrentLevel = _levelRepo != null ? _levelRepo.LoadLevel(id) : LevelIO.LoadFromResources(id);
       _boardRoot = new GameObject("BoardRoot_" + CurrentLevel.Id).transform;
@@ -451,7 +461,7 @@ namespace GheGame.Game.Board
 
     public void SetBoatWaitCount(int boatN, int waitTicks)
     {
-      if (_boatBadges.TryGetValue(boatN, out BoatNumberBadge badge) && badge != null)
+      if (_boatBadges.TryGetValue(boatN, out IBoatBadgeHandle badge) && badge != null)
       {
         badge.SetWaitCount(waitTicks);
       }
@@ -459,7 +469,7 @@ namespace GheGame.Game.Board
 
     public void SetBoatBadgeVisible(int boatN, bool visible)
     {
-      if (_boatBadges.TryGetValue(boatN, out BoatNumberBadge badge) && badge != null)
+      if (_boatBadges.TryGetValue(boatN, out IBoatBadgeHandle badge) && badge != null)
       {
         badge.SetVisible(visible);
       }
@@ -640,9 +650,9 @@ namespace GheGame.Game.Board
             mother.transform.localScale = Vector3.one * motherScale;
             mother.name = "MotherBoat";
             MotherTransform = mother.transform;
-            CosmeticThemeApplier.ApplyMotherMaterial(mother.transform, _activeBoatSkinId, _activeBoatSkin);
-            CosmeticThemeApplier.AttachMotherBoatProp(mother.transform, _activePropId, _activePropSpec);
-            BoatNumberBadge.AttachMotherGoal(mother.transform);
+            _cosmetics?.ApplyMotherMaterial(mother.transform, _activeBoatSkinId, _activeBoatSkin);
+            _cosmetics?.AttachMotherBoatProp(mother.transform, _activePropId, _activePropSpec);
+            _cosmetics?.AttachMotherGoalBadge(mother.transform);
             _ambientMotion?.RegisterBoat(mother.transform);
           }
           break;
@@ -750,18 +760,20 @@ namespace GheGame.Game.Board
       boat.name = $"Boat_{boatDef.N}_{boatDef.Goods}";
       boat.transform.localScale = Vector3.one * boatScale;
 
-      Material boatMat = CosmeticThemeApplier.GetOrCreateBoatMaterial(
-        _activeBoatSkinId,
-        _activeBoatSkin,
-        boatDef.N,
-        GetBoatMaterial(boatDef.N));
+      Material boatMat = _cosmetics != null
+        ? _cosmetics.GetOrCreateBoatMaterial(
+          _activeBoatSkinId,
+          _activeBoatSkin,
+          boatDef.N,
+          GetBoatMaterial(boatDef.N))
+        : GetBoatMaterial(boatDef.N);
       if (boatMat != null)
       {
         MeshRenderer mr = boat.GetComponentInChildren<MeshRenderer>();
         if (mr != null) mr.sharedMaterial = boatMat;
       }
 
-      CosmeticThemeApplier.AttachSmallBoatProp(
+      _cosmetics?.AttachSmallBoatProp(
         boat.transform,
         _activePropId,
         _activePropSpec,
@@ -772,7 +784,7 @@ namespace GheGame.Game.Board
         poleLocalScale);
 
       BoatTransforms[boatDef.N] = boat.transform;
-      BoatNumberBadge badge = BoatNumberBadge.Attach(boat.transform, boatDef.N);
+      IBoatBadgeHandle badge = _cosmetics?.AttachBoatBadge(boat.transform, boatDef.N);
       if (badge != null) _boatBadges[boatDef.N] = badge;
       _ambientMotion?.RegisterBoat(boat.transform);
     }
