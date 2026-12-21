@@ -3,6 +3,8 @@
     "rootNamespace": "GheGame.Game",
     "references": [
         "GheGame.Core",
+        "GheGame.Core.Unity",
+        "GheGame.Contracts",
         "Unity.TextMeshPro",
         "GheGame.Data"
     ],

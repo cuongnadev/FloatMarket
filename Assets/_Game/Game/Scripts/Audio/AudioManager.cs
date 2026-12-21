@@ -102,6 +102,8 @@ namespace GheGame.Game.Audio
       _instance = null;
       OnBgmVolumeChanged = null;
       OnPlaybackStateChanged = null;
+      GheGame.Core.Unity.CoreUiSfxHooks.PlayButtonClick = null;
+      GheGame.Core.Unity.CoreUiSfxHooks.PlayCloudWhoosh = null;
     }
 
     private static void EnsureVolumesLoaded()
@@ -174,6 +176,8 @@ namespace GheGame.Game.Audio
       if (_sfxCoin == null) _sfxCoin = CreateFallbackCoinClip();
 
       ApplyVolumes();
+      GheGame.Core.Unity.CoreUiSfxHooks.PlayButtonClick = PlayButtonClick;
+      GheGame.Core.Unity.CoreUiSfxHooks.PlayCloudWhoosh = PlayCloudWhoosh;
       RadioService.Initialize(this, _library);
     }
 

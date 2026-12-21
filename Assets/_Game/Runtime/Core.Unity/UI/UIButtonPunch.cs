@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using GheGame.Game.Audio;
+using GheGame.Core.Unity;
 
 namespace GheGame.Game.UI
 {
@@ -87,7 +87,7 @@ namespace GheGame.Game.UI
       StopAllMotion();
       _isPressed = true;
       _targetMult = pressScale;
-      AudioManager.PlayButtonClick();
+      CoreUiSfxHooks.PlayButtonClick?.Invoke();
       StartSmoothScale();
     }
 

@@ -1,7 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using GheGame.Game.Audio;
+using GheGame.Core.Unity;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -193,7 +193,7 @@ namespace GheGame.Game.UI
       _canvas.enabled = true;
       EnsureWallCoversScreen(out float sweepDist);
       ApplyLayerSweepPositions(-sweepDist, 0f);
-      AudioManager.PlayCloudWhoosh();
+      CoreUiSfxHooks.PlayCloudWhoosh?.Invoke();
 
       yield return HoldCloudsRoutine(0.06f);
 
@@ -234,7 +234,7 @@ namespace GheGame.Game.UI
       _canvas.enabled = true;
       EnsureWallCoversScreen(out float sweepDist);
       ApplyLayerSweepPositions(-sweepDist, 0f);
-      AudioManager.PlayCloudWhoosh();
+      CoreUiSfxHooks.PlayCloudWhoosh?.Invoke();
 
       // Phase 1: Sweep clouds upward over the old river board (0.72s)
       yield return SweepRoutine(-sweepDist, 0f, duration: 0.72f, easeOut: true);
