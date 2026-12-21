@@ -1,3 +1,4 @@
+using GheGame.Contracts.Localization;
 using GheGame.Game.Localization;
 using TMPro;
 using UnityEngine;
@@ -7,12 +8,18 @@ namespace GheGame.Game.Board
   /// <summary>
   /// Circular order badge (1, 2, 3) floating above each boat roof and continuously facing the Camera (billboard).
   /// - Switches to a countdown badge (~2 -> ~1) when paused on an Anchor before restoring the boat number.
-  /// - Also renders the "ĐÍCH" / "GOAL" banner on the Mother Boat, updating automatically with LocalizationUtils.
+  /// - Also renders the "ĐÍCH" / "GOAL" banner on the Mother Boat, updating automatically via ILocalizationService.
   /// </summary>
   public sealed class BoatNumberBadge : MonoBehaviour
   {
     private static Sprite _circleSprite;
     private static Sprite _goalPillSprite;
+    private static ILocalizationService _localization;
+
+    public static void BindLocalization(ILocalizationService localization)
+    {
+      _localization = localization;
+    }
 
     private int _boatN;
     private bool _isMotherGoal;
@@ -24,18 +31,18 @@ namespace GheGame.Game.Board
 
     private void OnEnable()
     {
-      if (_isMotherGoal)
+      if (_isMotherGoal && _localization != null)
       {
-        LocalizationUtils.OnLanguageChanged += RefreshGoalText;
+        _localization.OnLanguageChanged += RefreshGoalText;
         RefreshGoalText();
       }
     }
 
     private void OnDisable()
     {
-      if (_isMotherGoal)
+      if (_isMotherGoal && _localization != null)
       {
-        LocalizationUtils.OnLanguageChanged -= RefreshGoalText;
+        _localization.OnLanguageChanged -= RefreshGoalText;
       }
     }
 
@@ -124,15 +131,18 @@ namespace GheGame.Game.Board
       badge._bgRenderer = sr;
       badge._tmp = tmp;
       badge.RefreshGoalText();
-      LocalizationUtils.OnLanguageChanged -= badge.RefreshGoalText;
-      LocalizationUtils.OnLanguageChanged += badge.RefreshGoalText;
+      if (_localization != null)
+      {
+        _localization.OnLanguageChanged -= badge.RefreshGoalText;
+        _localization.OnLanguageChanged += badge.RefreshGoalText;
+      }
     }
 
     private void RefreshGoalText()
     {
       if (_tmp != null)
       {
-        _tmp.text = LocalizationUtils.Get(LocKey.BoardGoalBadge);
+        _tmp.text = _localization != null ? _localization.Get(LocKey.BoardGoalBadge) : LocKey.BoardGoalBadge;
       }
     }
 

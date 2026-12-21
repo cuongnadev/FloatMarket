@@ -19,7 +19,17 @@ namespace GheGame.Composition.Installers
           AppCompositionRoot.ModalStates);
       }
 
+      Light dirLight = Object.FindObjectOfType<Light>();
       ShopPreviewStage3D stage = Object.FindObjectOfType<ShopPreviewStage3D>(true);
+      if (stage != null)
+      {
+        stage.InitializeServices(
+          AppCompositionRoot.Cosmetics,
+          AppCompositionRoot.BoardAssets,
+          AppCompositionRoot.WakeVfx,
+          dirLight);
+      }
+
       ShopSceneController controller = Object.FindObjectOfType<ShopSceneController>(true);
       if (controller != null)
       {
@@ -27,7 +37,12 @@ namespace GheGame.Composition.Installers
           AppCompositionRoot.Economy,
           AppCompositionRoot.Shop,
           AppCompositionRoot.SceneNavigator,
-          stage);
+          stage,
+          AppCompositionRoot.Audio,
+          AppCompositionRoot.Localization,
+          AppCompositionRoot.ModalStates,
+          AppCompositionRoot.Cosmetics,
+          AppCompositionRoot.WakeVfx);
       }
     }
   }

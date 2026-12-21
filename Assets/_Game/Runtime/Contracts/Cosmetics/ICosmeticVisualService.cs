@@ -18,11 +18,20 @@ namespace GheGame.Contracts.Cosmetics
       Light dirLight,
       out Color cameraBgColor);
 
-    void ApplyBoatSkin(GameObject boatGo, int boatNumber, string skinId, BoatSkinSpec spec);
-    void ApplyMotherSkin(GameObject motherGo, string skinId, BoatSkinSpec spec);
-    void ApplyBoatProp(GameObject boatGo, string propId, BoatPropSpec spec);
-    void ApplyMotherProp(GameObject motherGo, string propId, BoatPropSpec spec);
-    void CreateOrUpdateBoatBadge(GameObject boatGo, int boatNumber);
+    Material GetOrCreateBoatMaterial(string skinId, BoatSkinSpec spec, int boatNumber, Material fallbackMat);
+    void ApplyMotherMaterial(Transform motherRoot, string skinId, BoatSkinSpec spec);
+    void AttachSmallBoatProp(
+      Transform boatRoot,
+      string propId,
+      BoatPropSpec spec,
+      string goods,
+      GameObject defaultWatermelonPrefab,
+      GameObject defaultPineapplePrefab,
+      Vector3 localOffset,
+      float localScale);
+    void AttachMotherBoatProp(Transform motherRoot, string propId, BoatPropSpec spec);
+    void AttachBoatBadge(Transform boatRoot, int boatNumber);
+    void AttachMotherGoalBadge(Transform motherRoot);
     void ClearMaterialCache();
   }
 }

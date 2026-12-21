@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using GheGame.Contracts.Assets;
+using GheGame.Core.Unity.UI;
 using GheGame.Game.Economy;
 using UnityEngine;
 
@@ -14,6 +16,12 @@ namespace GheGame.Game.Board
   {
     private const string PropInstanceName = "CosmeticProp";
     private const string OriginalMotherKey = "__original_mother__";
+    private static ICosmeticAssetProvider _assetProvider;
+
+    public static void BindAssetProvider(ICosmeticAssetProvider provider)
+    {
+      _assetProvider = provider;
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticCache()
@@ -109,7 +117,8 @@ namespace GheGame.Game.Board
       Texture2D skinTex = null;
       if (spec != null && !string.IsNullOrEmpty(spec.texturePrefix))
       {
-        skinTex = Resources.Load<Texture2D>($"{spec.texturePrefix}_boat{boatN}");
+        _assetProvider ??= new ResourcesCosmeticAssetProvider();
+        skinTex = _assetProvider.LoadBoatSkinTexture(spec.texturePrefix, boatN);
       }
 
       if (skinTex == null &&
@@ -180,9 +189,12 @@ namespace GheGame.Game.Board
       }
 
       string effectiveId = string.IsNullOrEmpty(skinId) ? EconomyDefaults.BoatDefaultId : skinId;
-      Texture2D skinTex = (spec != null && !string.IsNullOrEmpty(spec.texturePrefix))
-        ? Resources.Load<Texture2D>($"{spec.texturePrefix}_mother")
-        : null;
+      Texture2D skinTex = null;
+      if (spec != null && !string.IsNullOrEmpty(spec.texturePrefix))
+      {
+        _assetProvider ??= new ResourcesCosmeticAssetProvider();
+        skinTex = _assetProvider.LoadMotherSkinTexture(spec.texturePrefix);
+      }
 
       if (skinTex == null &&
           (spec == null || string.Equals(effectiveId, EconomyDefaults.BoatDefaultId, StringComparison.Ordinal)))
@@ -326,14 +338,7 @@ namespace GheGame.Game.Board
       }
     }
 
-    public static Color ParseColor(string hex, Color fallback)
-    {
-      if (!string.IsNullOrEmpty(hex) && ColorUtility.TryParseHtmlString(hex, out Color col))
-      {
-        return col;
-      }
-      return fallback;
-    }
+    public static Color ParseColor(string hex, Color fallback) => ColorHexParser.Parse(hex, fallback);
 
     private static void SetColorIfHas(Material mat, int propId, Color col)
     {

@@ -1,14 +1,15 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using GheGame.Contracts.Audio;
+using GheGame.Contracts.Cosmetics;
 using GheGame.Contracts.Economy;
+using GheGame.Contracts.Localization;
 using GheGame.Contracts.Navigation;
-using GheGame.Game.Audio;
-using GheGame.Game.Board;
+using GheGame.Contracts.UI;
 using GheGame.Game.Economy;
 using GheGame.Game.Gameplay;
 using GheGame.Game.Localization;
-using GheGame.Game.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -49,7 +50,7 @@ namespace GheGame.Game.Shop
 
     [Header("Scene & Stage References")]
     [SerializeField] private ShopPreviewStage3D previewStage;
-    [SerializeField] private RadioWheelUI radioWheel;
+    [SerializeField] private MonoBehaviour radioWheel;
     [SerializeField] private string mainMenuSceneName = SceneNames.MainMenu;
 
     [Header("Scene-Authored Top & Stage Controls")]
@@ -85,7 +86,16 @@ namespace GheGame.Game.Shop
     private IEconomyService _economy;
     private IShopService _shop;
     private ISceneNavigator _sceneNavigator;
+    private IAudioService _audio;
+    private ILocalizationService _loc;
+    private IModalStateRegistry _modalStates;
+    private ICosmeticVisualService _cosmetics;
+    private IWakeVfxService _wakeVfx;
+    private ShopPresenter _presenter;
+    private bool _eventsSubscribed;
     private ShopItemCardView.StyleAssets _cardAssets;
+
+    private IRadioWheelView RadioWheelView => radioWheel as IRadioWheelView;
     private readonly Dictionary<string, Sprite> _iconMap = new Dictionary<string, Sprite>(20, StringComparer.Ordinal);
     private readonly List<ShopItemCardView> _cardPool = new List<ShopItemCardView>(8);
 
@@ -101,21 +111,62 @@ namespace GheGame.Game.Shop
       IEconomyService economy,
       IShopService shop,
       ISceneNavigator sceneNavigator,
-      ShopPreviewStage3D stage)
+      ShopPreviewStage3D stage,
+      IAudioService audio = null,
+      ILocalizationService localization = null,
+      IModalStateRegistry modalStates = null,
+      ICosmeticVisualService cosmetics = null,
+      IWakeVfxService wakeVfx = null)
     {
+      UnsubscribeEvents();
       _economy = economy;
       _shop = shop;
       _sceneNavigator = sceneNavigator;
+      _audio = audio;
+      _loc = localization;
+      _modalStates = modalStates;
+      _cosmetics = cosmetics;
+      _wakeVfx = wakeVfx;
+      _presenter = new ShopPresenter(economy, shop);
       if (previewStage == null && stage != null) previewStage = stage;
+      RadioWheelView?.SetToastCallback((msg, duration) => ShowToast(msg, duration));
+      if (isActiveAndEnabled) SubscribeEvents();
+    }
+
+    private void SubscribeEvents()
+    {
+      if (_eventsSubscribed) return;
+      _eventsSubscribed = true;
+      if (_economy != null)
+      {
+        _economy.OnBalanceChanged += HandleBalanceChanged;
+        _economy.OnLoadoutChanged += HandleLoadoutChanged;
+      }
+      if (_loc != null) _loc.OnLanguageChanged += ApplyLocalization;
+    }
+
+    private void UnsubscribeEvents()
+    {
+      if (!_eventsSubscribed) return;
+      _eventsSubscribed = false;
+      if (_economy != null)
+      {
+        _economy.OnBalanceChanged -= HandleBalanceChanged;
+        _economy.OnLoadoutChanged -= HandleLoadoutChanged;
+      }
+      if (_loc != null) _loc.OnLanguageChanged -= ApplyLocalization;
     }
 
     private void Awake()
     {
-      _economy ??= EconomyServiceBridge.Economy;
-      _shop ??= EconomyServiceBridge.Shop;
-
-      if (previewStage == null) previewStage = FindObjectOfType<ShopPreviewStage3D>();
-      if (radioWheel == null) radioWheel = GetComponentInChildren<RadioWheelUI>(true);
+      if (radioWheel == null)
+      {
+        MonoBehaviour[] mbs = GetComponentsInChildren<MonoBehaviour>(true);
+        for (int i = 0; i < mbs.Length; i++)
+        {
+          if (mbs[i] is IRadioWheelView) { radioWheel = mbs[i]; break; }
+        }
+      }
 
       _cardAssets = new ShopItemCardView.StyleAssets
       {
@@ -148,24 +199,17 @@ namespace GheGame.Game.Shop
 
       if (toastGo != null) toastGo.SetActive(false);
 
-      if (radioWheel != null)
-      {
-        radioWheel.SetToastCallback((msg, duration) => ShowToast(msg, duration));
-      }
+      RadioWheelView?.SetToastCallback((msg, duration) => ShowToast(msg, duration));
     }
 
     private void OnEnable()
     {
-      _economy.OnBalanceChanged += HandleBalanceChanged;
-      _economy.OnLoadoutChanged += HandleLoadoutChanged;
-      LocalizationUtils.OnLanguageChanged += ApplyLocalization;
+      SubscribeEvents();
     }
 
     private void OnDisable()
     {
-      _economy.OnBalanceChanged -= HandleBalanceChanged;
-      _economy.OnLoadoutChanged -= HandleLoadoutChanged;
-      LocalizationUtils.OnLanguageChanged -= ApplyLocalization;
+      UnsubscribeEvents();
     }
 
     private void OnDestroy()
@@ -182,14 +226,14 @@ namespace GheGame.Game.Shop
       // Ensure any unowned Try-Before-You-Buy Wake VFX preview never leaks into Gameplay
       if (_shop != null)
       {
-        GameplayVFX.ApplyWakeVfxSpec(_shop.GetEquippedWakeVfx());
+        _wakeVfx?.ApplyWakeVfxSpec(_shop.GetEquippedWakeVfx());
       }
-      CosmeticThemeApplier.ClearMaterialCache();
-      ShopPropMeshFactory.ClearMaterialCache();
+      _cosmetics?.ClearMaterialCache();
     }
 
     private void Start()
     {
+      if (_economy == null || _shop == null) return;
       ResetPreviewToEquipped();
       SelectTab(0, refreshStage: true);
       UpdateCoinsDisplay(_economy.Coins);
@@ -198,7 +242,9 @@ namespace GheGame.Game.Shop
 
     private void Update()
     {
-      if (Input.GetKeyDown(KeyCode.Escape) && !CloudTransition.IsTransitioning && !RadioWheelUI.IsModalOpen)
+      bool transitioning = _sceneNavigator != null && _sceneNavigator.IsTransitioning;
+      bool modalOpen = _modalStates != null && _modalStates.IsAnyModalOpen;
+      if (Input.GetKeyDown(KeyCode.Escape) && !transitioning && !modalOpen)
       {
         OnBackClicked();
       }
@@ -266,7 +312,7 @@ namespace GheGame.Game.Shop
           ShopItemDef item = items[i];
           bool isPreview = string.Equals(item.id, _selectedPreviewCardId, StringComparison.Ordinal);
           Sprite icon = ResolveItemIcon(item.id);
-          _cardPool[i].Bind(item, icon, _cardAssets, _economy, isPreview);
+          _cardPool[i].Bind(item, icon, _cardAssets, _economy, isPreview, _loc);
         }
       }
     }
@@ -283,7 +329,7 @@ namespace GheGame.Game.Shop
     private void OnCardPreviewClicked(ShopItemDef item)
     {
       if (item == null) return;
-      AudioManager.PlayButtonClick();
+      _audio?.PlayButtonClick();
 
       _selectedPreviewCardId = item.id;
       switch (item.category)
@@ -327,11 +373,11 @@ namespace GheGame.Game.Shop
       {
         if (_shop.TryEquip(item.id))
         {
-          AudioManager.PlayDockSuccess();
+          _audio?.PlayDock();
           ResetPreviewToEquipped();
           _selectedPreviewCardId = item.id;
           RebuildGridCards();
-          ShowToast(LocalizationUtils.Format(LocKey.ShopToastEquipped, LocalizationUtils.Get(item.nameKey)));
+          ShowToast(_loc.Format(LocKey.ShopToastEquipped, _loc.Get(item.nameKey)));
           previewStage?.TriggerPreviewCelebration();
         }
         return;
@@ -340,20 +386,20 @@ namespace GheGame.Game.Shop
       PurchaseResult res = _shop.TryPurchase(item.id, autoEquipCosmetic: true);
       if (res.Status == PurchaseStatus.Success)
       {
-        AudioManager.PlayCoinReward(0.88f);
+        _audio?.PlayCoinReward(0.88f);
         HapticFeedback.MediumTap();
         ResetPreviewToEquipped();
         _selectedPreviewCardId = item.id;
         RebuildGridCards();
-        ShowToast(LocalizationUtils.Format(LocKey.ShopToastBought, LocalizationUtils.Get(item.nameKey)));
+        ShowToast(_loc.Format(LocKey.ShopToastBought, _loc.Get(item.nameKey)));
         previewStage?.TriggerPreviewCelebration();
       }
       else if (res.Status == PurchaseStatus.InsufficientCoins)
       {
-        AudioManager.PlayBudgetEmpty();
+        _audio?.PlayBudgetEmpty();
         HapticFeedback.ErrorBuzz();
         ShakeCardForItem(item.id);
-        ShowToast(LocalizationUtils.Format(LocKey.ShopToastNeedCoins, res.MissingCoins));
+        ShowToast(_loc.Format(LocKey.ShopToastNeedCoins, res.MissingCoins));
       }
     }
 
@@ -362,29 +408,29 @@ namespace GheGame.Game.Shop
       PurchaseResult res = _shop.TryPurchase(item.id, autoEquipCosmetic: false);
       if (res.Status == PurchaseStatus.Success)
       {
-        AudioManager.PlayDockSuccess();
+        _audio?.PlayDock();
         HapticFeedback.MediumTap();
         int maxStack = item.consumable != null && item.consumable.maxStack > 0
           ? item.consumable.maxStack
           : _economy.MaxStreakFreezes;
-        ShowToast(LocalizationUtils.Format(LocKey.ShopToastFreezeBought, _economy.StreakFreezes, maxStack));
+        ShowToast(_loc.Format(LocKey.ShopToastFreezeBought, _economy.StreakFreezes, maxStack));
         RebuildGridCards();
       }
       else if (res.Status == PurchaseStatus.StackFull)
       {
-        AudioManager.PlayBudgetEmpty();
+        _audio?.PlayBudgetEmpty();
         ShakeCardForItem(item.id);
         int maxStack = item.consumable != null && item.consumable.maxStack > 0
           ? item.consumable.maxStack
           : _economy.MaxStreakFreezes;
-        ShowToast(LocalizationUtils.Format(LocKey.ShopToastFreezeFull, maxStack));
+        ShowToast(_loc.Format(LocKey.ShopToastFreezeFull, maxStack));
       }
       else if (res.Status == PurchaseStatus.InsufficientCoins)
       {
-        AudioManager.PlayBudgetEmpty();
+        _audio?.PlayBudgetEmpty();
         HapticFeedback.ErrorBuzz();
         ShakeCardForItem(item.id);
-        ShowToast(LocalizationUtils.Format(LocKey.ShopToastNeedCoins, res.MissingCoins));
+        ShowToast(_loc.Format(LocKey.ShopToastNeedCoins, res.MissingCoins));
       }
     }
 
@@ -404,9 +450,9 @@ namespace GheGame.Game.Shop
 
     private void OnBackClicked()
     {
-      if (CloudTransition.IsTransitioning) return;
-      AudioManager.PlayButtonClick();
-      CloudTransition.TransitionToScene(mainMenuSceneName, unloadUnusedAssets: true);
+      if ((_sceneNavigator != null && _sceneNavigator.IsTransitioning)) return;
+      _audio?.PlayButtonClick();
+      _sceneNavigator?.TransitionToScene(mainMenuSceneName, unloadUnusedAssets: true);
     }
 
     private void ResetPreviewToEquipped()
@@ -468,10 +514,10 @@ namespace GheGame.Game.Shop
 
     private void ApplyLocalization()
     {
-      LocalizationUtils.Apply(txtTitle, LocKey.ShopTitle);
+      _loc.Apply(txtTitle, LocKey.ShopTitle);
       for (int i = 0; i < tabTexts.Length && i < TabLabelKeys.Length; i++)
       {
-        LocalizationUtils.Apply(tabTexts[i], TabLabelKeys[i]);
+        _loc.Apply(tabTexts[i], TabLabelKeys[i]);
       }
       UpdatePreviewNameLabel();
       RebuildGridCards();
@@ -482,8 +528,8 @@ namespace GheGame.Game.Shop
       if (txtPreviewLabel == null) return;
       ShopItemDef active = _shop.GetItem(_selectedPreviewCardId)
         ?? _shop.GetEquippedItem(ShopCategories.RiverTheme);
-      string name = active != null ? LocalizationUtils.Get(active.nameKey) : string.Empty;
-      txtPreviewLabel.text = LocalizationUtils.Format(LocKey.ShopPreviewing, name);
+      string name = active != null ? _loc.Get(active.nameKey) : string.Empty;
+      txtPreviewLabel.text = _loc.Format(LocKey.ShopPreviewing, name);
     }
 
     private void ShowToast(string message, float holdDuration = 2.0f)

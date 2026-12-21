@@ -1,7 +1,8 @@
 using System;
 using System.Collections;
 using GheGame.Contracts.Economy;
-using GheGame.Game.Board;
+using GheGame.Contracts.Localization;
+using GheGame.Core.Unity.UI;
 using GheGame.Game.Economy;
 using GheGame.Game.Localization;
 using TMPro;
@@ -49,6 +50,7 @@ namespace GheGame.Game.Shop
     [SerializeField] private Image actionIconImg;
     [SerializeField] private TMP_Text txtAction;
 
+    private ILocalizationService _loc;
     private ShopItemDef _item;
     private Action<ShopItemDef> _onPreviewClicked;
     private Action<ShopItemDef> _onActionClicked;
@@ -80,8 +82,10 @@ namespace GheGame.Game.Shop
       Sprite itemIcon,
       StyleAssets assets,
       IEconomyService economy,
-      bool isPreviewing)
+      bool isPreviewing,
+      ILocalizationService localization = null)
     {
+      _loc = localization;
       _item = item;
       if (item == null) return;
 
@@ -90,12 +94,12 @@ namespace GheGame.Game.Shop
 
       if (swatchBgImg != null)
       {
-        Color bgCol = CosmeticThemeApplier.ParseColor(item.previewSwatchHex, new Color(0.25f, 0.55f, 0.62f, 1f));
+        Color bgCol = ColorHexParser.Parse(item.previewSwatchHex, new Color(0.25f, 0.55f, 0.62f, 1f));
         swatchBgImg.color = new Color(bgCol.r, bgCol.g, bgCol.b, 0.24f);
       }
       if (swatchAccentImg != null)
       {
-        swatchAccentImg.color = CosmeticThemeApplier.ParseColor(item.previewAccentHex, Color.white);
+        swatchAccentImg.color = ColorHexParser.Parse(item.previewAccentHex, Color.white);
       }
       if (swatchIconImg != null)
       {
@@ -103,8 +107,8 @@ namespace GheGame.Game.Shop
         swatchIconImg.gameObject.SetActive(itemIcon != null);
       }
 
-      if (txtName != null) txtName.text = LocalizationUtils.Get(item.nameKey);
-      if (txtDesc != null) txtDesc.text = LocalizationUtils.Get(item.descKey);
+      if (txtName != null) txtName.text = _loc != null ? _loc.Get(item.nameKey) : item.nameKey;
+      if (txtDesc != null) txtDesc.text = _loc != null ? _loc.Get(item.descKey) : item.descKey;
 
       bool isConsumable = string.Equals(item.category, ShopCategories.Consumable, StringComparison.Ordinal);
       if (isConsumable)
@@ -115,19 +119,19 @@ namespace GheGame.Game.Shop
         int owned = economy.StreakFreezes;
 
         if (tagRoot != null) tagRoot.SetActive(true);
-        if (txtTag != null) txtTag.text = LocalizationUtils.Format(LocKey.ShopOwnedCount, owned, maxStack);
+        if (txtTag != null) txtTag.text = _loc != null ? _loc.Format(LocKey.ShopOwnedCount, owned, maxStack) : $"{owned}/{maxStack}";
 
         if (owned >= maxStack)
         {
-          ApplyActionStyle(assets.BtnCream, MutedBtnColor, InkMuted, LocalizationUtils.Format(LocKey.ShopBtnStackFull, maxStack), assets.IconCheck, interactable: true);
+          ApplyActionStyle(assets.BtnCream, MutedBtnColor, InkMuted, _loc != null ? _loc.Format(LocKey.ShopBtnStackFull, maxStack) : LocKey.ShopBtnStackFull, assets.IconCheck, interactable: true);
         }
         else if (economy.HasCoins(item.priceCoins))
         {
-          ApplyActionStyle(assets.BtnGreen, Color.white, Color.white, LocalizationUtils.Format(LocKey.ShopBtnBuy, item.priceCoins), assets.IconCoin, interactable: true);
+          ApplyActionStyle(assets.BtnGreen, Color.white, Color.white, _loc != null ? _loc.Format(LocKey.ShopBtnBuy, item.priceCoins) : item.priceCoins.ToString(), assets.IconCoin, interactable: true);
         }
         else
         {
-          ApplyActionStyle(assets.BtnCream, MutedBtnColor, InkMuted, LocalizationUtils.Format(LocKey.ShopBtnLockedPrice, item.priceCoins), assets.IconCoin, interactable: true);
+          ApplyActionStyle(assets.BtnCream, MutedBtnColor, InkMuted, _loc != null ? _loc.Format(LocKey.ShopBtnLockedPrice, item.priceCoins) : item.priceCoins.ToString(), assets.IconCoin, interactable: true);
         }
         return;
       }
@@ -136,7 +140,7 @@ namespace GheGame.Game.Shop
       if (tagRoot != null) tagRoot.SetActive(showDay7Badge);
       if (showDay7Badge && txtTag != null)
       {
-        txtTag.text = LocalizationUtils.Get(LocKey.ShopExclusiveDay7);
+        txtTag.text = _loc != null ? _loc.Get(LocKey.ShopExclusiveDay7) : LocKey.ShopExclusiveDay7;
       }
 
       bool isOwned = economy.IsOwned(item.id);
@@ -144,19 +148,19 @@ namespace GheGame.Game.Shop
 
       if (isEquipped)
       {
-        ApplyActionStyle(assets.BtnAmber, Color.white, InkDark, LocalizationUtils.Get(LocKey.ShopBtnEquipped), assets.IconCheck, interactable: false);
+        ApplyActionStyle(assets.BtnAmber, Color.white, InkDark, _loc != null ? _loc.Get(LocKey.ShopBtnEquipped) : LocKey.ShopBtnEquipped, assets.IconCheck, interactable: false);
       }
       else if (isOwned)
       {
-        ApplyActionStyle(assets.BtnCream, Color.white, InkDark, LocalizationUtils.Get(LocKey.ShopBtnEquip), null, interactable: true);
+        ApplyActionStyle(assets.BtnCream, Color.white, InkDark, _loc != null ? _loc.Get(LocKey.ShopBtnEquip) : LocKey.ShopBtnEquip, null, interactable: true);
       }
       else if (economy.HasCoins(item.priceCoins))
       {
-        ApplyActionStyle(assets.BtnGreen, Color.white, Color.white, LocalizationUtils.Format(LocKey.ShopBtnBuy, item.priceCoins), assets.IconCoin, interactable: true);
+        ApplyActionStyle(assets.BtnGreen, Color.white, Color.white, _loc != null ? _loc.Format(LocKey.ShopBtnBuy, item.priceCoins) : item.priceCoins.ToString(), assets.IconCoin, interactable: true);
       }
       else
       {
-        ApplyActionStyle(assets.BtnCream, MutedBtnColor, InkMuted, LocalizationUtils.Format(LocKey.ShopBtnLockedPrice, item.priceCoins), assets.IconCoin, interactable: true);
+        ApplyActionStyle(assets.BtnCream, MutedBtnColor, InkMuted, _loc != null ? _loc.Format(LocKey.ShopBtnLockedPrice, item.priceCoins) : item.priceCoins.ToString(), assets.IconCoin, interactable: true);
       }
     }
 

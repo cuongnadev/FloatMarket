@@ -1,6 +1,6 @@
-using GheGame.Game.Board;
+using GheGame.Contracts.Assets;
+using GheGame.Contracts.Cosmetics;
 using GheGame.Game.Economy;
-using GheGame.Game.Gameplay;
 using UnityEngine;
 
 namespace GheGame.Game.Shop
@@ -132,13 +132,28 @@ namespace GheGame.Game.Shop
       }
     }
 
+    private ICosmeticVisualService _cosmetics;
+    private IBoardAssetProvider _boardAssets;
+    private IWakeVfxService _wakeVfx;
+
+    public void InitializeServices(
+      ICosmeticVisualService cosmetics,
+      IBoardAssetProvider boardAssets,
+      IWakeVfxService wakeVfx,
+      Light dirLight = null)
+    {
+      _cosmetics = cosmetics;
+      _boardAssets = boardAssets;
+      _wakeVfx = wakeVfx;
+      if (dirLight != null) _dirLight = dirLight;
+    }
+
     public void EnsureBuilt()
     {
       if (_built) return;
       _built = true;
 
       _cam = Camera.main;
-      _dirLight = FindObjectOfType<Light>();
       InitMaterials();
       BuildDiorama();
       FrameCamera();
@@ -161,16 +176,19 @@ namespace GheGame.Game.Shop
       _currentPropSpec = propSpec ?? new BoatPropSpec();
       _currentVfx = vfx ?? new WakeVfxSpec();
 
-      CosmeticThemeApplier.ApplyRiverTheme(
-        _currentRiver,
-        _matWater,
-        _matBankSand,
-        _cam,
-        _dirLight,
-        out _bgColor);
+      if (_cosmetics != null)
+      {
+        _cosmetics.ApplyRiverTheme(
+          _currentRiver,
+          _matWater,
+          _matBankSand,
+          _cam,
+          _dirLight,
+          out _bgColor);
+      }
 
       ApplyBoatsVisuals();
-      GameplayVFX.ApplyWakeVfxSpec(_currentVfx);
+      _wakeVfx?.ApplyWakeVfxSpec(_currentVfx);
       _showAmbientSparkles = !string.IsNullOrEmpty(_currentVfx.particleShape) &&
         !string.Equals(_currentVfx.particleShape, "star", System.StringComparison.Ordinal);
     }
@@ -185,7 +203,7 @@ namespace GheGame.Game.Shop
       EnsureBuilt();
       if (_smallBoats[1] != null)
       {
-        GameplayVFX.PlayDockCelebration(_smallBoats[1], _motherTransform);
+        _wakeVfx?.PlayDockCelebration(_smallBoats[1], _motherTransform);
       }
       SpawnStageWakes();
     }
@@ -203,9 +221,9 @@ namespace GheGame.Game.Shop
 
       _matBankSand = CreateToonMat(toonShader, "#E5C38E", "#C8A46E");
 
-      _prefabPoleWatermelon = Resources.Load<GameObject>("Prefabs/Pole_Watermelon");
-      _prefabPolePineapple = Resources.Load<GameObject>("Prefabs/Pole_Pineapple");
-      _sprWaterLane = Resources.Load<Sprite>("Sprites/Board/track_player_straight");
+      _prefabPoleWatermelon = _boardAssets?.LoadPoleWatermelonPrefab();
+      _prefabPolePineapple = _boardAssets?.LoadPolePineapplePrefab();
+      _sprWaterLane = _boardAssets?.LoadPlayerStraightSprite();
     }
 
     private void BuildDiorama()
@@ -242,7 +260,7 @@ namespace GheGame.Game.Shop
       }
 
       // Lush flanking palm trees
-      GameObject palmPrefab = Resources.Load<GameObject>("Prefabs/Bank_Palm");
+      GameObject palmPrefab = _boardAssets?.LoadBankPrefab();
       if (palmPrefab != null)
       {
         Vector3[] palmPos =
@@ -262,18 +280,18 @@ namespace GheGame.Game.Shop
       }
 
       // Mother Boat at river north
-      GameObject motherPrefab = Resources.Load<GameObject>("Prefabs/Mother");
+      GameObject motherPrefab = _boardAssets?.LoadMotherPrefab();
       if (motherPrefab != null)
       {
         GameObject mother = Instantiate(motherPrefab, new Vector3(-0.08f, -0.040f, 1.02f), Quaternion.Euler(0f, -90f, 0f), _stageRoot);
         mother.name = "StageMotherBoat";
         mother.transform.localScale = Vector3.one * 1.18f;
         _motherTransform = mother.transform;
-        BoatNumberBadge.AttachMotherGoal(mother.transform);
+        _cosmetics?.AttachMotherGoalBadge(mother.transform);
       }
 
       // Three small trader boats fanned naturally on the foreground river
-      GameObject boatPrefab = Resources.Load<GameObject>("Prefabs/Boat");
+      GameObject boatPrefab = _boardAssets?.LoadBoatPrefab();
       if (boatPrefab != null)
       {
         Vector3[] positions =
@@ -289,17 +307,18 @@ namespace GheGame.Game.Shop
           boat.transform.localScale = Vector3.one * 0.94f;
           _smallBoats[i] = boat.transform;
           _smallBoatBasePos[i] = positions[i];
-          BoatNumberBadge.Attach(boat.transform, i + 1);
+          _cosmetics?.AttachBoatBadge(boat.transform, i + 1);
         }
       }
     }
 
     private void ApplyBoatsVisuals()
     {
+      if (_cosmetics == null) return;
       if (_motherTransform != null)
       {
-        CosmeticThemeApplier.ApplyMotherMaterial(_motherTransform, _currentBoatSkinId, _currentBoatSkin);
-        CosmeticThemeApplier.AttachMotherBoatProp(_motherTransform, _currentPropId, _currentPropSpec);
+        _cosmetics.ApplyMotherMaterial(_motherTransform, _currentBoatSkinId, _currentBoatSkin);
+        _cosmetics.AttachMotherBoatProp(_motherTransform, _currentPropId, _currentPropSpec);
       }
 
       string[] goods = { "watermelon", "pineapple", "watermelon" };
@@ -311,7 +330,7 @@ namespace GheGame.Game.Shop
         if (boat == null) continue;
 
         int boatNum = i + 1;
-        Material mat = CosmeticThemeApplier.GetOrCreateBoatMaterial(
+        Material mat = _cosmetics.GetOrCreateBoatMaterial(
           _currentBoatSkinId,
           _currentBoatSkin,
           boatNum,
@@ -322,7 +341,7 @@ namespace GheGame.Game.Shop
           if (mr != null) mr.sharedMaterial = mat;
         }
 
-        CosmeticThemeApplier.AttachSmallBoatProp(
+        _cosmetics.AttachSmallBoatProp(
           boat,
           _currentPropId,
           _currentPropSpec,
@@ -336,23 +355,25 @@ namespace GheGame.Game.Shop
 
     private void SpawnStageWakes()
     {
+      if (_wakeVfx == null) return;
       for (int i = 0; i < _smallBoats.Length; i++)
       {
         Transform tr = _smallBoats[i];
         if (tr == null) continue;
         Vector3 stern = tr.position - Vector3.forward * 0.42f;
         stern.y = -0.042f;
-        GameplayVFX.SpawnWaterRipple(stern, maxScale: 0.62f, duration: 0.42f, alpha: 0.55f);
+        _wakeVfx.SpawnWaterRipple(stern, maxScale: 0.62f, duration: 0.42f, alpha: 0.55f);
       }
     }
 
     private void SpawnStageAmbientVfx()
     {
+      if (_wakeVfx == null) return;
       for (int i = 0; i < _smallBoats.Length; i++)
       {
         Transform tr = _smallBoats[i];
         if (tr == null) continue;
-        GameplayVFX.SpawnAmbientBurst(tr.position + Vector3.up * 0.20f, 2);
+        _wakeVfx.SpawnAmbientBurst(tr.position + Vector3.up * 0.20f, 2);
       }
     }
 

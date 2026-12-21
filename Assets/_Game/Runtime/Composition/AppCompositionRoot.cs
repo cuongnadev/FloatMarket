@@ -2,11 +2,14 @@ using System;
 using GheGame.Composition.Installers;
 using GheGame.Composition.Providers;
 using GheGame.Composition.Services;
+using GheGame.Contracts.Assets;
 using GheGame.Contracts.Audio;
+using GheGame.Contracts.Cosmetics;
 using GheGame.Contracts.Economy;
 using GheGame.Contracts.Gameplay;
 using GheGame.Contracts.Localization;
 using GheGame.Contracts.Navigation;
+using GheGame.Contracts.Tutorial;
 using GheGame.Core.Events;
 using GheGame.Core.Storage;
 using GheGame.Core.Unity.Storage;
@@ -38,6 +41,11 @@ namespace GheGame.Composition
     public static ILocalizationService Localization { get; private set; }
     public static IAudioService Audio { get; private set; }
     public static IRadioService Radio { get; private set; }
+    public static IBoardAssetProvider BoardAssets { get; private set; }
+    public static ICosmeticAssetProvider CosmeticAssets { get; private set; }
+    public static ICosmeticVisualService Cosmetics { get; private set; }
+    public static IWakeVfxService WakeVfx { get; private set; }
+    public static ITutorialConfigProvider TutorialConfigs { get; private set; }
     public static IEconomyService Economy { get; private set; }
     public static IShopService Shop { get; private set; }
     public static IDailyRewardService Daily { get; private set; }
@@ -65,6 +73,11 @@ namespace GheGame.Composition
       Localization = null;
       Audio = null;
       Radio = null;
+      BoardAssets = null;
+      CosmeticAssets = null;
+      Cosmetics = null;
+      WakeVfx = null;
+      TutorialConfigs = null;
       Economy = null;
       Shop = null;
       Daily = null;
@@ -102,6 +115,14 @@ namespace GheGame.Composition
       RadioService.BindServices(Localization, audioProvider);
       Audio = new AudioServiceAdapter();
       Radio = new RadioServiceAdapter();
+      BoardAssets = new GheGame.Game.Board.ResourcesBoardAssetProvider();
+      CosmeticAssets = new GheGame.Game.Board.ResourcesCosmeticAssetProvider();
+      GheGame.Game.Board.CosmeticThemeApplier.BindAssetProvider(CosmeticAssets);
+      GheGame.Game.Board.ShopPropMeshFactory.BindAssetProvider(CosmeticAssets);
+      GheGame.Game.Board.BoatNumberBadge.BindLocalization(Localization);
+      Cosmetics = new GheGame.Game.Board.CosmeticVisualService();
+      WakeVfx = new WakeVfxServiceAdapter();
+      TutorialConfigs = new ResourcesTutorialConfigProvider();
       ModalStates = new ModalStateRegistry(EventBus);
       SceneNavigator = new CloudSceneNavigator();
 

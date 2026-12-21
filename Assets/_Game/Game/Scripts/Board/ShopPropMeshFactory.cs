@@ -1,15 +1,21 @@
 using System.Collections.Generic;
+using GheGame.Contracts.Assets;
 using UnityEngine;
 
 namespace GheGame.Game.Board
 {
   /// <summary>
-  /// Resolves 3D boat prop GameObjects by first attempting Resources/Prefabs/Props/&lt;propKey&gt;
-  /// (allowing drop-in artist Blender/Tripo prefabs without code changes) and cleanly falling back
-  /// to statically-cached multi-part low-poly ToonOutline meshes (zero per-frame GC).
+  /// Resolves 3D boat prop GameObjects by first attempting ICosmeticAssetProvider
+  /// and cleanly falling back to statically-cached multi-part low-poly ToonOutline meshes.
   /// </summary>
   public static class ShopPropMeshFactory
   {
+    private static ICosmeticAssetProvider _assetProvider;
+
+    public static void BindAssetProvider(ICosmeticAssetProvider provider)
+    {
+      _assetProvider = provider;
+    }
     private readonly struct PropPartSpec
     {
       public readonly Mesh Mesh;
@@ -95,7 +101,8 @@ namespace GheGame.Game.Board
     {
       if (string.IsNullOrEmpty(propKey) || parent == null) return null;
 
-      GameObject prefab = Resources.Load<GameObject>("Prefabs/Props/" + propKey);
+      _assetProvider ??= new ResourcesCosmeticAssetProvider();
+      GameObject prefab = _assetProvider.LoadPropPrefab(propKey);
       if (prefab != null)
       {
         GameObject inst = Object.Instantiate(prefab, parent, false);
