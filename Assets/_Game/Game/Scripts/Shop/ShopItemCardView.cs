@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using GheGame.Contracts.Economy;
 using GheGame.Game.Board;
 using GheGame.Game.Economy;
 using GheGame.Game.Localization;
@@ -78,7 +79,7 @@ namespace GheGame.Game.Shop
       ShopItemDef item,
       Sprite itemIcon,
       StyleAssets assets,
-      EconomyService economy,
+      IEconomyService economy,
       bool isPreviewing)
     {
       _item = item;

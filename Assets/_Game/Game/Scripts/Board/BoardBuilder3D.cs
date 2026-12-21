@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using GheGame.Contracts.Economy;
+using GheGame.Contracts.Gameplay;
 using GheGame.Core;
 using GheGame.Data;
 using GheGame.Game.Economy;
@@ -117,6 +119,23 @@ namespace GheGame.Game.Board
     private Sprite _sprFixedCurve;
     private Sprite _sprMergeT;
 
+    private IEconomyService _economyService;
+    private IShopService _shopService;
+    private ILevelProgressionService _progressionService;
+    private ILevelRepository _levelRepo;
+
+    public void InitializeServices(
+      IEconomyService economy,
+      IShopService shop,
+      ILevelProgressionService progression,
+      ILevelRepository levelRepo)
+    {
+      _economyService = economy;
+      _shopService = shop;
+      _progressionService = progression;
+      _levelRepo = levelRepo;
+    }
+
     private void Awake()
     {
       GridCoords.Rotate90CCW = rotateBoard90CCW;
@@ -141,7 +160,9 @@ namespace GheGame.Game.Board
     private void Start()
     {
       InitMaterialsAndPrefabs();
-      string idToLoad = useSessionLevel ? GameSession.CurrentLevelId : levelId;
+      string idToLoad = useSessionLevel
+        ? (_progressionService != null ? _progressionService.CurrentLevelId : GameSession.CurrentLevelId)
+        : levelId;
       BuildLevel(idToLoad);
     }
 
@@ -359,7 +380,8 @@ namespace GheGame.Game.Board
       if (_mainCam == null) _mainCam = Camera.main;
       if (_cachedDirLight == null) _cachedDirLight = FindObjectOfType<Light>();
 
-      ShopService shop = EconomyServiceBridge.Shop;
+      IShopService shop = _shopService ?? EconomyServiceBridge.Shop;
+      IEconomyService econ = _economyService ?? EconomyServiceBridge.Economy;
       RiverThemeSpec riverTheme = shop.GetEquippedRiverTheme();
       CosmeticThemeApplier.ApplyRiverTheme(
         riverTheme,
@@ -369,13 +391,13 @@ namespace GheGame.Game.Board
         _cachedDirLight,
         out _activeCameraBgColor);
 
-      _activeBoatSkinId = EconomyServiceBridge.Economy.EquippedBoatSkin;
+      _activeBoatSkinId = econ.EquippedBoatSkin;
       _activeBoatSkin = shop.GetEquippedBoatSkin();
-      _activePropId = EconomyServiceBridge.Economy.EquippedBoatProp;
+      _activePropId = econ.EquippedBoatProp;
       _activePropSpec = shop.GetEquippedBoatProp();
       GameplayVFX.ApplyWakeVfxSpec(shop.GetEquippedWakeVfx());
 
-      CurrentLevel = LevelIO.LoadFromResources(id);
+      CurrentLevel = _levelRepo != null ? _levelRepo.LoadLevel(id) : LevelIO.LoadFromResources(id);
       _boardRoot = new GameObject("BoardRoot_" + CurrentLevel.Id).transform;
       _ambientMotion = _boardRoot.gameObject.AddComponent<AmbientBoardMotion>();
       _mechanicsVisuals = _boardRoot.gameObject.AddComponent<BoardMechanicsVisuals>();

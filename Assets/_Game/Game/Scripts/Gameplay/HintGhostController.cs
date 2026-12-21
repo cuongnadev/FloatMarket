@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GheGame.Contracts.Gameplay;
 using GheGame.Core;
 using GheGame.Game.Audio;
 using GheGame.Game.Board;
@@ -60,6 +61,13 @@ namespace GheGame.Game.Gameplay
     private bool _hiddenForRun;
     private float _boostFlashTimer;
     private int _spawnSequence;
+
+    private ILevelProgressionService _progressionService;
+
+    public void InitializeServices(ILevelProgressionService progression)
+    {
+      _progressionService = progression;
+    }
 
     private void Awake()
     {
@@ -206,7 +214,7 @@ namespace GheGame.Game.Gameplay
         return true;
       }
 
-      if (consumeBooster && !GameSession.TryConsumeHintBooster())
+      if (consumeBooster && !(_progressionService != null ? _progressionService.TryConsumeHintBooster() : GameSession.TryConsumeHintBooster()))
       {
         if (allowAudio)
         {

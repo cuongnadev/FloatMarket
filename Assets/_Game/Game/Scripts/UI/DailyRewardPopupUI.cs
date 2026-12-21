@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using GheGame.Contracts.Economy;
 using GheGame.Game.Audio;
 using GheGame.Game.Economy;
 using GheGame.Game.Gameplay;
@@ -98,8 +99,16 @@ namespace GheGame.Game.UI
 
     private readonly DailySlotSnapshot[] _slotBuffer = new DailySlotSnapshot[7];
     private readonly char[] _countdownBuf = new char[64];
-    private DailyRewardService _daily;
-    private ShopService _shop;
+    private IEconomyService _economy;
+    private IDailyRewardService _daily;
+    private IShopService _shop;
+
+    public void InitializeServices(IEconomyService economy, IShopService shop, IDailyRewardService daily)
+    {
+      _economy = economy;
+      _shop = shop;
+      _daily = daily;
+    }
     private Action _onStateMutated;
     private Action<int, Vector3, int, int> _onCoinsClaimed;
 
@@ -196,8 +205,9 @@ namespace GheGame.Game.UI
     public void Open()
     {
       WireListenersOnce();
-      _daily = EconomyServiceBridge.Daily;
-      _shop = EconomyServiceBridge.Shop;
+      _economy ??= EconomyServiceBridge.Economy;
+      _daily ??= EconomyServiceBridge.Daily;
+      _shop ??= EconomyServiceBridge.Shop;
       _daily.TouchClockHighWaterMark();
 
       if (!gameObject.activeSelf)
@@ -551,7 +561,8 @@ namespace GheGame.Game.UI
 
     private void OnClaimClicked()
     {
-      int balanceBefore = EconomyServiceBridge.Economy != null ? EconomyServiceBridge.Economy.Coins : 0;
+      IEconomyService econ = _economy ?? EconomyServiceBridge.Economy;
+      int balanceBefore = econ != null ? econ.Coins : 0;
       Vector3 burstOrigin = ResolveBurstOrigin(btnClaim);
       DailyClaimResult res = _daily.ClaimToday();
       HandleClaimOutcome(res, burstOrigin, balanceBefore);
@@ -559,7 +570,8 @@ namespace GheGame.Game.UI
 
     private void OnRecoverClicked()
     {
-      int balanceBefore = EconomyServiceBridge.Economy != null ? EconomyServiceBridge.Economy.Coins : 0;
+      IEconomyService econ = _economy ?? EconomyServiceBridge.Economy;
+      int balanceBefore = econ != null ? econ.Coins : 0;
       Vector3 burstOrigin = ResolveBurstOrigin(btnRecover);
       DailyClaimResult res = _daily.RecoverStreakWithCoinsAndClaim();
       HandleClaimOutcome(res, burstOrigin, balanceBefore);
@@ -567,7 +579,8 @@ namespace GheGame.Game.UI
 
     private void OnRestartClicked()
     {
-      int balanceBefore = EconomyServiceBridge.Economy != null ? EconomyServiceBridge.Economy.Coins : 0;
+      IEconomyService econ = _economy ?? EconomyServiceBridge.Economy;
+      int balanceBefore = econ != null ? econ.Coins : 0;
       Vector3 burstOrigin = ResolveBurstOrigin(btnRestart);
       DailyClaimResult res = _daily.RestartStreakAndClaim();
       HandleClaimOutcome(res, burstOrigin, balanceBefore);
@@ -600,7 +613,8 @@ namespace GheGame.Game.UI
       Refresh();
 
       int totalCoins = res.CoinsGranted + res.MilestoneCoinsGranted;
-      int balanceAfter = EconomyServiceBridge.Economy != null ? EconomyServiceBridge.Economy.Coins : (balanceBefore + totalCoins);
+      IEconomyService econAfter = _economy ?? EconomyServiceBridge.Economy;
+      int balanceAfter = econAfter != null ? econAfter.Coins : (balanceBefore + totalCoins);
       int animStartBalance = res.PaidRecoverCoins ? Math.Max(0, balanceAfter - totalCoins) : balanceBefore;
       _onCoinsClaimed?.Invoke(totalCoins, burstOrigin, animStartBalance, balanceAfter);
       _onStateMutated?.Invoke();

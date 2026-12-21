@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using GheGame.Contracts.Economy;
+using GheGame.Contracts.Navigation;
 using GheGame.Game.Audio;
 using GheGame.Game.Board;
 using GheGame.Game.Economy;
@@ -80,8 +82,9 @@ namespace GheGame.Game.Shop
     [SerializeField] private Sprite sprIconFallback;
     [SerializeField] private ShopItemIconEntry[] itemIcons;
 
-    private EconomyService _economy;
-    private ShopService _shop;
+    private IEconomyService _economy;
+    private IShopService _shop;
+    private ISceneNavigator _sceneNavigator;
     private ShopItemCardView.StyleAssets _cardAssets;
     private readonly Dictionary<string, Sprite> _iconMap = new Dictionary<string, Sprite>(20, StringComparer.Ordinal);
     private readonly List<ShopItemCardView> _cardPool = new List<ShopItemCardView>(8);
@@ -94,10 +97,22 @@ namespace GheGame.Game.Shop
     private string _previewVfxId;
     private string _selectedPreviewCardId = string.Empty;
 
+    public void InitializeServices(
+      IEconomyService economy,
+      IShopService shop,
+      ISceneNavigator sceneNavigator,
+      ShopPreviewStage3D stage)
+    {
+      _economy = economy;
+      _shop = shop;
+      _sceneNavigator = sceneNavigator;
+      if (previewStage == null && stage != null) previewStage = stage;
+    }
+
     private void Awake()
     {
-      _economy = EconomyServiceBridge.Economy;
-      _shop = EconomyServiceBridge.Shop;
+      _economy ??= EconomyServiceBridge.Economy;
+      _shop ??= EconomyServiceBridge.Shop;
 
       if (previewStage == null) previewStage = FindObjectOfType<ShopPreviewStage3D>();
       if (radioWheel == null) radioWheel = GetComponentInChildren<RadioWheelUI>(true);

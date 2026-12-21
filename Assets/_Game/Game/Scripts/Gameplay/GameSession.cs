@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GheGame.Contracts.Gameplay;
 using GheGame.Game.Economy;
 using GheGame.Game.Localization;
 using GheGame.Game.UI;
@@ -8,8 +9,8 @@ using UnityEngine;
 namespace GheGame.Game.Gameplay
 {
   /// <summary>
-  /// Automatically scans all level JSON files in Resources/Levels/,
-  /// sorts naturally by (World, Level), and persists unlock progress, hint boosters, and stars via PlayerPrefs.
+  /// Temporary Strangler facade delegating to ILevelProgressionService bound by AppCompositionRoot.
+  /// Will be deleted in Step 10 once all callers receive injected ILevelProgressionService.
   /// </summary>
   public static class GameSession
   {
@@ -19,33 +20,42 @@ namespace GheGame.Game.Gameplay
     private const int DefaultHintBoosters = 5;
     private const int FreeHintEarlyLevelCount = 3;
 
+    private static ILevelProgressionService _bound;
     private static string[] _levelIds;
     private static int _currentIndex = 0;
+
+    public static void Bind(ILevelProgressionService progression)
+    {
+      _bound = progression;
+    }
 
     public static string[] LevelIds
     {
       get
       {
+        if (_bound != null) return _bound.LevelIds;
         EnsureLoaded();
         return _levelIds;
       }
     }
 
-    public static int TotalLevels => LevelIds.Length;
-    public static int CurrentLevelIndex => Mathf.Clamp(_currentIndex, 0, TotalLevels - 1);
-    public static string CurrentLevelId => LevelIds[CurrentLevelIndex];
-    public static bool HasNextLevel => CurrentLevelIndex + 1 < TotalLevels;
-    public static int CurrentChapter => GetWorldNumber(CurrentLevelId);
+    public static int TotalLevels => _bound != null ? _bound.TotalLevels : LevelIds.Length;
+    public static int CurrentLevelIndex => _bound != null ? _bound.CurrentLevelIndex : Mathf.Clamp(_currentIndex, 0, TotalLevels - 1);
+    public static string CurrentLevelId => _bound != null ? _bound.CurrentLevelId : LevelIds[CurrentLevelIndex];
+    public static bool HasNextLevel => _bound != null ? _bound.HasNextLevel : CurrentLevelIndex + 1 < TotalLevels;
+    public static int CurrentChapter => _bound != null ? _bound.CurrentChapter : GetWorldNumber(CurrentLevelId);
     public static bool IsLastLevelOfCurrentChapter =>
-      !HasNextLevel || GetWorldNumber(LevelIds[CurrentLevelIndex + 1]) != CurrentChapter;
+      _bound != null ? _bound.IsLastLevelOfCurrentChapter : (!HasNextLevel || GetWorldNumber(LevelIds[CurrentLevelIndex + 1]) != CurrentChapter);
 
     public static int GetWorldNumber(string levelId)
     {
+      if (_bound != null) return _bound.GetWorldNumber(levelId);
       return TryParseWorldAndLevel(levelId, out int w, out _) && w > 0 ? w : 1;
     }
 
     public static int GetChapterLevelCount(int chapter)
     {
+      if (_bound != null) return _bound.GetChapterLevelCount(chapter);
       string[] ids = LevelIds;
       int count = 0;
       for (int i = 0; i < ids.Length; i++)
@@ -57,6 +67,7 @@ namespace GheGame.Game.Gameplay
 
     public static bool TryGetNextChapterFirstIndex(out int nextIndex)
     {
+      if (_bound != null) return _bound.TryGetNextChapterFirstIndex(out nextIndex);
       int targetChapter = CurrentChapter + 1;
       string[] ids = LevelIds;
       for (int i = 0; i < ids.Length; i++)
@@ -71,10 +82,9 @@ namespace GheGame.Game.Gameplay
       return false;
     }
 
-    /// <summary>Number of unlocked levels (minimum 1 — the first level is always unlocked).</summary>
     public static int UnlockedCount
     {
-      get => Mathf.Clamp(PlayerPrefs.GetInt(PrefKeyUnlocked, 1), 1, TotalLevels);
+      get => _bound != null ? _bound.UnlockedCount : Mathf.Clamp(PlayerPrefs.GetInt(PrefKeyUnlocked, 1), 1, TotalLevels);
       private set
       {
         int clamped = Mathf.Clamp(value, 1, TotalLevels);
@@ -83,10 +93,9 @@ namespace GheGame.Game.Gameplay
       }
     }
 
-    /// <summary>Remaining Hint Path Booster charges (persisted in PlayerPrefs).</summary>
     public static int HintBoosters
     {
-      get => Mathf.Max(0, PlayerPrefs.GetInt(PrefKeyHintCount, DefaultHintBoosters));
+      get => _bound != null ? _bound.HintBoosters : Mathf.Max(0, PlayerPrefs.GetInt(PrefKeyHintCount, DefaultHintBoosters));
       private set
       {
         PlayerPrefs.SetInt(PrefKeyHintCount, Mathf.Clamp(value, 0, 99));
@@ -94,10 +103,11 @@ namespace GheGame.Game.Gameplay
       }
     }
 
-    public static bool IsCurrentLevelFreeHint => CurrentLevelIndex < FreeHintEarlyLevelCount;
+    public static bool IsCurrentLevelFreeHint => _bound != null ? _bound.IsCurrentLevelFreeHint : CurrentLevelIndex < FreeHintEarlyLevelCount;
 
     public static bool TryConsumeHintBooster()
     {
+      if (_bound != null) return _bound.TryConsumeHintBooster();
       if (IsCurrentLevelFreeHint) return true;
       if (HintBoosters <= 0) return false;
       HintBoosters -= 1;
@@ -131,11 +141,13 @@ namespace GheGame.Game.Gameplay
 
     public static void SelectLevel(int index)
     {
+      if (_bound != null) { _bound.SelectLevel(index); return; }
       _currentIndex = Mathf.Clamp(index, 0, TotalLevels - 1);
     }
 
     public static void SelectContinueLevel()
     {
+      if (_bound != null) { _bound.SelectContinueLevel(); return; }
       _currentIndex = Mathf.Clamp(UnlockedCount - 1, 0, TotalLevels - 1);
     }
 
@@ -146,6 +158,7 @@ namespace GheGame.Game.Gameplay
 
     public static LevelCoinRewardResult MarkCurrentLevelCompleted(bool usedHintInAttempt)
     {
+      if (_bound != null) return _bound.MarkCurrentLevelCompleted(usedHintInAttempt);
       string clearedId = CurrentLevelId;
       int levelIdx = CurrentLevelIndex;
       PlayerPrefs.SetInt(PrefKeyClearedPrefix + clearedId, 1);
@@ -161,12 +174,13 @@ namespace GheGame.Game.Gameplay
 
     public static bool IsLevelCompleted(string levelId)
     {
+      if (_bound != null) return _bound.IsLevelCleared(levelId);
       return PlayerPrefs.GetInt(PrefKeyClearedPrefix + levelId, 0) == 1;
     }
 
-    /// <summary>Resets all unlock progress back to 1-1, grants 5 initial Hint Boosters, and wipes Economy/Daily state.</summary>
     public static void ResetProgress()
     {
+      if (_bound != null) { _bound.ResetProgress(); return; }
       string[] ids = LevelIds;
       for (int i = 0; i < ids.Length; i++)
       {
@@ -182,6 +196,12 @@ namespace GheGame.Game.Gameplay
 
     public static bool TryAdvanceToNextLevel(out string nextLevelId)
     {
+      if (_bound != null)
+      {
+        bool ok = _bound.AdvanceToNextLevel();
+        nextLevelId = ok ? _bound.CurrentLevelId : null;
+        return ok;
+      }
       if (!HasNextLevel)
       {
         nextLevelId = null;

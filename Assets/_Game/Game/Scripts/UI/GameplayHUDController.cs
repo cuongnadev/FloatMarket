@@ -1,6 +1,10 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using GheGame.Contracts.Economy;
+using GheGame.Contracts.Gameplay;
+using GheGame.Contracts.Localization;
+using GheGame.Contracts.Navigation;
 using GheGame.Core;
 using GheGame.Game.Audio;
 using GheGame.Game.Board;
@@ -161,6 +165,24 @@ namespace GheGame.Game.UI
       btnVictoryReplay,
       txtVictoryReplayLabel,
       txtVictoryMenuLabel);
+
+    private IEconomyService _economyService;
+    private ILevelProgressionService _progressionService;
+    private ILocalizationService _locService;
+    private ISceneNavigator _sceneNavigator;
+
+    public void InitializeServices(
+      IEconomyService economy,
+      ILevelProgressionService progression,
+      ILocalizationService localization,
+      ISceneNavigator sceneNavigator)
+    {
+      _economyService = economy;
+      _progressionService = progression;
+      _locService = localization;
+      _sceneNavigator = sceneNavigator;
+      VictoryPopup.SetProgressionService(progression);
+    }
 
     private void Awake()
     {
@@ -360,7 +382,9 @@ namespace GheGame.Game.UI
       pathDrawer?.SyncBoardIfNeeded();
       if (txtLevelId != null && board != null && board.CurrentLevel != null)
       {
-        txtLevelId.text = GameSession.FormatLabel(board.CurrentLevel.Id);
+        txtLevelId.text = _progressionService != null
+          ? _progressionService.FormatLabel(board.CurrentLevel.Id)
+          : GameSession.FormatLabel(board.CurrentLevel.Id);
       }
 
       _lastBudgetShown = -1;
@@ -386,14 +410,15 @@ namespace GheGame.Game.UI
     private void RefreshHintBadge()
     {
       if (txtHintBadge == null) return;
-      if (GameSession.IsCurrentLevelFreeHint)
+      bool isFreeHint = _progressionService != null ? _progressionService.IsCurrentLevelFreeHint : GameSession.IsCurrentLevelFreeHint;
+      if (isFreeHint)
       {
         LocalizationUtils.Apply(txtHintBadge, LocKey.HudHintFree);
         txtHintBadge.color = new Color(0.12f, 0.56f, 0.28f, 1f);
       }
       else
       {
-        int count = GameSession.HintBoosters;
+        int count = _progressionService != null ? _progressionService.HintBoosters : GameSession.HintBoosters;
         txtHintBadge.text = count.ToString();
         txtHintBadge.color = count == 0 ? ColorTextEmpty : ColorTextNormal;
       }
@@ -512,8 +537,9 @@ namespace GheGame.Game.UI
       if (result.Outcome == Outcome.Won)
       {
         Economy.LevelCoinRewardResult coins = runner != null ? runner.LastWinCoinReward : default;
-        bool isChapterEnd = GameSession.IsLastLevelOfCurrentChapter;
-        string chapterTitle = LocalizationUtils.Get(GameSession.CurrentChapter == 1 ? LocKey.Chapter1Tab : LocKey.Chapter2Tab);
+        bool isChapterEnd = _progressionService != null ? _progressionService.IsLastLevelOfCurrentChapter : GameSession.IsLastLevelOfCurrentChapter;
+        int chapterNum = _progressionService != null ? _progressionService.CurrentChapter : GameSession.CurrentChapter;
+        string chapterTitle = LocalizationUtils.Get(chapterNum == 1 ? LocKey.Chapter1Tab : LocKey.Chapter2Tab);
         if (coins.TotalCoins > 0 && panelWinCoinBanner != null)
         {
           ShowWinCoinBannerAndBurst(coins);
@@ -572,7 +598,8 @@ namespace GheGame.Game.UI
         }
       }
 
-      int endBal = EconomyServiceBridge.Economy != null ? EconomyServiceBridge.Economy.Coins : coins.TotalCoins;
+      IEconomyService econ = _economyService ?? EconomyServiceBridge.Economy;
+      int endBal = econ != null ? econ.Coins : coins.TotalCoins;
       int startBal = runner != null ? runner.BalanceBeforeLastWin : Mathf.Max(0, endBal - coins.TotalCoins);
 
       if (txtWinWalletTotal != null) txtWinWalletTotal.text = startBal.ToString("N0");
@@ -853,14 +880,21 @@ namespace GheGame.Game.UI
     {
       if (CloudTransition.IsTransitioning || runner == null) return;
       AudioManager.SetMusicDucked(false);
-      if (GameSession.TryGetNextChapterFirstIndex(out int nextIdx))
+      bool hasNext = _progressionService != null
+        ? _progressionService.TryGetNextChapterFirstIndex(out int nextIdx)
+        : GameSession.TryGetNextChapterFirstIndex(out nextIdx);
+      if (hasNext)
       {
-        GameSession.SelectLevel(nextIdx);
-        CloudTransition.TransitionAction(() => runner.LoadLevel(GameSession.CurrentLevelId));
+        if (_progressionService != null) _progressionService.SelectLevel(nextIdx);
+        else GameSession.SelectLevel(nextIdx);
+        string targetId = _progressionService != null ? _progressionService.CurrentLevelId : GameSession.CurrentLevelId;
+        if (_sceneNavigator != null) _sceneNavigator.TransitionAction(() => runner.LoadLevel(targetId));
+        else CloudTransition.TransitionAction(() => runner.LoadLevel(targetId));
       }
       else
       {
-        CloudTransition.TransitionToScene(mainMenuSceneName);
+        if (_sceneNavigator != null) _sceneNavigator.TransitionToScene(mainMenuSceneName);
+        else CloudTransition.TransitionToScene(mainMenuSceneName);
       }
     }
 

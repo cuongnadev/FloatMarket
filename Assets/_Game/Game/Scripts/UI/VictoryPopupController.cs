@@ -1,4 +1,5 @@
 using System.Collections;
+using GheGame.Contracts.Gameplay;
 using GheGame.Game.Audio;
 using GheGame.Game.Gameplay;
 using GheGame.Game.Localization;
@@ -24,7 +25,13 @@ namespace GheGame.Game.UI
     private readonly TMP_Text _txtVictoryReplayLabel;
     private readonly TMP_Text _txtVictoryMenuLabel;
 
+    private ILevelProgressionService _progressionService;
     private Coroutine _victoryRoutine;
+
+    public void SetProgressionService(ILevelProgressionService progression)
+    {
+      _progressionService = progression;
+    }
     private int _lastVictoryScreenW;
     private int _lastVictoryScreenH;
 
@@ -112,10 +119,10 @@ namespace GheGame.Game.UI
 
     private void ApplyLocalization()
     {
-      int chapter = GameSession.CurrentChapter;
-      int chapterCount = GameSession.GetChapterLevelCount(chapter);
+      int chapter = _progressionService != null ? _progressionService.CurrentChapter : GameSession.CurrentChapter;
+      int chapterCount = _progressionService != null ? _progressionService.GetChapterLevelCount(chapter) : GameSession.GetChapterLevelCount(chapter);
       string chapterTitle = LocalizationUtils.Get(chapter == 1 ? LocKey.Chapter1Tab : LocKey.Chapter2Tab);
-      bool hasNextChapter = GameSession.TryGetNextChapterFirstIndex(out _);
+      bool hasNextChapter = _progressionService != null ? _progressionService.TryGetNextChapterFirstIndex(out _) : GameSession.TryGetNextChapterFirstIndex(out _);
 
       LocalizationUtils.Apply(_txtVictoryRibbon, LocKey.VictoryRibbon);
       LocalizationUtils.ApplyFormat(_txtVictoryBody, LocKey.VictoryChapterBody, chapterCount, chapterTitle);

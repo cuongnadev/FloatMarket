@@ -1,26 +1,39 @@
 using System;
+using GheGame.Contracts.Economy;
 using GheGame.Game.Economy;
 using UnityEngine;
 
 namespace GheGame.Game.UI
 {
   /// <summary>
-  /// Shared Unity runtime container for EconomyService, ShopService, DailyRewardService,
-  /// and Phase 2B store/ad gateway stubs across Boot, MainMenu, Shop, and Gameplay scenes.
+  /// Temporary Strangler facade delegating to AppCompositionRoot-bound services.
+  /// Will be deleted in Step 10 once all callers receive injected interfaces.
   /// </summary>
   public static class EconomyServiceBridge
   {
-    private static EconomyService _economy;
-    private static ShopService _shop;
-    private static DailyRewardService _daily;
+    private static IEconomyService _economy;
+    private static IShopService _shop;
+    private static IDailyRewardService _daily;
     private static OfflineStubGateway _offlineGateway;
+
+    public static void Bind(
+      IEconomyService economy,
+      IShopService shop,
+      IDailyRewardService daily,
+      OfflineStubGateway offlineGateway)
+    {
+      _economy = economy;
+      _shop = shop;
+      _daily = daily;
+      _offlineGateway = offlineGateway;
+    }
 
     public static EconomyService Economy
     {
       get
       {
         EnsureInitialized();
-        return _economy;
+        return _economy as EconomyService;
       }
     }
 
@@ -29,7 +42,7 @@ namespace GheGame.Game.UI
       get
       {
         EnsureInitialized();
-        return _shop;
+        return _shop as ShopService;
       }
     }
 
@@ -38,7 +51,7 @@ namespace GheGame.Game.UI
       get
       {
         EnsureInitialized();
-        return _daily;
+        return _daily as DailyRewardService;
       }
     }
 
@@ -63,7 +76,7 @@ namespace GheGame.Game.UI
     public static void ResetAll()
     {
       EnsureInitialized();
-      _economy.ResetAll();
+      _economy?.ResetAll();
     }
 
     private static void EnsureInitialized()
@@ -82,11 +95,13 @@ namespace GheGame.Game.UI
         ? EconomyJson.Deserialize<LevelRewardConfig>(economyAsset.text)
         : null;
 
-      _economy = new EconomyService(new PlayerPrefsEconomyStorage(), Math.Max(1, dailyCfg.maxStreakFreezes), rewardCfg);
-      _shop = catalogAsset != null
-        ? new ShopService(_economy, catalogAsset.text)
-        : new ShopService(_economy, ShopService.BuildFallbackCatalog());
-      _daily = new DailyRewardService(_economy, _shop, dailyCfg, new SystemClockProvider());
+      var econ = new EconomyService(new PlayerPrefsEconomyStorage(), Math.Max(1, dailyCfg.maxStreakFreezes), rewardCfg);
+      var shop = catalogAsset != null
+        ? new ShopService(econ, catalogAsset.text)
+        : new ShopService(econ, ShopService.BuildFallbackCatalog());
+      _economy = econ;
+      _shop = shop;
+      _daily = new DailyRewardService(econ, shop, dailyCfg, new SystemClockProvider());
       _offlineGateway = new OfflineStubGateway();
     }
   }

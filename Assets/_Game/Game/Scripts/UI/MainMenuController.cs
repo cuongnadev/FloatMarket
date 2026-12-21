@@ -1,5 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
+using GheGame.Contracts.Economy;
+using GheGame.Contracts.Gameplay;
+using GheGame.Contracts.Localization;
+using GheGame.Contracts.Navigation;
 using GheGame.Game.Audio;
 using GheGame.Game.Economy;
 using GheGame.Game.Gameplay;
@@ -105,6 +109,47 @@ namespace GheGame.Game.UI
     private int _lastSettingsScreenH;
     private bool _coinAnimInFlight;
 
+    private IEconomyService _economyService;
+    private IShopService _shopService;
+    private IDailyRewardService _dailyService;
+    private ILevelProgressionService _progressionService;
+    private ILocalizationService _locService;
+    private ISceneNavigator _sceneNavigator;
+    private bool _balanceSubscribed;
+
+    public void InitializeServices(
+      IEconomyService economy,
+      IShopService shop,
+      IDailyRewardService daily,
+      ILevelProgressionService progression,
+      ILocalizationService localization,
+      ISceneNavigator sceneNavigator)
+    {
+      if (_balanceSubscribed && _economyService != null)
+      {
+        _economyService.OnBalanceChanged -= HandleCoinBalanceChanged;
+        _balanceSubscribed = false;
+      }
+
+      _economyService = economy;
+      _shopService = shop;
+      _dailyService = daily;
+      _progressionService = progression;
+      _locService = localization;
+      _sceneNavigator = sceneNavigator;
+
+      if (isActiveAndEnabled && _economyService != null)
+      {
+        _economyService.OnBalanceChanged += HandleCoinBalanceChanged;
+        _balanceSubscribed = true;
+      }
+    }
+
+    private IEconomyService Economy => _economyService ?? EconomyServiceBridge.Economy;
+    private IShopService Shop => _shopService ?? EconomyServiceBridge.Shop;
+    private IDailyRewardService Daily => _dailyService ?? EconomyServiceBridge.Daily;
+    private ILevelProgressionService Progression => _progressionService;
+
     private void Awake()
     {
       if (logoTransform != null) _logoBasePos = logoTransform.anchoredPosition;
@@ -147,14 +192,24 @@ namespace GheGame.Game.UI
     {
       LocalizationUtils.OnLanguageChanged += ApplyLocalization;
       AudioManager.OnBgmVolumeChanged += HandleExternalBgmVolumeChanged;
-      EconomyServiceBridge.Economy.OnBalanceChanged += HandleCoinBalanceChanged;
+      IEconomyService econ = Economy;
+      if (econ != null && !_balanceSubscribed)
+      {
+        econ.OnBalanceChanged += HandleCoinBalanceChanged;
+        _balanceSubscribed = true;
+      }
     }
 
     private void OnDisable()
     {
       LocalizationUtils.OnLanguageChanged -= ApplyLocalization;
       AudioManager.OnBgmVolumeChanged -= HandleExternalBgmVolumeChanged;
-      EconomyServiceBridge.Economy.OnBalanceChanged -= HandleCoinBalanceChanged;
+      IEconomyService econ = _economyService ?? EconomyServiceBridge.Economy;
+      if (econ != null && _balanceSubscribed)
+      {
+        econ.OnBalanceChanged -= HandleCoinBalanceChanged;
+        _balanceSubscribed = false;
+      }
     }
 
     private void HandleExternalBgmVolumeChanged(float val)
@@ -168,7 +223,7 @@ namespace GheGame.Game.UI
       if (panelLevelSelect != null) panelLevelSelect.SetActive(false);
       if (panelSettings != null) panelSettings.SetActive(false);
       ApplyLocalization();
-      EconomyServiceBridge.Daily.TouchClockHighWaterMark();
+      Daily.TouchClockHighWaterMark();
       RefreshEconomyAndDailyBadges();
       StartCoroutine(CheckDailyAutoPopupNextFrame());
     }
@@ -205,7 +260,7 @@ namespace GheGame.Game.UI
 
       levelButtonTemplate.gameObject.SetActive(false);
 
-      string[] ids = GameSession.LevelIds;
+      string[] ids = Progression != null ? Progression.LevelIds : GameSession.LevelIds;
       bool hasMultipleChapters = false;
       for (int i = 0; i < ids.Length; i++)
       {
@@ -453,7 +508,8 @@ namespace GheGame.Game.UI
     private void OnPlayClicked()
     {
       if (CloudTransition.IsTransitioning) return;
-      GameSession.SelectContinueLevel();
+      if (Progression != null) Progression.SelectContinueLevel();
+      else GameSession.SelectContinueLevel();
       CloudTransition.TransitionToScene(gameplaySceneName);
     }
 
@@ -484,10 +540,10 @@ namespace GheGame.Game.UI
       if (panelLevelSelect != null && panelLevelSelect.activeSelf) yield break;
       if (panelSettings != null && panelSettings.activeSelf) yield break;
 
-      bool clearedFirst = GameSession.IsLevelCompleted("w1-01");
-      if (EconomyServiceBridge.Daily.CanShowAutoPopup(clearedFirst))
+      bool clearedFirst = Progression != null ? Progression.IsLevelCleared("w1-01") : GameSession.IsLevelCompleted("w1-01");
+      if (Daily.CanShowAutoPopup(clearedFirst))
       {
-        EconomyServiceBridge.Daily.MarkAutoPopupShownToday();
+        Daily.MarkAutoPopupShownToday();
         if (dailyPopup == null) dailyPopup = GetComponentInChildren<DailyRewardPopupUI>(true);
         if (dailyPopup != null)
         {
@@ -549,15 +605,15 @@ namespace GheGame.Game.UI
 
     private void RefreshEconomyAndDailyBadges()
     {
-      int coins = EconomyServiceBridge.Economy.Coins;
+      int coins = Economy.Coins;
       if (!_coinAnimInFlight && txtCoinBalance != null) txtCoinBalance.text = coins.ToString("N0");
 
       if (dotShopAlert != null)
       {
-        dotShopAlert.SetActive(EconomyServiceBridge.Shop.CanAffordAnyUnownedCosmetic());
+        dotShopAlert.SetActive(Shop.CanAffordAnyUnownedCosmetic());
       }
 
-      DailyStateSnapshot snap = EconomyServiceBridge.Daily.GetState();
+      DailyStateSnapshot snap = Daily.GetState();
       if (dotDailyAlert != null)
       {
         dotDailyAlert.SetActive(snap.HasActionableBadge);
@@ -578,9 +634,11 @@ namespace GheGame.Game.UI
 
     private void OnSelectLevelClicked(int index)
     {
-      if (CloudTransition.IsTransitioning) return;
-      GameSession.SelectLevel(index);
-      CloudTransition.TransitionToScene(gameplaySceneName);
+      if (_sceneNavigator != null ? _sceneNavigator.IsTransitioning : CloudTransition.IsTransitioning) return;
+      if (Progression != null) Progression.SelectLevel(index);
+      else GameSession.SelectLevel(index);
+      if (_sceneNavigator != null) _sceneNavigator.TransitionToScene(gameplaySceneName);
+      else CloudTransition.TransitionToScene(gameplaySceneName);
     }
 
     // ==================== LEVEL SELECT POPUP ====================
@@ -588,10 +646,10 @@ namespace GheGame.Game.UI
     private void OpenLevelSelect()
     {
       if (panelLevelSelect == null || CloudTransition.IsTransitioning) return;
-      string[] ids = GameSession.LevelIds;
+      string[] ids = Progression != null ? Progression.LevelIds : GameSession.LevelIds;
       if (ids.Length > 0)
       {
-        int latestIdx = Mathf.Clamp(GameSession.UnlockedCount - 1, 0, ids.Length - 1);
+        int latestIdx = Mathf.Clamp((Progression != null ? Progression.UnlockedCount : GameSession.UnlockedCount) - 1, 0, ids.Length - 1);
         _activeChapter = ParseWorldFromId(ids[latestIdx]);
       }
       ApplyChapterFilter();
@@ -844,7 +902,8 @@ namespace GheGame.Game.UI
       }
 
       _confirmingReset = false;
-      GameSession.ResetProgress();
+      if (Progression != null) Progression.ResetProgress();
+      else GameSession.ResetProgress();
       RefreshLevelButtons();
       RefreshEconomyAndDailyBadges();
       if (dailyPopup != null && dailyPopup.IsOpen) dailyPopup.Refresh();
@@ -853,14 +912,14 @@ namespace GheGame.Game.UI
 
     private void RefreshLevelButtons()
     {
-      int unlocked = GameSession.UnlockedCount;
-      string[] ids = GameSession.LevelIds;
+      int unlocked = Progression != null ? Progression.UnlockedCount : GameSession.UnlockedCount;
+      string[] ids = Progression != null ? Progression.LevelIds : GameSession.LevelIds;
 
       for (int i = 0; i < _spawnedSlots.Count; i++)
       {
         LevelButtonSlot slot = _spawnedSlots[i];
         bool isUnlocked = i < unlocked;
-        bool isCleared = GameSession.IsLevelCompleted(ids[i]) || (i < unlocked - 1);
+        bool isCleared = (Progression != null ? Progression.IsLevelCleared(ids[i]) : GameSession.IsLevelCompleted(ids[i])) || (i < unlocked - 1);
 
         slot.Button.interactable = isUnlocked;
 
@@ -884,7 +943,7 @@ namespace GheGame.Game.UI
           if (isUnlocked)
           {
             slot.Label.gameObject.SetActive(true);
-            slot.Label.text = GameSession.FormatLabel(ids[i]);
+            slot.Label.text = Progression != null ? Progression.FormatLabel(ids[i]) : GameSession.FormatLabel(ids[i]);
           }
           else if (slot.LockIcon != null)
           {

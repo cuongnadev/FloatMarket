@@ -1,6 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using GheGame.Contracts.Economy;
+using GheGame.Contracts.Gameplay;
+using GheGame.Contracts.Navigation;
 using GheGame.Core;
 using GheGame.Game.Audio;
 using GheGame.Game.Board;
@@ -74,6 +77,23 @@ namespace GheGame.Game.Gameplay
       }
     }
 
+    private IEconomyService _economyService;
+    private ILevelProgressionService _progressionService;
+    private ISceneNavigator _sceneNavigator;
+    private IModalStateRegistry _modalStates;
+
+    public void InitializeServices(
+      IEconomyService economy,
+      ILevelProgressionService progression,
+      ISceneNavigator sceneNavigator,
+      IModalStateRegistry modalStates)
+    {
+      _economyService = economy;
+      _progressionService = progression;
+      _sceneNavigator = sceneNavigator;
+      _modalStates = modalStates;
+    }
+
     private void Awake()
     {
       if (sprAlertCurrent == null)
@@ -97,7 +117,9 @@ namespace GheGame.Game.Gameplay
 
     private void Update()
     {
-      if (CloudTransition.IsTransitioning || RadioWheelUI.IsModalOpen) return;
+      bool isTransitioning = _sceneNavigator != null ? _sceneNavigator.IsTransitioning : CloudTransition.IsTransitioning;
+      bool isModalOpen = (_modalStates != null && _modalStates.IsAnyModalOpen) || RadioWheelUI.IsModalOpen;
+      if (isTransitioning || isModalOpen) return;
       if (Input.GetKeyDown(KeyCode.Space))
       {
         if (!TutorialManager.BlocksShortcut(KeyCode.Space)) TogglePlayStop();
@@ -286,21 +308,30 @@ namespace GheGame.Game.Gameplay
 
         AudioManager.PlayVictory();
         HapticFeedback.MediumTap();
-        BalanceBeforeLastWin = EconomyServiceBridge.Economy != null ? EconomyServiceBridge.Economy.Coins : 0;
-        LastWinCoinReward = GameSession.MarkCurrentLevelCompleted(_usedHintInCurrentLevel);
+        IEconomyService econ = _economyService ?? EconomyServiceBridge.Economy;
+        BalanceBeforeLastWin = econ != null ? econ.Coins : 0;
+        LastWinCoinReward = _progressionService != null
+          ? _progressionService.MarkCurrentLevelCompleted(_usedHintInCurrentLevel)
+          : GameSession.MarkCurrentLevelCompleted(_usedHintInCurrentLevel);
         OnRunFinished?.Invoke(result);
 
         yield return PlayVictoryDepartureRoutine();
 
         _playRoutine = null;
 
-        if (GameSession.IsLastLevelOfCurrentChapter)
+        bool isLastChapter = _progressionService != null
+          ? _progressionService.IsLastLevelOfCurrentChapter
+          : GameSession.IsLastLevelOfCurrentChapter;
+
+        if (isLastChapter)
         {
           OnChapterCompleted?.Invoke();
         }
-        else if (GameSession.TryAdvanceToNextLevel(out string nextId))
+        else if (_progressionService != null ? _progressionService.AdvanceToNextLevel() : GameSession.TryAdvanceToNextLevel(out _))
         {
-          CloudTransition.TransitionAction(() => LoadLevel(nextId));
+          string nextId = _progressionService != null ? _progressionService.CurrentLevelId : GameSession.CurrentLevelId;
+          if (_sceneNavigator != null) _sceneNavigator.TransitionAction(() => LoadLevel(nextId));
+          else CloudTransition.TransitionAction(() => LoadLevel(nextId));
         }
         else
         {
