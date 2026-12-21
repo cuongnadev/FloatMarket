@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GheGame.Contracts.Economy;
 
 namespace GheGame.Game.Economy
 {
@@ -7,7 +8,7 @@ namespace GheGame.Game.Economy
   /// Single source of truth for Coins, Streak Freezes, owned Shop items, equipped cosmetics,
   /// daily replay caps, and Daily Reward persistence. Compiles cleanly both in Unity and headless NUnit.
   /// </summary>
-  public sealed class EconomyService
+  public sealed class EconomyService : IEconomyService
   {
     public const string PrefKeySave = "FloatMarket_EconomySave_v1";
     public const int DefaultMaxStreakFreezes = 3;

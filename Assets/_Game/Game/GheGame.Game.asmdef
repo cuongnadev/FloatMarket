@@ -5,6 +5,8 @@
         "GheGame.Core",
         "GheGame.Core.Unity",
         "GheGame.Contracts",
+        "GheGame.Features.Localization",
+        "GheGame.Features.Economy",
         "Unity.TextMeshPro",
         "GheGame.Data"
     ],

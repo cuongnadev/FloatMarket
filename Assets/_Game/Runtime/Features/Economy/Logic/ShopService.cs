@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GheGame.Contracts.Economy;
 
 namespace GheGame.Game.Economy
 {
@@ -7,7 +8,7 @@ namespace GheGame.Game.Economy
   /// Data-driven Shop catalog service handling item queries, Soft Currency purchases,
   /// consumable cap enforcement, cosmetic equipping, and equipped spec resolution.
   /// </summary>
-  public sealed class ShopService
+  public sealed class ShopService : IShopService
   {
     private static readonly ShopItemDef[] EmptyItems = new ShopItemDef[0];
 

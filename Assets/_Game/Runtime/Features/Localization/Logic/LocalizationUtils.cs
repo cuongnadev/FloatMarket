@@ -6,12 +6,6 @@ using UnityEngine;
 
 namespace GheGame.Game.Localization
 {
-  public enum GameLanguage
-  {
-    Vi = 0,
-    En = 1
-  }
-
   /// <summary>
   /// Central localization utility (Vietnamese / English):
   /// - All localized strings live in ViTable &amp; EnTable.
@@ -619,21 +613,24 @@ namespace GheGame.Game.Localization
       Current = IsEnglish ? GameLanguage.Vi : GameLanguage.En;
     }
 
-    /// <summary>Looks up a localized string by key; falls back to Vietnamese, then raw key if missing.</summary>
-    public static string Get(string key)
+    /// <summary>Looks up a localized string by explicit language; falls back to Vietnamese, then raw key if missing.</summary>
+    public static string GetForLanguage(GameLanguage lang, string key)
     {
       if (string.IsNullOrEmpty(key)) return string.Empty;
 
-      Dictionary<string, string> active = IsEnglish ? EnTable : ViTable;
+      Dictionary<string, string> active = lang == GameLanguage.En ? EnTable : ViTable;
       if (active.TryGetValue(key, out string val)) return val;
       if (ViTable.TryGetValue(key, out string fallback)) return fallback;
       return key;
     }
 
-    /// <summary>Safely looks up and formats a localized string with format arguments {0}, {1}, ...</summary>
-    public static string Format(string key, params object[] args)
+    /// <summary>Looks up a localized string by key; falls back to Vietnamese, then raw key if missing.</summary>
+    public static string Get(string key) => GetForLanguage(Current, key);
+
+    /// <summary>Safely looks up and formats a localized string for an explicit language.</summary>
+    public static string FormatForLanguage(GameLanguage lang, string key, params object[] args)
     {
-      string template = Get(key);
+      string template = GetForLanguage(lang, key);
       if (args == null || args.Length == 0) return template;
       try
       {
@@ -644,6 +641,9 @@ namespace GheGame.Game.Localization
         return template;
       }
     }
+
+    /// <summary>Safely looks up and formats a localized string with format arguments {0}, {1}, ...</summary>
+    public static string Format(string key, params object[] args) => FormatForLanguage(Current, key, args);
 
     /// <summary>Null-safe helper to assign a localized string to a TMP_Text.</summary>
     public static void Apply(TMP_Text target, string key)
@@ -657,33 +657,39 @@ namespace GheGame.Game.Localization
       if (target != null) target.text = Format(key, args);
     }
 
-    /// <summary>Looks up a level-specific gameplay hint by level ID (e.g. "w1-01" -> "hint.w1-01").</summary>
-    public static string GetLevelHint(string levelId)
+    /// <summary>Looks up a level-specific gameplay hint by explicit language.</summary>
+    public static string GetLevelHintForLanguage(GameLanguage lang, string levelId)
     {
       if (!string.IsNullOrEmpty(levelId))
       {
         string key = HintKeyPrefix + levelId;
-        Dictionary<string, string> active = IsEnglish ? EnTable : ViTable;
+        Dictionary<string, string> active = lang == GameLanguage.En ? EnTable : ViTable;
         if (active.TryGetValue(key, out string val)) return val;
         if (ViTable.TryGetValue(key, out string fallback)) return fallback;
       }
-      return Get(LocKey.HintDefault);
+      return GetForLanguage(lang, LocKey.HintDefault);
     }
 
-    /// <summary>Maps a GheGame.Core.FailReason enum directly to its localized message.</summary>
-    public static string GetFailReason(FailReason reason)
+    /// <summary>Looks up a level-specific gameplay hint by level ID (e.g. "w1-01" -> "hint.w1-01").</summary>
+    public static string GetLevelHint(string levelId) => GetLevelHintForLanguage(Current, levelId);
+
+    /// <summary>Maps a GheGame.Core.FailReason enum to its localized message for an explicit language.</summary>
+    public static string GetFailReasonForLanguage(GameLanguage lang, FailReason reason)
     {
       switch (reason)
       {
-        case FailReason.BrokenChannel: return Get(LocKey.FailBrokenChannel);
-        case FailReason.WrongSide: return Get(LocKey.FailWrongSide);
-        case FailReason.AgainstCurrent: return Get(LocKey.FailAgainstCurrent);
-        case FailReason.HitClosedGate: return Get(LocKey.FailHitClosedGate);
-        case FailReason.Collision: return Get(LocKey.FailCollision);
-        case FailReason.WrongOrder: return Get(LocKey.FailWrongOrder);
-        case FailReason.Timeout: return Get(LocKey.FailTimeout);
-        default: return Get(LocKey.FailDefault);
+        case FailReason.BrokenChannel: return GetForLanguage(lang, LocKey.FailBrokenChannel);
+        case FailReason.WrongSide: return GetForLanguage(lang, LocKey.FailWrongSide);
+        case FailReason.AgainstCurrent: return GetForLanguage(lang, LocKey.FailAgainstCurrent);
+        case FailReason.HitClosedGate: return GetForLanguage(lang, LocKey.FailHitClosedGate);
+        case FailReason.Collision: return GetForLanguage(lang, LocKey.FailCollision);
+        case FailReason.WrongOrder: return GetForLanguage(lang, LocKey.FailWrongOrder);
+        case FailReason.Timeout: return GetForLanguage(lang, LocKey.FailTimeout);
+        default: return GetForLanguage(lang, LocKey.FailDefault);
       }
     }
+
+    /// <summary>Maps a GheGame.Core.FailReason enum directly to its localized message.</summary>
+    public static string GetFailReason(FailReason reason) => GetFailReasonForLanguage(Current, reason);
   }
 }

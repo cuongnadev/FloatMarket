@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using GheGame.Contracts.Economy;
 
 namespace GheGame.Game.Economy
 {
@@ -12,7 +13,7 @@ namespace GheGame.Game.Economy
   ///   Week-1 Lotus unlock -> 400 Coins + 1 Freeze recurring Sunday Grand Reward,
   ///   cumulative login milestones (14 &amp; 30 days), and monotonic UTC clock-rollback anti-tamper.
   /// </summary>
-  public sealed class DailyRewardService
+  public sealed class DailyRewardService : IDailyRewardService
   {
     private readonly EconomyService _economy;
     private readonly ShopService _shop;

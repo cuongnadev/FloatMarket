@@ -12,7 +12,9 @@
     <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialMechanicDetector.cs" />
     <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialProgressStore.cs" />
     <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialAnalyticsLogger.cs" />
-    <Compile Include="../../Assets/_Game/Game/Scripts/Economy/**/*.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Contracts/Economy/**/*.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Features/Economy/Data/**/*.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Features/Economy/Logic/**/*.cs" />
     <Compile Include="../../Assets/_Game/Editor/LevelGen/Core/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
