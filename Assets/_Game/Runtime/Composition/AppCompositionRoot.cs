@@ -164,9 +164,7 @@ namespace GheGame.Composition
         EventBus,
         onResetTutorials: TutorialProgressStore.ResetAll);
 
-      // Bind legacy Strangler facades so unmigrated callers share the exact same instances.
-      EconomyServiceBridge.Bind(economyImpl, shopImpl, dailyImpl, offlineGateway);
-      GameSession.Bind(LevelProgression);
+      // Bind level progression, economy, and scene installers exclusively through AppCompositionRoot.
     }
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)

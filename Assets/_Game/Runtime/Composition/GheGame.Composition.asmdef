@@ -13,7 +13,6 @@
     "GheGame.Features.Tutorial",
     "GheGame.Features.MainMenu",
     "GheGame.Features.Gameplay",
-    "GheGame.Game",
     "Unity.TextMeshPro"
   ],
   "includePlatforms": [],

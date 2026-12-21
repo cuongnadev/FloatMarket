@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using GheGame.Composition;
 using GheGame.Core;
 using GheGame.Game.Board;
 using GheGame.Game.Gameplay;
@@ -178,7 +179,8 @@ namespace GheGame.Game
             yield return CapturePngRoutine(Path.Combine(CaptureRootDir, "level-select.png"), warnIfLandscape: false);
 
             // 4. Load Gameplay scene on w1-01 (index 0).
-            GameSession.SelectLevel(0);
+            AppCompositionRoot.EnsureInitialized();
+            AppCompositionRoot.LevelProgression.SelectLevel(0);
             SceneManager.LoadScene(SceneNames.Gameplay);
 
             BoardBuilder3D board = null;

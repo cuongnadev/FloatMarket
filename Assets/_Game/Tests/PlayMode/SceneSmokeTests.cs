@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using GheGame.Composition;
 using GheGame.Game;
 using GheGame.Game.Gameplay;
 using GheGame.Game.UI;
@@ -66,7 +67,8 @@ namespace GheGame.Tests.PlayMode
       yield return LoadSceneAndSettle(SceneNames.Shop, settleFrames: 3);
       Assert.AreEqual(SceneNames.Shop, SceneManager.GetActiveScene().name);
 
-      GameSession.SelectLevel(0);
+      AppCompositionRoot.EnsureInitialized();
+      AppCompositionRoot.LevelProgression.SelectLevel(0);
       yield return LoadSceneAndSettle(SceneNames.Gameplay, settleFrames: 3);
       Assert.AreEqual(SceneNames.Gameplay, SceneManager.GetActiveScene().name);
 

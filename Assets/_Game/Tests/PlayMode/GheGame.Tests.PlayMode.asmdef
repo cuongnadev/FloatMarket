@@ -6,8 +6,7 @@
     "GheGame.Core.Unity",
     "GheGame.Contracts",
     "GheGame.Features.MainMenu",
-    "GheGame.Composition",
-    "GheGame.Game"
+    "GheGame.Composition"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

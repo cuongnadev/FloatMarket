@@ -14,7 +14,6 @@
     "GheGame.Features.MainMenu",
     "GheGame.Features.Gameplay",
     "GheGame.Composition",
-    "GheGame.Game",
     "Unity.TextMeshPro"
   ],
   "includePlatforms": [
