@@ -5,6 +5,8 @@
     "UnityEngine.TestRunner",
     "GheGame.Core.Unity",
     "GheGame.Contracts",
+    "GheGame.Features.MainMenu",
+    "GheGame.Composition",
     "GheGame.Game"
   ],
   "includePlatforms": [],

@@ -1,22 +1,23 @@
 {
-    "name": "GheGame.Game",
-    "rootNamespace": "GheGame.Game",
-    "references": [
-        "GheGame.Core",
-        "GheGame.Core.Unity",
-        "GheGame.Contracts",
-        "GheGame.Features.Localization",
-        "GheGame.Features.Economy",
-        "Unity.TextMeshPro",
-        "GheGame.Data"
-    ],
-    "includePlatforms": [],
-    "excludePlatforms": [],
-    "allowUnsafeCode": false,
-    "overrideReferences": false,
-    "precompiledReferences": [],
-    "autoReferenced": true,
-    "defineConstraints": [],
-    "versionDefines": [],
-    "noEngineReferences": false
+  "name": "GheGame.Game",
+  "rootNamespace": "GheGame.Game",
+  "references": [
+    "GheGame.Core",
+    "GheGame.Core.Unity",
+    "GheGame.Contracts",
+    "GheGame.Features.Localization",
+    "GheGame.Features.Economy",
+    "GheGame.Features.Gameplay",
+    "GheGame.Features.Tutorial",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
 }

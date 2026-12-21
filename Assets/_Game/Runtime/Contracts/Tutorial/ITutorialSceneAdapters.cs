@@ -48,6 +48,7 @@ namespace GheGame.Contracts.Tutorial
     bool AreBoatLanesMerged(int boatA, int boatB);
     Dir[] GetEffectiveCellSides(Level level, Cell cell);
     Placement BuildPlacement();
+    bool IsPlacementWinning(Level level, Placement placement);
 
     event Action<PathEditDiff> OnBoardEditedDetailed;
     event Action OnStrokeEnded;

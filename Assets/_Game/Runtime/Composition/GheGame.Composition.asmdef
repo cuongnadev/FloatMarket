@@ -7,7 +7,12 @@
     "GheGame.Contracts",
     "GheGame.Features.Localization",
     "GheGame.Features.Economy",
-    "GheGame.Data",
+    "GheGame.Features.Audio",
+    "GheGame.Features.Cosmetics",
+    "GheGame.Features.Shop",
+    "GheGame.Features.Tutorial",
+    "GheGame.Features.MainMenu",
+    "GheGame.Features.Gameplay",
     "GheGame.Game",
     "Unity.TextMeshPro"
   ],

@@ -139,8 +139,7 @@ namespace GheGame.Game.Tutorial
     private static bool IsSimulationWinning(Level level, ITutorialGameplayAdapter pathDrawer)
     {
       Placement placement = pathDrawer.BuildPlacement();
-      RunResult result = Simulation.Run(level, placement);
-      return result != null && result.Outcome == Outcome.Won;
+      return pathDrawer.IsPlacementWinning(level, placement);
     }
 
     private bool IsBoatConnectedToGoal(Level level, ITutorialGameplayAdapter pathDrawer, int boatN)

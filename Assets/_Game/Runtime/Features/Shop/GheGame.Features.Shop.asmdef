@@ -1,0 +1,19 @@
+{
+  "name": "GheGame.Features.Shop",
+  "rootNamespace": "GheGame.Game.Shop",
+  "references": [
+    "GheGame.Core",
+    "GheGame.Core.Unity",
+    "GheGame.Contracts",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

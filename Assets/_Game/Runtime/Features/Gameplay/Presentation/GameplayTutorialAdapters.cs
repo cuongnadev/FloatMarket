@@ -101,6 +101,12 @@ namespace GheGame.Game.Gameplay
     public bool AreBoatLanesMerged(int boatA, int boatB) => _pathDrawer != null && _pathDrawer.AreBoatLanesMerged(boatA, boatB);
     public Dir[] GetEffectiveCellSides(Level level, Cell cell) => _pathDrawer != null ? _pathDrawer.GetEffectiveCellSides(level, cell) : null;
     public Placement BuildPlacement() => _pathDrawer != null ? _pathDrawer.BuildPlacement() : new Placement();
+    public bool IsPlacementWinning(Level level, Placement placement)
+    {
+      if (level == null || placement == null) return false;
+      RunResult result = Simulation.Run(level, placement);
+      return result != null && result.Outcome == Outcome.Won;
+    }
 
     public event Action<PathEditDiff> OnBoardEditedDetailed
     {
