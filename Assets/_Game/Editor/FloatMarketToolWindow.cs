@@ -35,7 +35,6 @@ namespace GheGame.Editor
         // Async stepwise session
         private ChapterGenerationSession _session;
         private double _sessionStartTime;
-        private bool _updatingAllChapter;
         private int _singleTargetIdx = -1;
 
         private static readonly string[] SectionLabels = { "Level", "Mechanics", "Shop", "Portrait", "UI", "Audio" };
@@ -453,7 +452,6 @@ namespace GheGame.Editor
                 PersistedLevelResult existing = cfg.GetOrCreateResult(spec.levelId, i);
                 targets.Add((i, spec, existing.seedSalt));
             }
-            _updatingAllChapter = true;
             _singleTargetIdx = -1;
             _session = new ChapterGenerationSession(cfg.settings, targets);
             _sessionStartTime = EditorApplication.timeSinceStartup;
@@ -480,7 +478,6 @@ namespace GheGame.Editor
             }
             if (targets.Count == 0) return;
 
-            _updatingAllChapter = true;
             _singleTargetIdx = -1;
             _session = new ChapterGenerationSession(cfg.settings, targets, levels);
             _sessionStartTime = EditorApplication.timeSinceStartup;
@@ -495,7 +492,6 @@ namespace GheGame.Editor
             PersistedLevelResult cur = cfg.GetOrCreateResult(spec.levelId, idx);
             cur.seedSalt += 1;
             double? prevDiff = idx > 0 ? GetPrevDifficulty(cfg, idx) : null;
-            _updatingAllChapter = false;
             _singleTargetIdx = idx;
             _session = new ChapterGenerationSession(cfg.settings, new List<(int, LevelSlotSpec, int)> { (idx, spec, cur.seedSalt) }, prevDiff);
             _sessionStartTime = EditorApplication.timeSinceStartup;
@@ -519,7 +515,6 @@ namespace GheGame.Editor
             }
             Level lv = LevelJsonDeserializer.FromJson(json);
             double? prevDiff = idx > 0 ? GetPrevDifficulty(cfg, idx) : null;
-            _updatingAllChapter = false;
             _singleTargetIdx = idx;
             _session = new ChapterGenerationSession(cfg.settings, new List<(int, LevelSlotSpec, int)> { (idx, spec, cur.seedSalt) }, new List<Level> { lv }, prevDiff);
             EditorApplication.update -= PumpSession;

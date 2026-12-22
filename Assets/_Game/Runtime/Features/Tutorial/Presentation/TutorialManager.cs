@@ -105,10 +105,11 @@ namespace GheGame.Game.Tutorial
       _sceneNavigator = sceneNavigator;
       _configProvider = configProvider;
 
-      string configJson = _configProvider != null ? _configProvider.LoadTutorialConfigJson() : null;
+      _configProvider ??= new ResourcesTutorialConfigProvider();
+      string configJson = _configProvider.LoadTutorialConfigJson();
       _config = !string.IsNullOrEmpty(configJson)
         ? TutorialConfigLoader.ParseJson(configJson)
-        : TutorialConfigLoader.LoadFromResources();
+        : new TutorialConfigDto();
 
       _targetResolver = new TutorialTargetResolver(hudCanvas, _boardAdapter, _gameplayAdapter, _hudAdapter);
       if (_overlay != null)

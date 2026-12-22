@@ -6,22 +6,11 @@ using UnityEngine;
 namespace GheGame.Data
 {
   /// <summary>
-  /// Loads level JSON files from Resources/Levels/ and converts them into GheGame.Core.Level instances.
+  /// Converts raw level JSON into GheGame.Core.Level instances.
+  /// Asset loading is handled exclusively by ILevelRepository / ResourcesLevelRepository.
   /// </summary>
   public static class LevelIO
   {
-    /// <summary>Loads a level by ID (e.g. "w1-01") from Resources/Levels/w1-01.json.</summary>
-    public static Level LoadFromResources(string levelId)
-    {
-      string path = "Levels/" + levelId;
-      TextAsset asset = Resources.Load<TextAsset>(path);
-      if (asset == null)
-      {
-        throw new ArgumentException($"Không tìm thấy file level tại Resources/{path}.json");
-      }
-      return FromJson(asset.text);
-    }
-
     /// <summary>Parses a raw JSON string into a GheGame.Core.Level.</summary>
     public static Level FromJson(string json)
     {

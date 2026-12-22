@@ -217,14 +217,14 @@ namespace GheGame.Game.Board
 
     private void InitMaterialsAndPrefabs()
     {
-      Shader toonShader = Shader.Find("FloatMarket/ToonOutline");
+      Shader toonShader = GheGame.Core.Unity.ShaderRegistry.Find("FloatMarket/ToonOutline");
       if (toonShader == null)
       {
         GameLog.Error("[BoardBuilder3D] Shader 'FloatMarket/ToonOutline' not found!");
-        toonShader = Shader.Find("Universal Render Pipeline/Lit");
+        toonShader = GheGame.Core.Unity.ShaderRegistry.Find("Universal Render Pipeline/Lit");
       }
 
-      Shader waterShader = Shader.Find("FloatMarket/ToonWater");
+      Shader waterShader = GheGame.Core.Unity.ShaderRegistry.Find("FloatMarket/ToonWater");
       if (waterShader != null)
       {
         _matWater = new Material(waterShader);
@@ -239,13 +239,13 @@ namespace GheGame.Game.Board
         _matWater = CreateFlatToonMat(toonShader, "#1F5E69", "#184A54", 0f);
       }
 
-      Shader laneShader = Shader.Find("FloatMarket/WaterLane");
+      Shader laneShader = GheGame.Core.Unity.ShaderRegistry.Find("FloatMarket/WaterLane");
       if (laneShader != null)
       {
         _matWaterLane = new Material(laneShader);
       }
 
-      Shader currentShader = Shader.Find("FloatMarket/WaterCurrent");
+      Shader currentShader = GheGame.Core.Unity.ShaderRegistry.Find("FloatMarket/WaterCurrent");
       if (currentShader != null)
       {
         _matWaterCurrent = new Material(currentShader);
@@ -415,7 +415,8 @@ namespace GheGame.Game.Board
       _activePropSpec = _shopService?.GetEquippedBoatProp();
       GameplayVFX.ApplyWakeVfxSpec(_shopService?.GetEquippedWakeVfx());
 
-      CurrentLevel = _levelRepo != null ? _levelRepo.LoadLevel(id) : LevelIO.LoadFromResources(id);
+      _levelRepo ??= new GheGame.Composition.Providers.ResourcesLevelRepository();
+      CurrentLevel = _levelRepo.LoadLevel(id);
       _boardRoot = new GameObject("BoardRoot_" + CurrentLevel.Id).transform;
       _ambientMotion = _boardRoot.gameObject.AddComponent<AmbientBoardMotion>();
       _mechanicsVisuals = _boardRoot.gameObject.AddComponent<BoardMechanicsVisuals>();

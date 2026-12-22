@@ -167,7 +167,7 @@ namespace GheGame.Game.Board
 
     private static void EnsureToonMaterials()
     {
-      Shader toon = Shader.Find("FloatMarket/ToonOutline") ?? Shader.Find("Universal Render Pipeline/Lit");
+      Shader toon = GheGame.Core.Unity.ShaderRegistry.FindWithFallback("FloatMarket/ToonOutline", "Universal Render Pipeline/Lit");
       _matBambooGreen ??= CreateToonMat(toon, "#488C43", "#2B5928");
       _matLeafGreen ??= CreateToonMat(toon, "#57AD4D", "#336E2D");
       _matLotusPink ??= CreateToonMat(toon, "#F279A6", "#B84774");

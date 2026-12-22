@@ -150,7 +150,7 @@ namespace GheGame.Game.Board
 
       Material clone = fallbackMat != null
         ? new Material(fallbackMat)
-        : new Material(Shader.Find("FloatMarket/ToonOutline") ?? Shader.Find("Universal Render Pipeline/Lit"));
+        : new Material(GheGame.Core.Unity.ShaderRegistry.FindWithFallback("FloatMarket/ToonOutline", "Universal Render Pipeline/Lit"));
       clone.name = $"Mat_BoatSkin_{cacheKey}";
       SetColorIfHas(clone, PropShadowTint, ParseColor(shadowHex, new Color(0.68f, 0.58f, 0.54f, 1f)));
 

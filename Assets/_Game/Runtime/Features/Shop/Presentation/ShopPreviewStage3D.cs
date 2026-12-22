@@ -210,13 +210,13 @@ namespace GheGame.Game.Shop
 
     private void InitMaterials()
     {
-      Shader toonShader = Shader.Find("FloatMarket/ToonOutline") ?? Shader.Find("Universal Render Pipeline/Lit");
-      Shader waterShader = Shader.Find("FloatMarket/ToonWater");
+      Shader toonShader = GheGame.Core.Unity.ShaderRegistry.FindWithFallback("FloatMarket/ToonOutline", "Universal Render Pipeline/Lit");
+      Shader waterShader = GheGame.Core.Unity.ShaderRegistry.Find("FloatMarket/ToonWater");
       _matWater = waterShader != null
         ? new Material(waterShader)
         : new Material(toonShader);
 
-      Shader laneShader = Shader.Find("FloatMarket/WaterLane");
+      Shader laneShader = GheGame.Core.Unity.ShaderRegistry.Find("FloatMarket/WaterLane");
       if (laneShader != null) _matWaterLane = new Material(laneShader);
 
       _matBankSand = CreateToonMat(toonShader, "#E5C38E", "#C8A46E");

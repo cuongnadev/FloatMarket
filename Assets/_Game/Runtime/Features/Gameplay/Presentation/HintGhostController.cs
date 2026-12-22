@@ -76,13 +76,13 @@ namespace GheGame.Game.Gameplay
       _ghostRoot = new GameObject("HintGhosts_Root").transform;
       _ghostRoot.SetParent(transform, false);
 
-      Shader spriteShader = Shader.Find("Sprites/Default");
+      Shader spriteShader = GheGame.Core.Unity.ShaderRegistry.Find("Sprites/Default");
       if (spriteShader != null)
       {
         _ghostSpriteMat = new Material(spriteShader);
       }
 
-      Shader toon = Shader.Find("FloatMarket/ToonOutline");
+      Shader toon = GheGame.Core.Unity.ShaderRegistry.Find("FloatMarket/ToonOutline");
       if (toon != null)
       {
         _ghostAnchorMat = new Material(toon);

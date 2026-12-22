@@ -942,7 +942,7 @@ namespace GheGame.Game.Board
     private void EnsureBadgeMaterials()
     {
       if (_badgeCh0Mat != null) return;
-      Shader shader = Shader.Find("FloatMarket/ToonOutline") ?? Shader.Find("Universal Render Pipeline/Lit");
+      Shader shader = GheGame.Core.Unity.ShaderRegistry.FindWithFallback("FloatMarket/ToonOutline", "Universal Render Pipeline/Lit");
       _badgeCh0Mat = MakeToonColorMat(shader, Channel0Color);
       _badgeCh1Mat = MakeToonColorMat(shader, Channel1Color);
       _badgePair0Mat = MakeToonColorMat(shader, Pair0Color);
@@ -965,7 +965,7 @@ namespace GheGame.Game.Board
       }
       _dashTex.Apply();
 
-      Shader lineShader = Shader.Find("Sprites/Default");
+      Shader lineShader = GheGame.Core.Unity.ShaderRegistry.Find("Sprites/Default");
       _linkMatCh0 = new Material(lineShader) { mainTexture = _dashTex, color = new Color(Channel0Color.r, Channel0Color.g, Channel0Color.b, 0.72f) };
       _linkMatCh1 = new Material(lineShader) { mainTexture = _dashTex, color = new Color(Channel1Color.r, Channel1Color.g, Channel1Color.b, 0.72f) };
     }
@@ -973,7 +973,7 @@ namespace GheGame.Game.Board
     private void EnsureFallbackMaterials()
     {
       if (_fallbackLeafMat != null) return;
-      Shader shader = Shader.Find("FloatMarket/ToonOutline") ?? Shader.Find("Universal Render Pipeline/Lit");
+      Shader shader = GheGame.Core.Unity.ShaderRegistry.FindWithFallback("FloatMarket/ToonOutline", "Universal Render Pipeline/Lit");
       _fallbackLeafMat = MakeToonColorMat(shader, new Color(0.16f, 0.48f, 0.18f, 1f));
       _fallbackFlowerMat = MakeToonColorMat(shader, new Color(0.80f, 0.56f, 0.94f, 1f));
       _fallbackWoodMat = MakeToonColorMat(shader, new Color(0.60f, 0.40f, 0.22f, 1f));

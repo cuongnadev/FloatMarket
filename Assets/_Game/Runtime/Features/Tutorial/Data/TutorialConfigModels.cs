@@ -187,18 +187,5 @@ namespace GheGame.Game.Tutorial
       return cfg ?? new TutorialConfigDto();
 #endif
     }
-
-#if UNITY_5_3_OR_NEWER
-    public static TutorialConfigDto LoadFromResources(string resourcePath = DefaultResourcePath)
-    {
-      TextAsset asset = Resources.Load<TextAsset>(resourcePath);
-      if (asset == null)
-      {
-        Debug.LogWarning($"[TutorialConfigLoader] Missing Resources/{resourcePath}.json; returning empty tutorial config.");
-        return new TutorialConfigDto();
-      }
-      return ParseJson(asset.text);
-    }
-#endif
   }
 }

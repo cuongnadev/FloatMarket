@@ -629,7 +629,7 @@ namespace GheGame.Game.Tutorial
       _dimImg.color = Color.white;
       _dimImg.raycastTarget = true;
 
-      Shader shader = _spotlightShader != null ? _spotlightShader : Shader.Find("FloatMarket/TutorialSpotlight");
+      Shader shader = _spotlightShader != null ? _spotlightShader : GheGame.Core.Unity.ShaderRegistry.Find("FloatMarket/TutorialSpotlight");
       if (shader != null)
       {
         _spotlightMat = new Material(shader);
