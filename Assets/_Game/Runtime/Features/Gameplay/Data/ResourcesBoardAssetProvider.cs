@@ -10,6 +10,7 @@ namespace GheGame.Game.Board
     public GameObject LoadBoatPrefab() => Resources.Load<GameObject>("Prefabs/Boat");
     public GameObject LoadMotherPrefab() => Resources.Load<GameObject>("Prefabs/Mother");
     public GameObject LoadBankPrefab() => Resources.Load<GameObject>("Prefabs/Bank_Palm");
+    public GameObject LoadBankDecorPrefab() => Resources.Load<GameObject>("Prefabs/Bank_RiverDecor");
     public GameObject LoadHyacinthPrefab() => Resources.Load<GameObject>("Prefabs/Hyacinth");
     public GameObject LoadBellPrefab() => Resources.Load<GameObject>("Prefabs/Bell");
     public GameObject LoadGatePrefab() => Resources.Load<GameObject>("Prefabs/Gate");

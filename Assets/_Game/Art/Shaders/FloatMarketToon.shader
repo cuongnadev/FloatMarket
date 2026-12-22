@@ -40,6 +40,7 @@ Shader "FloatMarket/ToonOutline"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
 
@@ -67,6 +68,7 @@ Shader "FloatMarket/ToonOutline"
                 float4 positionOS : POSITION;
                 float3 normalOS   : NORMAL;
                 float2 uv         : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct Varyings
@@ -80,6 +82,7 @@ Shader "FloatMarket/ToonOutline"
             Varyings vert(Attributes input)
             {
                 Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
                 VertexPositionInputs posInputs = GetVertexPositionInputs(input.positionOS.xyz);
                 output.positionCS = posInputs.positionCS;
                 output.positionWS = posInputs.positionWS;
@@ -141,6 +144,7 @@ Shader "FloatMarket/ToonOutline"
             HLSLPROGRAM
             #pragma vertex vertOutline
             #pragma fragment fragOutline
+            #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
@@ -164,6 +168,7 @@ Shader "FloatMarket/ToonOutline"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS   : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct Varyings
@@ -174,6 +179,7 @@ Shader "FloatMarket/ToonOutline"
             Varyings vertOutline(Attributes input)
             {
                 Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
                 if (_OutlineWidth <= 0.0001)
                 {
                     // Collapse zero-outline meshes (sandbanks, outer slabs) so mobile GPU skips rasterizing Pass 2
@@ -210,6 +216,7 @@ Shader "FloatMarket/ToonOutline"
             HLSLPROGRAM
             #pragma vertex vertShadow
             #pragma fragment fragShadow
+            #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl"
@@ -234,6 +241,7 @@ Shader "FloatMarket/ToonOutline"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS   : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct Varyings
@@ -244,6 +252,7 @@ Shader "FloatMarket/ToonOutline"
             Varyings vertShadow(Attributes input)
             {
                 Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
                 float3 posWS = TransformObjectToWorld(input.positionOS.xyz);
                 float3 normWS = TransformObjectToWorldNormal(input.normalOS);
                 float4 posCS = TransformWorldToHClip(ApplyShadowBias(posWS, normWS, _LightDirection));

@@ -109,7 +109,7 @@ namespace GheGame.Game.Board
         float tiltZ = (float)(rng.NextDouble() * 4.0 + 2.5) * (rng.Next(2) == 0 ? 1f : -1f);
         float scale = bankScale * (float)(0.84 + rng.NextDouble() * 0.32);
 
-        Vector3 pos = GridCoords.GridPointToWorld(px, py, 0.01f);
+        Vector3 pos = GridCoords.GridPointToWorld(px, py, -0.008f);
         GameObject palm = Instantiate(_prefabBank, pos, Quaternion.Euler(tiltX, rotY, tiltZ), _boardRoot);
         palm.transform.localScale = Vector3.one * scale;
         palm.name = $"OuterPalm_{c.X}_{c.Y}";
@@ -119,31 +119,151 @@ namespace GheGame.Game.Board
         _ambientMotion?.RegisterPalm(palm.transform);
         spawnedCount++;
       }
+
+      ScatterOuterRiverDecor(level, rng, exitRowY);
+    }
+
+    private void ScatterOuterRiverDecor(Level level, System.Random rng, int exitRowY)
+    {
+      if (_prefabBankDecor == null) return;
+      EnsurePalmMaterials();
+
+      int w = level.Width;
+      int h = level.Height;
+      float centerX = (w - 1) * 0.5f;
+      float centerY = (h - 1) * 0.5f;
+      const int maxOuterDecor = 12;
+      const float minDecorSpacingSqr = 2.0f * 2.0f;
+      const float minPalmClearanceSqr = 0.44f * 0.44f;
+      const float decorGroundY = 0.046f;
+      int spawned = 0;
+
+      // Tuck low river-stone and marigold clusters near selected outer palms for organic grouping.
+      for (int i = 0; i < _placedPalmPoints.Count && spawned < 6; i += 3)
+      {
+        Vector2 palmPt = _placedPalmPoints[i];
+        float dirX = palmPt.x - centerX;
+        float dirY = palmPt.y - centerY;
+        float len = Mathf.Sqrt(dirX * dirX + dirY * dirY);
+        if (len < 0.01f) continue;
+
+        float offset = 0.50f + (float)rng.NextDouble() * 0.14f;
+        float angleJitter = (float)(rng.NextDouble() * 1.1 - 0.55);
+        float cosJ = Mathf.Cos(angleJitter);
+        float sinJ = Mathf.Sin(angleJitter);
+        float nx = dirX / len;
+        float ny = dirY / len;
+        float dx = palmPt.x + (nx * cosJ - ny * sinJ) * offset;
+        float dy = palmPt.y + (nx * sinJ + ny * cosJ) * offset;
+
+        if (dx >= -0.3f && dx <= w - 0.7f && dy >= -0.3f && dy <= h - 0.7f) continue;
+        if (dx >= w - 0.5f && Mathf.Abs(dy - exitRowY) <= 1.2f) continue;
+        if (!HasClearSpacing(_placedDecorPoints, dx, dy, minDecorSpacingSqr)) continue;
+
+        SpawnRiverDecorCluster($"OuterDecor_Grove_{i}", dx, dy, decorGroundY, (float)(0.90 + rng.NextDouble() * 0.28), (float)(rng.NextDouble() * 360.0));
+        spawned++;
+      }
+
+      // Fill a few bare outer sand pockets so the frame feels warm and lived-in without clutter.
+      const int marginWest = 3;
+      const int marginEast = 5;
+      const int marginSide = 4;
+      var decorCandidates = new List<Cell>((w + marginWest + marginEast) * (h + marginSide * 2));
+      for (int y = -marginSide; y < h + marginSide; y++)
+      {
+        for (int x = -marginWest; x < w + marginEast; x++)
+        {
+          if (x >= 0 && x < w && y >= 0 && y < h) continue;
+          if (x >= w && Mathf.Abs(y - exitRowY) <= 1) continue;
+          decorCandidates.Add(new Cell(x, y));
+        }
+      }
+
+      for (int i = decorCandidates.Count - 1; i > 0; i--)
+      {
+        int j = rng.Next(i + 1);
+        Cell tmp = decorCandidates[i];
+        decorCandidates[i] = decorCandidates[j];
+        decorCandidates[j] = tmp;
+      }
+
+      for (int i = 0; i < decorCandidates.Count && spawned < maxOuterDecor; i++)
+      {
+        Cell c = decorCandidates[i];
+        float dx = c.X + (float)(rng.NextDouble() * 0.40 - 0.20);
+        float dy = c.Y + (float)(rng.NextDouble() * 0.40 - 0.20);
+        if (!HasClearSpacing(_placedDecorPoints, dx, dy, minDecorSpacingSqr)) continue;
+        if (!HasClearSpacing(_placedPalmPoints, dx, dy, minPalmClearanceSqr)) continue;
+
+        SpawnRiverDecorCluster($"OuterDecor_{c.X}_{c.Y}", dx, dy, decorGroundY, (float)(0.88 + rng.NextDouble() * 0.34), (float)(rng.NextDouble() * 360.0));
+        spawned++;
+      }
+    }
+
+    private void SpawnRiverDecorCluster(string objName, float gx, float gy, float worldY, float scale, float rotY)
+    {
+      Vector3 pos = GridCoords.GridPointToWorld(gx, gy, worldY);
+      GameObject decor = Instantiate(_prefabBankDecor, pos, Quaternion.Euler(0f, rotY, 0f), _boardRoot);
+      decor.transform.localScale = Vector3.one * scale;
+      decor.name = objName;
+      ApplyPalmVisualTuning(decor, _matOuterDecorClean, castShadows: false);
+      _placedDecorPoints.Add(new Vector2(gx, gy));
     }
 
     private void EnsurePalmMaterials()
     {
-      if (_matOuterPalmClean != null || _prefabBank == null) return;
-      Renderer src = _prefabBank.GetComponentInChildren<Renderer>(true);
-      if (src == null || src.sharedMaterial == null) return;
+      if (_matOuterPalmClean == null && _prefabBank != null)
+      {
+        Renderer src = _prefabBank.GetComponentInChildren<Renderer>(true);
+        if (src != null && src.sharedMaterial != null)
+        {
+          _matOuterPalmClean = new Material(src.sharedMaterial) { name = "Mat_OuterPalm_NoOutline" };
+          _matOuterPalmClean.enableInstancing = true;
+          if (_matOuterPalmClean.HasProperty(PropOutlineWidth)) _matOuterPalmClean.SetFloat(PropOutlineWidth, 0f);
 
-      _matOuterPalmClean = new Material(src.sharedMaterial) { name = "Mat_OuterPalm_NoOutline" };
-      if (_matOuterPalmClean.HasProperty(PropOutlineWidth)) _matOuterPalmClean.SetFloat(PropOutlineWidth, 0f);
+          _matInnerPalmClean = new Material(src.sharedMaterial) { name = "Mat_InnerPalm_SoftOutline" };
+          _matInnerPalmClean.enableInstancing = true;
+          if (_matInnerPalmClean.HasProperty(PropOutlineWidth)) _matInnerPalmClean.SetFloat(PropOutlineWidth, 0.004f);
+        }
+      }
 
-      _matInnerPalmClean = new Material(src.sharedMaterial) { name = "Mat_InnerPalm_SoftOutline" };
-      if (_matInnerPalmClean.HasProperty(PropOutlineWidth)) _matInnerPalmClean.SetFloat(PropOutlineWidth, 0.004f);
+      if (_matOuterDecorClean == null && _prefabBankDecor != null)
+      {
+        Renderer src = _prefabBankDecor.GetComponentInChildren<Renderer>(true);
+        if (src != null && src.sharedMaterial != null)
+        {
+          _matOuterDecorClean = new Material(src.sharedMaterial) { name = "Mat_OuterDecor_NoOutline" };
+          _matOuterDecorClean.enableInstancing = true;
+          if (_matOuterDecorClean.HasProperty(PropOutlineWidth)) _matOuterDecorClean.SetFloat(PropOutlineWidth, 0f);
+        }
+      }
     }
 
     private bool HasClearPalmSpacing(float px, float py, float minSpacingSqr)
     {
-      for (int i = 0; i < _placedPalmPoints.Count; i++)
+      return HasClearSpacing(_placedPalmPoints, px, py, minSpacingSqr);
+    }
+
+    private static bool HasClearSpacing(List<Vector2> points, float px, float py, float minSpacingSqr)
+    {
+      for (int i = 0; i < points.Count; i++)
       {
-        Vector2 p = _placedPalmPoints[i];
+        Vector2 p = points[i];
         float dx = px - p.x;
         float dy = py - p.y;
         if (dx * dx + dy * dy < minSpacingSqr) return false;
       }
       return true;
+    }
+
+    private bool IsNearAnyBoatStart(Cell cell)
+    {
+      foreach (Cell start in _boatStartCells)
+      {
+        if (Mathf.Abs(cell.X - start.X) <= 1 && Mathf.Abs(cell.Y - start.Y) <= 1)
+          return true;
+      }
+      return false;
     }
 
     private static void ApplyPalmVisualTuning(GameObject palm, Material overrideMat, bool castShadows)
@@ -185,7 +305,8 @@ namespace GheGame.Game.Board
 
       GameObject slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
       slab.name = slabName;
-      slab.transform.SetParent(_boardRoot, false);
+      slab.isStatic = true;
+      slab.transform.SetParent(_staticSandRoot != null ? _staticSandRoot : _boardRoot, false);
       slab.transform.position = new Vector3((xMin + xMax) * 0.5f, -0.02f, (zMin + zMax) * 0.5f);
       slab.transform.localScale = new Vector3(sizeX, 0.14f, sizeZ);
       Renderer sr = slab.GetComponent<Renderer>();
@@ -203,7 +324,8 @@ namespace GheGame.Game.Board
         case TileKind.Bank:
           GameObject sand = GameObject.CreatePrimitive(PrimitiveType.Cube);
           sand.name = $"Sand_{cell.X}_{cell.Y}";
-          sand.transform.SetParent(_boardRoot, false);
+          sand.isStatic = true;
+          sand.transform.SetParent(_staticSandRoot != null ? _staticSandRoot : _boardRoot, false);
           sand.transform.position = GridCoords.CellToWorld(cell, -0.02f);
           sand.transform.localScale = new Vector3(1.02f, 0.14f, 1.02f);
           Renderer sandRend = sand.GetComponent<Renderer>();
@@ -211,18 +333,26 @@ namespace GheGame.Game.Board
           sandRend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
           Destroy(sand.GetComponent<Collider>());
 
-          bool spawnPalm = ((cell.X * 19 + cell.Y * 31) % 11) < 3 && !HasAdjacentInnerPalm(cell);
+          bool nearBoatStart = IsNearAnyBoatStart(cell);
+          bool spawnPalm = !nearBoatStart && ((cell.X * 19 + cell.Y * 31) % 11) < 3 && !HasAdjacentInnerPalm(cell);
           if (spawnPalm && _prefabBank != null)
           {
             EnsurePalmMaterials();
             float rotY = ((cell.X * 73 + cell.Y * 37) & 3) * 90f;
             float tiltX = ((cell.X + cell.Y) % 2 == 0 ? 1f : -1f) * 3.2f;
-            GameObject bank = Instantiate(_prefabBank, pos + Vector3.up * 0.01f, Quaternion.Euler(tiltX, rotY, 0f), _boardRoot);
+            GameObject bank = Instantiate(_prefabBank, pos + Vector3.up * -0.006f, Quaternion.Euler(tiltX, rotY, 0f), _boardRoot);
             bank.transform.localScale = Vector3.one * (bankScale * 0.96f);
             bank.name = $"BankPalm_{cell.X}_{cell.Y}";
             ApplyPalmVisualTuning(bank, _matInnerPalmClean, castShadows: true);
             _placedInnerPalmCells.Add(cell);
             _ambientMotion?.RegisterPalm(bank.transform);
+          }
+          else if (_prefabBankDecor != null && (((cell.X * 29 + cell.Y * 17) & 15) < 4))
+          {
+            EnsurePalmMaterials();
+            float rotY = ((cell.X * 53 + cell.Y * 97) % 360);
+            float scale = 0.72f + ((cell.X * 13 + cell.Y * 7) & 3) * 0.06f;
+            SpawnRiverDecorCluster($"BankDecor_{cell.X}_{cell.Y}", cell.X, cell.Y, 0.046f, scale, rotY);
           }
           break;
 

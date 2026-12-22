@@ -10,6 +10,7 @@ namespace GheGame.Contracts.Assets
     GameObject LoadBoatPrefab();
     GameObject LoadMotherPrefab();
     GameObject LoadBankPrefab();
+    GameObject LoadBankDecorPrefab();
     GameObject LoadHyacinthPrefab();
     GameObject LoadBellPrefab();
     GameObject LoadGatePrefab();

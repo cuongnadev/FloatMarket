@@ -121,19 +121,19 @@ Shader "FloatMarket/ToonWater"
                 float sway1 = sin(wp.y * 0.90 - t * speed * 1.40) * 0.18;
                 float2 uv1 = float2(wp.y * 0.55 * d - t * speed * 1.05, (wp.x + sway1) * 2.55 * d);
                 half n1 = (half)ValueNoise(uv1);
-                half line1 = smoothstep((half)0.036, (half)0.008, abs(n1 - (half)0.53));
-                half fade1 = smoothstep((half)0.35, (half)0.78, (half)(sin(wp.y * 0.95 - t * speed * 1.35 + wp.x * 1.45) * 0.5 + 0.5));
+                half line1 = smoothstep((half)0.024, (half)0.006, abs(n1 - (half)0.53));
+                half fade1 = smoothstep((half)0.42, (half)0.80, (half)(sin(wp.y * 0.95 - t * speed * 1.35 + wp.x * 1.45) * 0.5 + 0.5));
                 half ripple1 = line1 * fade1;
 
                 // 3. Secondary finer ripple streaks reusing warp for depth modulation
                 float sway2 = cos(wp.y * 1.15 - t * speed * 1.10) * 0.14;
                 float2 uv2 = float2(wp.y * 0.85 * d - t * speed * 1.38 + 5.7, (wp.x + sway2) * 3.60 * d + 2.4);
                 half n2 = (half)ValueNoise(uv2);
-                half line2 = smoothstep((half)0.032, (half)0.007, abs(n2 - (half)0.50));
-                half fade2 = smoothstep((half)0.45, (half)0.80, warp);
-                half ripple2 = line2 * fade2 * (half)0.60;
+                half line2 = smoothstep((half)0.020, (half)0.005, abs(n2 - (half)0.50));
+                half fade2 = smoothstep((half)0.48, (half)0.82, warp);
+                half ripple2 = line2 * fade2 * (half)0.52;
 
-                half totalRipple = saturate(ripple1 + ripple2) * (half)_RippleStrength;
+                half totalRipple = saturate(ripple1 + ripple2) * (half)(_RippleStrength * 0.72);
                 waterCol = lerp(waterCol, (half3)_RippleColor.rgb, totalRipple);
 
                 // 4. Subtle sun glints sparkling along wave crests

@@ -72,8 +72,10 @@ namespace GheGame.Game.Board
     private readonly HashSet<Cell> _boatStartCells = new HashSet<Cell>();
     private readonly HashSet<Cell> _placedInnerPalmCells = new HashSet<Cell>();
     private readonly List<Vector2> _placedPalmPoints = new List<Vector2>(32);
+    private readonly List<Vector2> _placedDecorPoints = new List<Vector2>(24);
     private readonly Vector3[] _uiCorners = new Vector3[4];
     private Transform _boardRoot;
+    private Transform _staticSandRoot;
     private Transform _dynamicRoot;
     private AmbientBoardMotion _ambientMotion;
     private BoardMechanicsVisuals _mechanicsVisuals;
@@ -104,10 +106,12 @@ namespace GheGame.Game.Board
     private Material _matBankSand;
     private Material _matOuterPalmClean;
     private Material _matInnerPalmClean;
+    private Material _matOuterDecorClean;
 
     private GameObject _prefabBoat;
     private GameObject _prefabMother;
     private GameObject _prefabBank;
+    private GameObject _prefabBankDecor;
     private GameObject _prefabHyacinth;
     private GameObject _prefabBell;
     private GameObject _prefabGate;
@@ -213,6 +217,7 @@ namespace GheGame.Game.Board
       if (_matBankSand != null) Destroy(_matBankSand);
       if (_matOuterPalmClean != null) Destroy(_matOuterPalmClean);
       if (_matInnerPalmClean != null) Destroy(_matInnerPalmClean);
+      if (_matOuterDecorClean != null) Destroy(_matOuterDecorClean);
     }
 
     private void InitMaterialsAndPrefabs()
@@ -258,12 +263,14 @@ namespace GheGame.Game.Board
         _matWaterCurrent.SetFloat("_ScrollSpeed", currentScrollSpeed);
       }
 
-      _matBankSand = CreateFlatToonMat(toonShader, "#E5C38E", "#C8A46E", 0f);
+      _matBankSand = CreateFlatToonMat(toonShader, "#D8AA64", "#B38644", 0f);
+      _matBankSand.enableInstancing = true;
       ApplySoftCastShadowProperties(_matBankSand);
 
       _prefabBoat = _boardAssets?.LoadBoatPrefab();
       _prefabMother = _boardAssets?.LoadMotherPrefab();
       _prefabBank = _boardAssets?.LoadBankPrefab();
+      _prefabBankDecor = _boardAssets?.LoadBankDecorPrefab();
       _prefabHyacinth = _boardAssets?.LoadHyacinthPrefab();
       _prefabBell = _boardAssets?.LoadBellPrefab();
       _prefabGate = _boardAssets?.LoadGatePrefab();
@@ -337,8 +344,10 @@ namespace GheGame.Game.Board
       BoatTransforms.Clear();
       _dockMarkers.Clear();
       _boatBadges.Clear();
+      _boatStartCells.Clear();
       _placedInnerPalmCells.Clear();
       _placedPalmPoints.Clear();
+      _placedDecorPoints.Clear();
       MotherTransform = null;
 
       GridCoords.Rotate90CCW = rotateBoard90CCW;
@@ -372,6 +381,17 @@ namespace GheGame.Game.Board
       _dynamicRoot = new GameObject("DynamicPieces").transform;
       _dynamicRoot.SetParent(_boardRoot, false);
 
+      if (CurrentLevel.Boats != null)
+      {
+        for (int i = 0; i < CurrentLevel.Boats.Count; i++)
+        {
+          _boatStartCells.Add(CurrentLevel.Boats[i].Start);
+        }
+      }
+
+      _staticSandRoot = new GameObject("StaticSand").transform;
+      _staticSandRoot.SetParent(_boardRoot, false);
+
       BuildWaterBackdrop(CurrentLevel.Width, CurrentLevel.Height);
       BuildOuterWorldScenery(CurrentLevel);
 
@@ -383,6 +403,11 @@ namespace GheGame.Game.Board
           Tile tile = CurrentLevel.Grid[x, y];
           BuildTile(cell, tile);
         }
+      }
+
+      if (_staticSandRoot != null)
+      {
+        StaticBatchingUtility.Combine(_staticSandRoot.gameObject);
       }
 
       BuildDockSlotMarkers(CurrentLevel);
