@@ -95,6 +95,12 @@ namespace GheGame.Composition
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Bootstrap()
     {
+      if (Application.isMobilePlatform)
+      {
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = 60;
+      }
+
       EnsureInitialized();
       if (!_sceneHooked)
       {

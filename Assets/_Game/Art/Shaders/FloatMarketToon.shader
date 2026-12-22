@@ -90,38 +90,39 @@ Shader "FloatMarket/ToonOutline"
 
             half4 frag(Varyings input) : SV_Target
             {
-                float3 N = normalize(input.normalWS);
+                half3 N = (half3)normalize(input.normalWS);
 
                 // Receive sunlight direction and cast shadows from Directional Light
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
 
                 // Half-Lambert (0..1) prevents self-shadowed cel regions from turning pitch black
-                float NdotL = dot(N, normalize(mainLight.direction)) * 0.5 + 0.5;
+                half NdotL = dot(N, (half3)normalize(mainLight.direction)) * (half)0.5 + (half)0.5;
 
                 // Crisp cartoon toon terminator between lit and self-shadowed geometry
-                float diffuseShade = smoothstep(
-                    _ShadowThreshold - _ShadowSmoothness,
-                    _ShadowThreshold + _ShadowSmoothness,
+                half diffuseShade = smoothstep(
+                    (half)(_ShadowThreshold - _ShadowSmoothness),
+                    (half)(_ShadowThreshold + _ShadowSmoothness),
                     NdotL
                 );
 
                 // Separate feathered PCF cast-shadow reception to prevent jagged tree shadows on sandbanks
-                float softShadow = smoothstep(
-                    0.5 - _CastShadowSoftness,
-                    0.5 + _CastShadowSoftness,
-                    mainLight.shadowAttenuation
+                half softShadow = smoothstep(
+                    (half)(0.5 - _CastShadowSoftness),
+                    (half)(0.5 + _CastShadowSoftness),
+                    (half)mainLight.shadowAttenuation
                 );
-                float castAtten = lerp(1.0 - _CastShadowStrength, 1.0, softShadow);
-                float shade = diffuseShade * castAtten;
+                half castAtten = lerp((half)(1.0 - _CastShadowStrength), (half)1.0, softShadow);
+                half shade = diffuseShade * castAtten;
 
-                float3 texCol = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).rgb;
+                half3 texCol = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).rgb;
                 // When _UseTexture = 0 use _BaseColor; when = 1 tint texture with _BaseColor
-                float3 albedo = lerp(_BaseColor.rgb, texCol * _BaseColor.rgb, step(0.5, _UseTexture));
+                half3 baseCol = (half3)_BaseColor.rgb;
+                half3 albedo = lerp(baseCol, texCol * baseCol, step((half)0.5, (half)_UseTexture));
 
-                float3 darkSide = albedo * _ShadowTint.rgb;
-                float3 lightSide = albedo * mainLight.color;
-                float3 finalRGB = lerp(darkSide, lightSide, shade);
+                half3 darkSide = albedo * (half3)_ShadowTint.rgb;
+                half3 lightSide = albedo * (half3)mainLight.color;
+                half3 finalRGB = lerp(darkSide, lightSide, shade);
 
                 return half4(finalRGB, 1.0);
             }
@@ -173,6 +174,12 @@ Shader "FloatMarket/ToonOutline"
             Varyings vertOutline(Attributes input)
             {
                 Varyings output;
+                if (_OutlineWidth <= 0.0001)
+                {
+                    // Collapse zero-outline meshes (sandbanks, outer slabs) so mobile GPU skips rasterizing Pass 2
+                    output.positionCS = float4(0.0, 0.0, 0.0, 1.0);
+                    return output;
+                }
                 float3 posWS = TransformObjectToWorld(input.positionOS.xyz);
                 float3 normWS = normalize(TransformObjectToWorldNormal(input.normalOS));
                 // Extrude vertices outward along world normals

@@ -73,15 +73,15 @@ Shader "FloatMarket/WaterCurrent"
             half4 frag(Varyings input) : SV_Target
             {
                 float2 scrolledUv = float2(input.uv.x, frac(input.uv.y - _Time.y * _ScrollSpeed));
-                half4 texCol = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, scrolledUv) * input.color;
+                half4 texCol = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, scrolledUv) * (half4)input.color;
 
                 // Bright rhythmic shimmer traveling downstream
-                float wave = sin(_Time.y * _PulseSpeed + input.uv.y * 6.2831853) * 0.5 + 0.5;
-                texCol.rgb = lerp(texCol.rgb, _GlowColor.rgb, wave * 0.36 * texCol.a);
+                half wave = (half)(sin(_Time.y * _PulseSpeed + input.uv.y * 6.2831853) * 0.5 + 0.5);
+                texCol.rgb = lerp(texCol.rgb, (half3)_GlowColor.rgb, wave * (half)0.36 * texCol.a);
 
                 // Soft edge fade along top & bottom tile entry/exit seams
-                float edgeMask = smoothstep(0.0, 0.12, input.uv.y) * smoothstep(1.0, 0.88, input.uv.y);
-                texCol.a *= lerp(0.65, 1.0, edgeMask);
+                half edgeMask = smoothstep((half)0.0, (half)0.12, (half)input.uv.y) * smoothstep((half)1.0, (half)0.88, (half)input.uv.y);
+                texCol.a *= lerp((half)0.65, (half)1.0, edgeMask);
 
                 return texCol;
             }

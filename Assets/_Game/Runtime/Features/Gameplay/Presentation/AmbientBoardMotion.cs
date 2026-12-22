@@ -79,8 +79,9 @@ namespace GheGame.Game.Board
     {
       float time = Time.time;
 
-      // 1. Gentle Mekong palm breeze sway
-      for (int i = 0; i < _palms.Count; i++)
+      // 1. Stagger palm breeze updates across 2 frames (~30Hz smooth sway, half the CPU transform work on mobile)
+      int start = Time.frameCount & 1;
+      for (int i = start; i < _palms.Count; i += 2)
       {
         PalmEntry p = _palms[i];
         if (p.Tr == null) continue;

@@ -75,20 +75,20 @@ Shader "FloatMarket/WaterLane"
 
             half4 frag(Varyings input) : SV_Target
             {
-                half4 texCol = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
+                half4 texCol = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * (half4)input.color;
 
                 // Sparkle only over translucent water surface (preserve solid buoys & bamboo stakes)
-                float isTranslucentWater = saturate((0.82 - texCol.a) * 4.0) * saturate((texCol.b - texCol.r + 0.05) * 6.0);
+                half isTranslucentWater = saturate(((half)0.82 - texCol.a) * (half)4.0) * saturate((texCol.b - texCol.r + (half)0.05) * (half)6.0);
 
                 float t = _Time.y * _FlowSpeed;
                 float2 wp = input.positionWS.xz;
 
-                float w1 = sin(wp.x * 3.8 - t * 2.4 + sin(wp.y * 2.6 + t) * 0.75);
-                float w2 = cos((wp.x + wp.y) * 2.9 - t * 1.9);
-                float shimmer = smoothstep(0.35, 0.92, (w1 * 0.6 + w2 * 0.4) * 0.5 + 0.5);
+                half w1 = (half)sin(wp.x * 3.8 - t * 2.4 + sin(wp.y * 2.6 + t) * 0.75);
+                half w2 = (half)cos((wp.x + wp.y) * 2.9 - t * 1.9);
+                half shimmer = smoothstep((half)0.35, (half)0.92, (w1 * (half)0.6 + w2 * (half)0.4) * (half)0.5 + (half)0.5);
 
-                texCol.rgb = lerp(texCol.rgb, _ShimmerColor.rgb, shimmer * _ShimmerStrength * isTranslucentWater);
-                texCol.a = saturate(texCol.a + shimmer * 0.06 * isTranslucentWater);
+                texCol.rgb = lerp(texCol.rgb, (half3)_ShimmerColor.rgb, shimmer * (half)_ShimmerStrength * isTranslucentWater);
+                texCol.a = saturate(texCol.a + shimmer * (half)0.06 * isTranslucentWater);
 
                 return texCol;
             }
