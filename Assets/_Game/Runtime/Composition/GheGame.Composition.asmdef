@@ -1,0 +1,27 @@
+{
+  "name": "GheGame.Composition",
+  "rootNamespace": "GheGame.Composition",
+  "references": [
+    "GheGame.Core",
+    "GheGame.Core.Unity",
+    "GheGame.Contracts",
+    "GheGame.Features.Localization",
+    "GheGame.Features.Economy",
+    "GheGame.Features.Audio",
+    "GheGame.Features.Cosmetics",
+    "GheGame.Features.Shop",
+    "GheGame.Features.Tutorial",
+    "GheGame.Features.MainMenu",
+    "GheGame.Features.Gameplay",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -3,7 +3,10 @@
   "rootNamespace": "GheGame.Tests.PlayMode",
   "references": [
     "UnityEngine.TestRunner",
-    "GheGame.Game"
+    "GheGame.Core.Unity",
+    "GheGame.Contracts",
+    "GheGame.Features.MainMenu",
+    "GheGame.Composition"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

@@ -1,21 +1,30 @@
 {
-    "name": "GheGame.Editor",
-    "rootNamespace": "GheGame.Editor",
-    "references": [
-        "GheGame.Core",
-        "GheGame.Data",
-        "GheGame.Game",
-        "Unity.TextMeshPro"
-    ],
-    "includePlatforms": [
-        "Editor"
-    ],
-    "excludePlatforms": [],
-    "allowUnsafeCode": false,
-    "overrideReferences": false,
-    "precompiledReferences": [],
-    "autoReferenced": true,
-    "defineConstraints": [],
-    "versionDefines": [],
-    "noEngineReferences": false
+  "name": "GheGame.Editor",
+  "rootNamespace": "GheGame.Editor",
+  "references": [
+    "GheGame.Core",
+    "GheGame.Core.Unity",
+    "GheGame.Contracts",
+    "GheGame.Features.Localization",
+    "GheGame.Features.Economy",
+    "GheGame.Features.Audio",
+    "GheGame.Features.Cosmetics",
+    "GheGame.Features.Shop",
+    "GheGame.Features.Tutorial",
+    "GheGame.Features.MainMenu",
+    "GheGame.Features.Gameplay",
+    "GheGame.Composition",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
 }

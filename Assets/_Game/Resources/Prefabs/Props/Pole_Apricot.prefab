@@ -8,6 +8,12 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: -8776705942540922179, guid: a14b82e49f014c89b31f7c2d9a01002a,
+        type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -2432090755550338912, guid: 97d15ab23d442584b95ff3dbae95ba0e,
+        type: 3}
     - target: {fileID: -8679921383154817045, guid: a14b82e49f014c89b31f7c2d9a01002a,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -58,11 +64,23 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 607080108252398959, guid: a14b82e49f014c89b31f7c2d9a01002a,
+        type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -2432090755550338912, guid: 97d15ab23d442584b95ff3dbae95ba0e,
+        type: 3}
     - target: {fileID: 919132149155446097, guid: a14b82e49f014c89b31f7c2d9a01002a,
         type: 3}
       propertyPath: m_Name
       value: Pole_Apricot
       objectReference: {fileID: 0}
+    - target: {fileID: 2103943182741694493, guid: a14b82e49f014c89b31f7c2d9a01002a,
+        type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -2432090755550338912, guid: 97d15ab23d442584b95ff3dbae95ba0e,
+        type: 3}
     - target: {fileID: 2865159493296118709, guid: a14b82e49f014c89b31f7c2d9a01002a,
         type: 3}
       propertyPath: m_Materials.Array.data[0]

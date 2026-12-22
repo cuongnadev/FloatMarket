@@ -108,44 +108,44 @@ Shader "FloatMarket/ToonWater"
                 // Gentle river current flowing North (+Z / wp.y in Portrait)
                 float speed = _FlowSpeed;
 
-                // 1. Undulating stream bands elongated along +Z current (no circular blobs)
+                // 1. Undulating stream bands elongated along +Z (single-octave ValueNoise for mobile FPS)
                 float2 streamUV = float2(wp.y * 0.42 - t * speed * 0.75, wp.x * 1.35);
-                float warp = FbmWater(streamUV * 0.85 + float2(0.0, t * speed * 0.18));
-                float streamVal = FbmWater(streamUV + float2(warp * 0.55, warp * 0.30));
-                float streamMask = smoothstep(0.30, 0.72, streamVal);
+                half warp = (half)ValueNoise(streamUV * 0.85 + float2(0.0, t * speed * 0.18));
+                half streamVal = (half)ValueNoise(streamUV + float2(warp * 0.55, warp * 0.30));
+                half streamMask = smoothstep((half)0.30, (half)0.72, streamVal);
 
-                float3 waterCol = lerp(_HighDeepColor.rgb, _HighShallowColor.rgb, streamMask);
+                half3 waterCol = lerp((half3)_HighDeepColor.rgb, (half3)_HighShallowColor.rgb, streamMask);
 
-                // 3. Primary crisp ripple streaks flowing along +Z
+                // 2. Primary crisp ripple streaks flowing along +Z (analytic fade avoids extra noise tap)
                 float d = _RippleDensity;
                 float sway1 = sin(wp.y * 0.90 - t * speed * 1.40) * 0.18;
                 float2 uv1 = float2(wp.y * 0.55 * d - t * speed * 1.05, (wp.x + sway1) * 2.55 * d);
-                float n1 = FbmWater(uv1);
-                float line1 = smoothstep(0.036, 0.008, abs(n1 - 0.53));
-                float fade1 = smoothstep(0.45, 0.72, ValueNoise(float2(wp.y * 0.80 - t * speed * 1.25, wp.x * 1.65 + 3.1)));
-                float ripple1 = line1 * fade1;
+                half n1 = (half)ValueNoise(uv1);
+                half line1 = smoothstep((half)0.024, (half)0.006, abs(n1 - (half)0.53));
+                half fade1 = smoothstep((half)0.42, (half)0.80, (half)(sin(wp.y * 0.95 - t * speed * 1.35 + wp.x * 1.45) * 0.5 + 0.5));
+                half ripple1 = line1 * fade1;
 
-                // 4. Secondary finer ripple streaks for depth
+                // 3. Secondary finer ripple streaks reusing warp for depth modulation
                 float sway2 = cos(wp.y * 1.15 - t * speed * 1.10) * 0.14;
                 float2 uv2 = float2(wp.y * 0.85 * d - t * speed * 1.38 + 5.7, (wp.x + sway2) * 3.60 * d + 2.4);
-                float n2 = ValueNoise(uv2);
-                float line2 = smoothstep(0.032, 0.007, abs(n2 - 0.50));
-                float fade2 = smoothstep(0.52, 0.78, ValueNoise(float2(wp.y * 1.05 - t * speed * 1.55 + 9.1, wp.x * 2.10)));
-                float ripple2 = line2 * fade2 * 0.60;
+                half n2 = (half)ValueNoise(uv2);
+                half line2 = smoothstep((half)0.020, (half)0.005, abs(n2 - (half)0.50));
+                half fade2 = smoothstep((half)0.48, (half)0.82, warp);
+                half ripple2 = line2 * fade2 * (half)0.52;
 
-                float totalRipple = saturate(ripple1 + ripple2) * _RippleStrength;
-                waterCol = lerp(waterCol, _RippleColor.rgb, totalRipple);
+                half totalRipple = saturate(ripple1 + ripple2) * (half)(_RippleStrength * 0.72);
+                waterCol = lerp(waterCol, (half3)_RippleColor.rgb, totalRipple);
 
-                // 5. Subtle sun glints sparkling along wave crests
-                float glint = smoothstep(0.72, 0.88, ripple1 * fade2) * 0.35;
-                waterCol = lerp(waterCol, _SparkleColor.rgb, glint);
+                // 4. Subtle sun glints sparkling along wave crests
+                half glint = smoothstep((half)0.72, (half)0.88, ripple1 * fade2) * (half)0.35;
+                waterCol = lerp(waterCol, (half3)_SparkleColor.rgb, glint);
 
                 // 5. Real-time soft shadows cast by Boats, Hyacinths, and Palm Trees
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
-                float softShadow = smoothstep(0.04, 0.96, mainLight.shadowAttenuation);
-                float shadowFactor = lerp(0.66, 1.0, softShadow);
-                waterCol *= lerp(_ShadowTint.rgb, float3(1.0, 1.0, 1.0), shadowFactor);
+                half softShadow = smoothstep((half)0.04, (half)0.96, (half)mainLight.shadowAttenuation);
+                half shadowFactor = lerp((half)0.66, (half)1.0, softShadow);
+                waterCol *= lerp((half3)_ShadowTint.rgb, half3(1.0, 1.0, 1.0), shadowFactor);
 
                 return half4(waterCol, 1.0);
             }

@@ -132,8 +132,8 @@ namespace GheGame.CoreTests
         private static Dictionary<string, string> ParseLocalizationTable(string tableName)
         {
             string repo = FindRepoRoot();
-            string keysPath = Path.Combine(repo, "Assets", "_Game", "Game", "Scripts", "Localization", "LocalizationKeys.cs");
-            string utilsPath = Path.Combine(repo, "Assets", "_Game", "Game", "Scripts", "Localization", "LocalizationUtils.cs");
+            string keysPath = Path.Combine(repo, "Assets", "_Game", "Runtime", "Contracts", "Localization", "LocalizationKeys.cs");
+            string utilsPath = Path.Combine(repo, "Assets", "_Game", "Runtime", "Features", "Localization", "Logic", "LocalizationUtils.cs");
 
             var keyMap = new Dictionary<string, string>();
             foreach (Match m in Regex.Matches(File.ReadAllText(keysPath), @"public const string (\w+)\s*=\s*""([^""]+)"";"))

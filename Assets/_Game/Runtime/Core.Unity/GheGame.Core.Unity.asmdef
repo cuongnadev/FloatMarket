@@ -1,0 +1,17 @@
+{
+  "name": "GheGame.Core.Unity",
+  "rootNamespace": "GheGame.Core.Unity",
+  "references": [
+    "GheGame.Core",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

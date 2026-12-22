@@ -4,7 +4,17 @@
   "references": [
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
-    "GheGame.Core"
+    "GheGame.Core",
+    "GheGame.Core.Unity",
+    "GheGame.Contracts",
+    "GheGame.Features.Localization",
+    "GheGame.Features.Economy",
+    "GheGame.Features.Audio",
+    "GheGame.Features.Cosmetics",
+    "GheGame.Features.Shop",
+    "GheGame.Features.Tutorial",
+    "GheGame.Features.MainMenu",
+    "GheGame.Features.Gameplay"
   ],
   "includePlatforms": [
     "Editor"
@@ -20,5 +30,5 @@
     "UNITY_INCLUDE_TESTS"
   ],
   "versionDefines": [],
-  "noEngineReferences": true
+  "noEngineReferences": false
 }

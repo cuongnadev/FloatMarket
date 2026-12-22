@@ -1,0 +1,18 @@
+{
+  "name": "GheGame.Features.Localization",
+  "rootNamespace": "GheGame.Game.Localization",
+  "references": [
+    "GheGame.Core",
+    "GheGame.Contracts",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

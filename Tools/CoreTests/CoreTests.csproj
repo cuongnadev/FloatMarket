@@ -6,13 +6,20 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Assets/_Game/Core/**/*.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Core/**/*.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Contracts/Puzzle/**/*.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Contracts/Economy/**/*.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Features/Gameplay/Logic/PathBoardEngine*.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Features/Gameplay/Logic/Simulation.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Features/Gameplay/Logic/Validator.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Features/Gameplay/Logic/AsciiGridParser.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Features/Economy/Data/**/*.cs" Exclude="../../Assets/_Game/Runtime/Features/Economy/Data/ResourcesEconomyConfigProvider.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Features/Economy/Logic/**/*.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Features/Tutorial/Data/TutorialConfigModels.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Features/Tutorial/Data/TutorialProgressStore.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Features/Tutorial/Logic/TutorialMechanicDetector.cs" />
+    <Compile Include="../../Assets/_Game/Runtime/Features/Tutorial/Logic/TutorialAnalyticsLogger.cs" />
     <Compile Include="../../Assets/_Game/Tests/EditMode/**/*.cs" />
-    <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialConfigModels.cs" />
-    <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialMechanicDetector.cs" />
-    <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialProgressStore.cs" />
-    <Compile Include="../../Assets/_Game/Game/Scripts/Tutorial/TutorialAnalyticsLogger.cs" />
-    <Compile Include="../../Assets/_Game/Game/Scripts/Economy/**/*.cs" />
     <Compile Include="../../Assets/_Game/Editor/LevelGen/Core/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
