@@ -95,6 +95,12 @@ namespace GheGame.Game.UI
 
     private static RadioWheelUI _instance;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      _instance = null;
+    }
+
     [Header("1. Floating AssistiveTouch Button (btn_hud_slot + icon_sound)")]
     [SerializeField] private Button floatingButton;
     [SerializeField] private RectTransform floatingBtnRect;

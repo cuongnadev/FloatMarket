@@ -158,6 +158,14 @@ namespace GheGame.Game.UI
     private static Sprite _resetCameraIconSprite;
     private static Sprite _panCameraIconSprite;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      _modeHaloSprite = null;
+      _resetCameraIconSprite = null;
+      _panCameraIconSprite = null;
+    }
+
     private VictoryPopupController VictoryPopup => _victoryPopup ??= new VictoryPopupController(
       this,
       panelVictory,

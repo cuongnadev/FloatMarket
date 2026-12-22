@@ -10,6 +10,12 @@ namespace GheGame.Game.Board
   public static class GridCoords
   {
     public static bool Rotate90CCW { get; set; } = true;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      Rotate90CCW = true;
+    }
     public static float WorldRotationOffsetY => Rotate90CCW ? -90f : 0f;
 
     public static float GridYawToWorldYaw(float gridYaw)

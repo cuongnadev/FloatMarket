@@ -41,6 +41,20 @@ namespace GheGame.Game.Gameplay
     private static string _activeParticleShape = "star";
     private static float _activeRippleAlphaScale = 1f;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      _instance = null;
+      _rippleSprite = null;
+      _starSprite = null;
+      _petalSprite = null;
+      _fireflySprite = null;
+      _activeRippleColor = new Color(0.95f, 0.99f, 1f, 1f);
+      _activeParticleColor = new Color(1f, 0.92f, 0.42f, 1f);
+      _activeParticleShape = "star";
+      _activeRippleAlphaScale = 1f;
+    }
+
     private readonly Dictionary<Transform, Coroutine> _scaleRoutines = new Dictionary<Transform, Coroutine>();
     private readonly Dictionary<Transform, Vector3> _originalScales = new Dictionary<Transform, Vector3>();
     private readonly Dictionary<Transform, Coroutine> _wobbleRoutines = new Dictionary<Transform, Coroutine>();

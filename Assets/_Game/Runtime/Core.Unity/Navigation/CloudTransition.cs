@@ -28,6 +28,12 @@ namespace GheGame.Game.UI
 
     private static CloudTransition _instance;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      _instance = null;
+    }
+
     public static bool IsTransitioning => _instance != null && _instance._isRunning;
 
     private static CloudTransition Instance

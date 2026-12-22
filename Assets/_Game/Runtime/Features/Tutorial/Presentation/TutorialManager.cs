@@ -30,6 +30,12 @@ namespace GheGame.Game.Tutorial
 
     private static TutorialManager _instance;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      _instance = null;
+    }
+
     public static bool IsActive => _instance != null && _instance.State == TutorialState.Running;
     public static bool BlocksBoardInput => InputGate.IsActionLocked(TutorialAction.BoardDraw);
     public static bool BlocksCameraInput => InputGate.BlocksCameraInput;

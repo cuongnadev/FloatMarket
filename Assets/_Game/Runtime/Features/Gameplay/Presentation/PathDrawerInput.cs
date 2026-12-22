@@ -78,6 +78,13 @@ namespace GheGame.Game.Gameplay
     // Highlight tile frame under pointer and active stroke tip ring
     private static Sprite _cursorSprite;
     private static Sprite _headSprite;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      _cursorSprite = null;
+      _headSprite = null;
+    }
     private GameObject _cursorObj;
     private SpriteRenderer _cursorSr;
     private bool _cursorHasTarget;

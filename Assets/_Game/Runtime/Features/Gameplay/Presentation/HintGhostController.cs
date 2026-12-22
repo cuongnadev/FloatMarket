@@ -50,6 +50,14 @@ namespace GheGame.Game.Gameplay
     private static Sprite _sprGuideCurve;
     private static Sprite _sprGuideMerge;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      _sprGuideStraight = null;
+      _sprGuideCurve = null;
+      _sprGuideMerge = null;
+    }
+
     private static readonly int PropBaseColor = Shader.PropertyToID("_BaseColor");
     private static readonly int PropShadowTint = Shader.PropertyToID("_ShadowTint");
     private static readonly int PropUseTexture = Shader.PropertyToID("_UseTexture");

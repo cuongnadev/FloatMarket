@@ -79,6 +79,22 @@ namespace GheGame.Game.Audio
     private static string _activeTrackId = "default_01";
     private static bool _initialized;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      _host = null;
+      _manifest = null;
+      _loc = null;
+      _assetProvider = null;
+      _activeTrackId = "default_01";
+      _initialized = false;
+      OnPlaylistChanged = null;
+      OnActiveTrackChanged = null;
+      OnStatusMessage = null;
+      _ownedRuntimeClips.Clear();
+      for (int i = 0; i < _slots.Length; i++) _slots[i] = null;
+    }
+
     public static void BindServices(ILocalizationService localization, IAudioAssetProvider assetProvider)
     {
       _loc = localization;

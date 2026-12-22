@@ -17,6 +17,14 @@ namespace GheGame.Game.Board
     private static Sprite _goalPillSprite;
     private static ILocalizationService _localization;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      _circleSprite = null;
+      _goalPillSprite = null;
+      _localization = null;
+    }
+
     public static void BindLocalization(ILocalizationService localization)
     {
       _localization = localization;

@@ -19,6 +19,12 @@ namespace GheGame.Game.Localization
 
     public static event Action OnLanguageChanged;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      OnLanguageChanged = null;
+    }
+
     private static readonly Dictionary<string, string> ViTable = new Dictionary<string, string>
     {
       // Main Menu & Level Select

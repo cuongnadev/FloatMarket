@@ -12,6 +12,12 @@ namespace GheGame.Game.UI
   {
     public static event Action OnSafeAreaChanged;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      OnSafeAreaChanged = null;
+    }
+
     [SerializeField] private bool conformX = false;
     [SerializeField] private bool conformY = true;
 

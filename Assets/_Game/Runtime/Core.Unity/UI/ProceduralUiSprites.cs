@@ -13,6 +13,15 @@ namespace GheGame.Game.UI
     private static Sprite _softDisc;
     private static Sprite _softRing;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      _roundedCard = null;
+      _roundedPill = null;
+      _softDisc = null;
+      _softRing = null;
+    }
+
     public static Sprite RoundedCard => _roundedCard ??= CreateRoundedRect(64, 18f);
     public static Sprite RoundedPill => _roundedPill ??= CreateRoundedRect(48, 16f);
     public static Sprite SoftDisc => _softDisc ??= CreateRadialSprite(48, isRing: false);

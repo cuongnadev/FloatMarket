@@ -25,6 +25,12 @@ namespace GheGame.Game.Tutorial
   {
     public static InputGate Current { get; private set; }
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+      Current = null;
+    }
+
     public static bool IsActive => Current != null && Current._active;
     public static bool BlocksCameraInput => IsActive;
 
